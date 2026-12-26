@@ -1,74 +1,13 @@
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Medieval RPG - Top Down</title>
-    <link rel="stylesheet" href="styles.css">
-</head>
-<body>
-    <div id="game-container">
-        <canvas id="gameCanvas"></canvas>
-        
-        <div id="ui-overlay">
-            <!-- Верхняя панель -->
-            <div id="top-bar">
-                <div id="stats">
-                    <div id="health-container">
-                        <div id="health-icon">❤️</div>
-                        <div id="health-bar">
-                            <div id="health-fill"></div>
-                        </div>
-                        <span id="health-text">100/100</span>
-                    </div>
-                    <div id="gold-display">🪙 100</div>
-                    <div id="level-display">⚔️ Ур.1</div>
-                </div>
-                <div id="mini-map">
-                    <canvas id="miniMapCanvas"></canvas>
-                </div>
-            </div>
-            
-            <!-- Диалоговое окно -->
-            <div id="dialogue-box" style="display:none;">
-                <div id="dialogue-portrait">👤</div>
-                <div id="dialogue-content">
-                    <div id="dialogue-name">NPC</div>
-                    <p id="dialogue-text"></p>
-                </div>
-                <button id="dialogue-close">✕</button>
-            </div>
-            
-            <!-- Панель взаимодействия -->
-            <div id="interaction-panel" style="display:none;">
-                <button id="talk-btn">💬</button>
-                <button id="trade-btn">🛒</button>
-                <button id="quest-btn">📜</button>
-            </div>
-            
-            <!-- Управление -->
-            <div id="controls">
-                <!-- Левая рука - движение -->
-                <div id="joystick-area">
-                    <div id="joystick"></div>
-                </div>
-                
-                <!-- Правая рука - действия -->
-                <div id="action-buttons">
-                    <button id="action-btn">⚔️</button>
-                    <button id="interact-btn">👆</button>
-                </div>
-            </div>
-        </div>
-    </div>
-    
-    <script type="importmap">
-        {
-            "imports": {
-                "./modules/": "./modules/"
-            }
-        }
-    </script>
-    <script type="module" src="game.js"></script>
-</body>
-</html>
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#111014"><meta name="description" content="Хроники забытых земель — мрачная текстовая RPG"><link rel="manifest" href="manifest.json"><link rel="stylesheet" href="styles.css"><title>Хроники забытых земель</title></head>
+<body><div class="app">
+<header><div class="brand"><span class="sigil">✦</span><div><small>ХРОНИКИ ЗАБЫТЫХ ЗЕМЕЛЬ</small><b>Пепел над Вороньим краем</b></div></div><button id="save" class="icon">⌑</button></header>
+<section class="hero"><small>ТЕКУЩЕЕ МЕСТО</small><h1 id="locName">Деревня Серый Брод</h1><p id="locDesc">Последний приют на краю угасающего королевства.</p><span id="weather">☾ Холодный туман</span></section>
+<nav><button class="tab active" data-tab="path">Путь</button><button class="tab" data-tab="map">Карта <i id="mapCount">2/8</i></button><button class="tab" data-tab="hero">Герой</button><button class="tab" data-tab="journal">Журнал <i id="questCount">1</i></button></nav>
+<main>
+<section class="view active" id="path"><div class="scene"><div class="art"><span class="moon"></span><span class="ridge"></span><span class="mist"></span></div><div class="sceneText"><small id="danger">БЕЗОПАСНОЕ МЕСТО</small><p id="sceneText">Колокол Серого Брода молчит уже три дня. Староста ждёт того, кто осмелится пройти к старой часовне.</p></div></div><div class="heading"><div><small>ЧТО ДЕЛАТЬ</small><h2>Выбери следующий шаг</h2></div><small id="day">День 1 · Сумерки</small></div><div id="actions" class="actions"></div><div class="heading"><h2>Летопись пути</h2><button id="clear" class="link">Очистить</button></div><div id="feed"></div></section>
+<section class="view" id="map"><div class="heading"><div><small>ВОРОНИЙ КРАЙ</small><h2>Карта земель</h2></div><small>Неизведанное скрыто</small></div><div class="map" id="mapCanvas"></div><div id="places"></div></section>
+<section class="view" id="hero"><div class="profile"><div class="portrait">☠</div><div class="grow"><small>СТРАННИК</small><h2 id="heroName">Безымянный</h2><span id="level">Уровень 1</span><span id="xp">0 / 40 опыта</span><div class="bar"><i id="xpbar"></i></div></div></div><div class="vitals"><div>Здоровье <b id="hp"></b><div class="bar red"><i id="hpbar"></i></div></div><div>Выносливость <b id="st"></b><div class="bar blue"><i id="stbar"></i></div></div></div><div class="heading"><h2>Характеристики</h2><small id="points">0 очков</small></div><div id="stats" class="stats"></div><div class="heading"><h2>Снаряжение и рюкзак</h2><small id="gold"></small></div><div id="inventory"></div></section>
+<section class="view" id="journal"><div class="heading"><h2>Журнал странника</h2></div><div id="quests"></div><div class="heading"><h2>Открытия</h2></div><div id="discoveries" class="chips"></div></section>
+</main><footer><span id="footerGold">✦ 12</span><span id="footerDay">День 1</span><span id="footerDanger">Опасность: низкая</span></footer></div>
+<div class="shade" id="shade"><div class="modal"><button class="close" id="close">×</button><div id="modalBody"></div></div></div><div id="toast"></div><script src="game.js"></script></body></html>
