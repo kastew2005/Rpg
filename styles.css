@@ -261,3 +261,24 @@ section{margin-top:34px}.section-heading{display:flex;align-items:center;gap:13p
 #screen-inventory[data-race="orc"] .base-tunic,#screen-inventory[data-race="orc"] .base-sleeves{fill:#454b32}
 #screen-inventory[data-race="dark-elf"] .base-tunic,#screen-inventory[data-race="dark-elf"] .base-sleeves{fill:#403347}
 #screen-inventory[data-race="demonkin"] .base-tunic,#screen-inventory[data-race="demonkin"] .base-sleeves{fill:#5a302d}
+
+/* Race-specific head details for the inventory paper-doll. */
+.race-head{transform-origin:200px 130px}
+.race-face{fill:#a87959}
+.race-hair{fill:#30231e}
+.race-ears,.race-beard,.race-tusks,.race-horns{display:none}
+#screen-inventory[data-race="elf"] .race-face{fill:#c4ad8c}
+#screen-inventory[data-race="elf"] .race-hair{fill:#b5a27e}
+#screen-inventory[data-race="elf"] .race-ears{display:block;fill:#c4ad8c}
+#screen-inventory[data-race="dwarf"] .race-face{fill:#bb865e}
+#screen-inventory[data-race="dwarf"] .race-hair{fill:#68432e}
+#screen-inventory[data-race="dwarf"] .race-beard{display:block;fill:#68432e}
+#screen-inventory[data-race="orc"] .race-face{fill:#71834f}
+#screen-inventory[data-race="orc"] .race-hair{fill:#34382b}
+#screen-inventory[data-race="orc"] .race-ears,#screen-inventory[data-race="orc"] .race-tusks{display:block}
+#screen-inventory[data-race="dark-elf"] .race-face{fill:#765b79}
+#screen-inventory[data-race="dark-elf"] .race-hair{fill:#292131}
+#screen-inventory[data-race="dark-elf"] .race-ears{display:block;fill:#765b79}
+#screen-inventory[data-race="demonkin"] .race-face{fill:#9d5b50}
+#screen-inventory[data-race="demonkin"] .race-hair{fill:#321b20}
+#screen-inventory[data-race="demonkin"] .race-horns{display:block}
