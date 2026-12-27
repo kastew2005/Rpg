@@ -330,7 +330,7 @@ function renderCombatAbilities(){
  learned.forEach(ability=>{
   const level=getAbilityLevel(ability.id),cost=ability.mana+(level-1)*2;
   const button=document.createElement("button");button.type="button";button.className="combat-action racial-ability-action";
-  button.disabled=currentMana<cost;
+  button.disabled=currentMana<cost||currentEnergy<ENERGY_COMBAT_COST;
   const title=document.createElement("strong");title.textContent=ability.name+" · ур. "+level;
   const note=document.createElement("small");note.textContent="Расход маны: "+cost+" · "+(ability.type==="heal"?"восстановление":ability.type==="drain"?"урон и лечение":"особая атака");
   button.append(title,note);button.addEventListener("click",()=>playerCombatAction("ability:"+ability.id));group.append(button);
