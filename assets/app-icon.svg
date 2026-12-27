@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<defs>
+ <radialGradient id="bg"><stop stop-color="#54231f"/><stop offset=".58" stop-color="#1b1515"/><stop offset="1" stop-color="#08090a"/></radialGradient>
+ <linearGradient id="iron" x2=".8" y2="1"><stop stop-color="#b5a18a"/><stop offset=".22" stop-color="#51463d"/><stop offset=".55" stop-color="#17191a"/><stop offset=".82" stop-color="#6b382b"/><stop offset="1" stop-color="#171314"/></linearGradient>
+ <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#f0d7a0"/><stop offset=".45" stop-color="#98633d"/><stop offset="1" stop-color="#38221d"/></linearGradient>
+ <radialGradient id="ember"><stop stop-color="#fff0b0"/><stop offset=".25" stop-color="#ff6a25"/><stop offset="1" stop-color="#9d1715"/></radialGradient>
+ <filter id="glow"><feGaussianBlur stdDeviation="9" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <pattern id="grain" width="31" height="31" patternUnits="userSpaceOnUse"><path d="M2 5l8-2m8 17 9-5M4 28l4-3" stroke="#e1b77a" stroke-opacity=".12" stroke-width="2"/></pattern>
+</defs>
+<rect width="512" height="512" rx="88" fill="url(#bg)"/>
+<circle cx="405" cy="105" r="77" fill="#8f2821" opacity=".55"/>
+<circle cx="405" cy="105" r="61" fill="#d64a2c" opacity=".23"/>
+<path d="M371 171V111l34-58 35 58v60l-35 22z" fill="#101214" stroke="#4d3830" stroke-width="8"/>
+<path d="M389 137l16-62 17 62-17 22z" fill="#b94b2c" opacity=".35"/>
+<path d="M256 33l-19 46-39-22 8 53-51-8 30 43-49 19 52 21-34 46 58-9 13 54 31-44 31 44 13-54 58 9-34-46 52-21-49-19 30-43-51 8 8-53-39 22z" fill="url(#iron)" stroke="#d0a878" stroke-width="7" stroke-linejoin="round"/>
+<path d="M256 57l-14 40-28-19 7 39-39-6 24 31-36 13 38 16-23 32 43-7 10 41 18-33 18 33 10-41 43 7-23-32 38-16-36-13 24-31-39 6 7-39-28 19z" fill="#251d1b" stroke="#76513a" stroke-width="4"/>
+<path d="M256 90l-23 39 23 25 23-25z" fill="url(#ember)" stroke="#f0bd7d" stroke-width="5" filter="url(#glow)"/>
+<path d="M256 159Q170 130 102 183L79 316Q107 423 256 480Q405 423 433 316L410 183Q342 130 256 159Z" fill="url(#iron)" stroke="#d0a878" stroke-width="11" stroke-linejoin="round"/>
+<path d="M256 178Q177 153 119 199L103 309Q126 397 256 451Q386 397 409 309L393 199Q335 153 256 178Z" fill="#25191a" stroke="#654234" stroke-width="7"/>
+<path d="M111 221l36 12-19 46-34-13zm290 0-36 12 19 46 34-13zM145 358l42 19-17 39-41-27zm222 0-42 19 17 39 41-27z" fill="url(#gold)" stroke="#201719" stroke-width="5"/>
+<!-- raven silhouette -->
+<path d="M253 222q-37-35-82-23-28 7-47 35 34-8 57 11-31 1-48 26 36-9 62 12-21 7-31 27 42-7 72-37 12 31 40 49 31-18 46-49 29 28 72 37-10-20-31-27 26-21 62-12-17-25-48-26 23-19 57-11-19-28-47-35-45-12-82 23-11-16-30-22-19 6-30 22z" fill="#0b0d0f" stroke="#aa8a67" stroke-width="6" stroke-linejoin="round"/>
+<path d="M256 214q-15-22-35-18l22 24-9 31 22 17 22-17-9-31 22-24q-20-4-35 18z" fill="#6c6259" stroke="#d3b58a" stroke-width="4"/>
+<path d="M273 231l54 15-48 12z" fill="#b87b4c" stroke="#211515" stroke-width="4"/>
+<circle cx="278" cy="224" r="7" fill="#ff4a26" filter="url(#glow)"/>
+<path d="M256 265q-20 40-13 79l13 25 13-25q7-39-13-79z" fill="#111416" stroke="#806348" stroke-width="4"/>
+<path d="M256 369l-26 38 26-9 26 9z" fill="url(#ember)" stroke="#d8a56b" stroke-width="4"/>
+<path d="M183 296l-31 41 47-13m130-28 31 41-47-13" fill="none" stroke="#d1a878" stroke-width="8" stroke-linecap="round"/>
+<path d="M256 40l-9 29 9-8 9 8zM80 316l-20 11 23 7m349-18 20 11-23 7" fill="none" stroke="#ff6b31" stroke-width="5" filter="url(#glow)"/>
+<rect width="512" height="512" rx="88" fill="url(#grain)" opacity=".8"/>
+<path d="M256 33l-19 46-39-22 8 53-51-8 30 43-49 19 52 21-34 46 58-9 13 54 31-44 31 44 13-54 58 9-34-46 52-21-49-19 30-43-51 8 8-53-39 22z" fill="none" stroke="#f1c98d" stroke-opacity=".35" stroke-width="2"/>
+</svg>
