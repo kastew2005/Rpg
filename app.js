@@ -452,7 +452,7 @@ document.querySelector("#forest-scout-button").addEventListener("click",()=>{
 });
 function startForestCombat(kind){
  const templates={
-  gremlin:{name:"Гремлин",icon:"♟",maxHp:16,damageMin:2,damageMax:4,xp:4,dropChance:.18,drop:"gremlinJunk"},
+  gremlin:{name:"Гремлин",icon:"♟",maxHp:12,damageMin:2,damageMax:4,xp:4,dropChance:.18,drop:"gremlinJunk"},
   rat:{name:"Крыса",icon:"🐀",maxHp:3,damageMin:1,damageMax:2,xp:1,dropChance:.08,drop:"ratJunk"}
  };
  activeEnemy={...templates[kind],kind,hp:templates[kind].maxHp};
