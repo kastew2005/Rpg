@@ -39,3 +39,33 @@ section{margin-top:34px}.section-heading{display:flex;align-items:center;gap:13p
 @media(max-width:700px){.map-legend{gap:10px;font-size:8px}.map-pin{gap:3px}.pin-symbol{width:30px;height:30px;font-size:18px}.pin-label{font-size:8px;padding:3px 5px}.location-panel{padding:14px 12px}.location-panel h3{font-size:19px}.location-description{font-size:10px}.location-details{gap:7px 12px;font-size:8px}.location-action-row{align-items:flex-start;flex-direction:column}.location-action{width:100%;min-height:40px}}
 
 .save-status{display:block;margin-top:4px;color:#91ad80;font-size:8px;letter-spacing:.03em}.save-status.save-error{color:#d98c7e}
+
+/* Larger, pannable map and clear travel flow */
+.current-location{display:flex;align-items:center;gap:9px;margin:0 0 14px;padding:12px 14px;background:linear-gradient(100deg,#332519,#1b1510);border:1px solid #8b6943;color:#bba88c;font-size:9px;letter-spacing:.13em}
+.current-location-icon{font-size:20px;color:#e3bd7e}.current-location strong{margin-left:auto;color:#f0d7aa;font-family:Cinzel,Georgia,serif;font-size:16px;letter-spacing:.04em}
+.map-frame{overflow:auto;max-height:min(72vh,720px);scrollbar-color:#8e6a42 #211811;scrollbar-width:thin}
+.map-canvas{position:relative;width:100%;min-width:0}
+.kingdom-map{width:100%;height:auto;display:block}
+.map-pin{gap:7px}.pin-symbol{width:48px;height:48px;font-size:27px;border-width:3px;box-shadow:0 0 0 5px #241a1277,0 4px 16px #000b}
+.pin-label{padding:7px 10px;font-size:clamp(10px,1.15vw,14px);border-width:2px}
+.map-pin:hover .pin-symbol,.map-pin.is-selected .pin-symbol{transform:scale(1.16);box-shadow:0 0 0 7px #d4ae6c55,0 0 25px #e1b978aa}
+.travel-button{display:flex;align-items:center;justify-content:center;gap:18px;width:min(100%,360px);min-height:56px;margin:17px auto 0;padding:12px 22px;border:1px solid #f0d5a5;background:linear-gradient(110deg,#a77b48,#e2c18d 48%,#b58a55);color:#21170f;font-family:Cinzel,Georgia,serif;font-size:17px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;cursor:pointer;box-shadow:0 5px 25px #c49a6140,inset 0 1px #fff8;animation:button-glow 2.8s ease-in-out infinite}
+.travel-button b{font-family:Manrope,sans-serif;font-size:21px;transition:transform .2s}.travel-button:hover b{transform:translateX(5px)}.travel-button:active{transform:scale(.98)}.travel-button:disabled{opacity:.6;cursor:wait}
+.travel-fog{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;pointer-events:none;opacity:0;visibility:hidden;background:radial-gradient(ellipse at center,#a7aaa0 0%,#606b68 25%,#263331 62%,#111715 100%);transition:opacity .55s ease,visibility .55s}
+.travel-fog::before,.travel-fog::after{content:"";position:absolute;inset:-25%;background:radial-gradient(ellipse at 20% 50%,#e0e0d0aa 0%,transparent 42%),radial-gradient(ellipse at 75% 45%,#c7d0c8aa 0%,transparent 45%),radial-gradient(ellipse at 50% 80%,#d4d0bbaa 0%,transparent 40%);filter:blur(35px);animation:fog-drift 3s ease-in-out infinite alternate}
+.travel-fog::after{opacity:.65;animation-delay:-1.5s;transform:scale(1.2)}
+.travel-fog.is-active{opacity:1;visibility:visible}
+.travel-fog-copy{position:relative;z-index:1;text-align:center;color:#f5ead6;text-shadow:0 2px 12px #17201f;padding:24px}
+.travel-fog-copy>span{font-size:44px;color:#e5c28a}.travel-fog-copy p{margin:8px 0;font-family:Cinzel,Georgia,serif;font-size:clamp(22px,5vw,34px);letter-spacing:.1em}.travel-fog-copy small{color:#e1dfd2;font-size:11px;letter-spacing:.12em}
+@keyframes fog-drift{from{transform:translate3d(-4%,2%,0) scale(1)}to{transform:translate3d(5%,-3%,0) scale(1.16)}}
+@media(max-width:700px){
+ .current-location{padding:11px 10px;font-size:8px}.current-location strong{font-size:15px}
+ .map-frame{max-height:58vh;min-height:390px}
+ .map-canvas{width:720px;min-width:720px}
+ .kingdom-map{width:720px;max-width:none;height:auto}
+ .map-pin{gap:6px}.pin-symbol{width:45px;height:45px;font-size:25px}.pin-label{font-size:12px;padding:6px 9px}
+ .map-overlay-note{position:sticky;left:50%;width:max-content;margin-left:360px;transform:translateX(-50%);bottom:10px}
+ .travel-button{width:100%;min-height:54px}
+}
+@media(max-width:380px){.map-canvas{width:680px;min-width:680px}.kingdom-map{width:680px}.map-overlay-note{margin-left:340px}}
+@media(prefers-reduced-motion:reduce){.travel-fog::before,.travel-fog::after{animation:none}}
