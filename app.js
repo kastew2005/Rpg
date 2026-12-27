@@ -186,6 +186,15 @@ const SAVE_KEY="ashes-kingdom-save-v1";
 let maximumHealth=100;
 let currentHealth=100;
 let experiencePoints=0;
+let totalExperience=0;
+let characterLevel=1;
+const MAX_CHARACTER_LEVEL=100;
+function experienceForNextLevel(level){return Math.floor(25+level*level*.75);}
+function experienceAtLevel(level){let total=0;for(let current=1;current<level;current++)total+=experienceForNextLevel(current);return total;}
+function calculateCharacterLevel(total){let level=1,remaining=Math.max(0,Math.floor(total)||0);while(level<MAX_CHARACTER_LEVEL){const required=experienceForNextLevel(level);if(remaining<required)break;remaining-=required;level++;}return level;}
+function updateCharacterLevel(){const previous=characterLevel;characterLevel=calculateCharacterLevel(totalExperience);if(characterLevel!==previous){refreshProgressionVitals();setSaveStatus("Уровень повышен: "+characterLevel);return characterLevel-previous;}return 0;}
+function updateLevelDisplay(){const levelEl=document.querySelector("#hero-level-value"),screenLevel=document.querySelector("#character-level-value"),progressEl=document.querySelector("#character-level-fill"),textEl=document.querySelector("#character-level-progress");if(levelEl)levelEl.textContent=characterLevel;if(screenLevel)screenLevel.textContent=characterLevel;if(progressEl||textEl){const base=experienceAtLevel(characterLevel),next=experienceForNextLevel(characterLevel),within=Math.max(0,totalExperience-base),percent=characterLevel>=MAX_CHARACTER_LEVEL?100:Math.min(100,within/next*100);if(progressEl)progressEl.style.width=percent+"%";if(textEl)textEl.textContent=characterLevel>=MAX_CHARACTER_LEVEL?"Максимальный уровень":within+" / "+next+" XP до следующего уровня";}}
+function awardExperience(amount){const gained=Math.max(0,Math.floor(Number(amount)||0));if(!gained)return 0;experiencePoints+=gained;totalExperience+=gained;updateCharacterLevel();updateLevelDisplay();renderCharacterProgression();scheduleSave();return gained;}
 let diseaseRemainingMs=0;
 let inventoryState={
  equipment:{helmet:null,chest:null,pants:null,boots:null,weapon:null,amulet1:null,amulet2:null,backpack:null},
@@ -266,9 +275,10 @@ function getSkillLevel(effect){
 }
 function getAbilityLevel(id){return Math.min(3,progressionState.abilities[id]||0);}
 function refreshProgressionVitals(){
- const nextHealth=100+getSkillLevel("health")*4;
- const nextMana=100+getSkillLevel("mana")*8;
- const nextEnergy=100+getSkillLevel("energy")*10;
+ const levelBonus=Math.max(0,characterLevel-1);
+ const nextHealth=100+levelBonus*5+getSkillLevel("health")*4;
+ const nextMana=100+levelBonus*2+getSkillLevel("mana")*8;
+ const nextEnergy=100+levelBonus*2+getSkillLevel("energy")*10;
  const healthGain=Math.max(0,nextHealth-maximumHealth),manaGain=Math.max(0,nextMana-maximumMana),energyGain=Math.max(0,nextEnergy-maximumEnergy);
  maximumHealth=nextHealth;maximumMana=nextMana;maximumEnergy=nextEnergy;
  currentHealth=Math.min(maximumHealth,currentHealth+healthGain);
@@ -280,9 +290,12 @@ function renderCharacterProgression(){
  const data=raceProgression[selectedRace];if(!data)return;
  document.querySelector("#progression-race-name").textContent=races[selectedRace].name;
  document.querySelector("#progression-xp-value").textContent=experiencePoints+" XP";
+ updateLevelDisplay();
+ const levelGate=document.querySelector("#progression-level-gate");if(levelGate)levelGate.hidden=characterLevel>=25;
+ const progressionLocked=characterLevel<25;
  const skills=document.querySelector("#character-skills");skills.replaceChildren();
  data.skills.forEach(skill=>{
-  const level=progressionState.skills[skill.id]||0,cost=8+level*7,max=5;
+  const level=progressionState.skills[skill.id]||0,cost=[150,300,550,850,1300][level]||0,max=5;
   const card=document.createElement("article");card.className="progression-card";
   const top=document.createElement("div");top.className="progression-card-top";
   const name=document.createElement("h4");name.textContent=skill.name;
@@ -292,14 +305,14 @@ function renderCharacterProgression(){
   const track=document.createElement("div");track.className="progression-level-track";
   const fill=document.createElement("span");fill.style.width=(level/max*100)+"%";track.append(fill);
   const action=document.createElement("button");action.type="button";action.className="progression-buy-button";
-  action.disabled=level>=max||experiencePoints<cost;
+  action.disabled=progressionLocked||level>=max||experiencePoints<cost;
   action.textContent=level>=max?"Максимальный уровень":"Улучшить · "+cost+" XP";
   action.addEventListener("click",()=>upgradeCharacterSkill(skill.id));
   card.append(top,desc,track,action);skills.append(card);
  });
  const abilities=document.querySelector("#character-abilities");abilities.replaceChildren();
  data.abilities.forEach(ability=>{
-  const level=getAbilityLevel(ability.id),unlocked=level>0,cost=unlocked?12+level*12:ability.unlock;
+  const level=getAbilityLevel(ability.id),unlocked=level>0,cost=unlocked?([0,900,1200][level]||0):(["human_lunge","elf_arrow","dwarf_hammer","orc_cleave","dark_slash","demon_pulse"].includes(ability.id)?700:900);
   const card=document.createElement("article");card.className="progression-card ability-card"+(unlocked?" is-unlocked":"");
   const top=document.createElement("div");top.className="progression-card-top";
   const name=document.createElement("h4");name.textContent=ability.name;
@@ -309,23 +322,25 @@ function renderCharacterProgression(){
   const track=document.createElement("div");track.className="progression-level-track";
   const fill=document.createElement("span");fill.style.width=(level/3*100)+"%";track.append(fill);
   const action=document.createElement("button");action.type="button";action.className="progression-buy-button ability-buy-button";
-  action.disabled=level>=3||experiencePoints<cost;
+  action.disabled=progressionLocked||level>=3||experiencePoints<cost;
   action.textContent=level>=3?"Максимальный уровень":(unlocked?"Улучшить":"Изучить")+" · "+cost+" XP";
   action.addEventListener("click",()=>purchaseCharacterAbility(ability.id));
   card.append(top,desc,track,action);abilities.append(card);
  });
 }
 function upgradeCharacterSkill(id){
+ if(characterLevel<25)return;
  const skill=raceProgression[selectedRace]?.skills.find(entry=>entry.id===id);if(!skill)return;
  const level=progressionState.skills[id]||0;if(level>=5)return;
- const cost=8+level*7;if(experiencePoints<cost)return;
+ const cost=[150,300,550,850,1300][level]||0;if(experiencePoints<cost)return;
  experiencePoints-=cost;progressionState.skills[id]=level+1;
  refreshProgressionVitals();renderCharacterProgression();updateForestStatus();scheduleSave();
 }
 function purchaseCharacterAbility(id){
+ if(characterLevel<25)return;
  const ability=raceProgression[selectedRace]?.abilities.find(entry=>entry.id===id);if(!ability)return;
  const level=getAbilityLevel(id);if(level>=3)return;
- const cost=level?12+level*12:ability.unlock;if(experiencePoints<cost)return;
+ const cost=level?([0,900,1200][level]||0):(["human_lunge","elf_arrow","dwarf_hammer","orc_cleave","dark_slash","demon_pulse"].includes(ability.id)?700:900);if(experiencePoints<cost)return;
  experiencePoints-=cost;progressionState.abilities[id]=level+1;
  renderCharacterProgression();updateForestStatus();scheduleSave();
 }
@@ -405,6 +420,7 @@ function collectSaveData(){
   gold:currentGold,
   health:currentHealth,
   experience:experiencePoints,
+  totalExperience,
   progression:progressionState,
   diseaseRemainingMs,
   inventory:{items:inventoryState.items,equipment:inventoryState.equipment},
@@ -461,6 +477,8 @@ function restoreGame(){
   document.title="Пепел королевства — "+name;
  }
  progressionState=normalizeProgression(saved.progression);
+ totalExperience=Number.isFinite(saved.totalExperience)?Math.max(0,Math.floor(saved.totalExperience)):Math.max(0,Math.floor(Number(saved.experience)||0));
+ characterLevel=calculateCharacterLevel(totalExperience);
  refreshProgressionVitals();
  currentMana=Number.isFinite(saved.mana)?Math.max(0,Math.min(maximumMana,Math.floor(saved.mana))):maximumMana;
  currentEnergy=Number.isFinite(saved.energy)?Math.max(0,Math.min(maximumEnergy,Math.floor(saved.energy))):maximumEnergy;
@@ -468,6 +486,7 @@ function restoreGame(){
  currentGold=Number.isFinite(saved.gold)?Math.max(0,Math.floor(saved.gold)):0;
  currentHealth=Number.isFinite(saved.health)?Math.max(0,Math.min(maximumHealth,Math.floor(saved.health))):maximumHealth;
  experiencePoints=Number.isFinite(saved.experience)?Math.max(0,Math.floor(saved.experience)):0;
+ updateLevelDisplay();
  diseaseRemainingMs=Number.isFinite(saved.diseaseRemainingMs)?Math.max(0,Math.min(180000,saved.diseaseRemainingMs)):0;
  if(saved.inventory&&Array.isArray(saved.inventory.items))inventoryState.items=normalizeInventoryStacks(saved.inventory.items);
  if(saved.inventory&&saved.inventory.equipment&&typeof saved.inventory.equipment==="object"){
@@ -874,7 +893,7 @@ function finishCombat(victory){
  if(victory){
   const rawGained=activeEnemy.xp+(Math.random()<.35?1:0);
   const gained=Math.max(1,Math.round(rawGained*(1+getSkillLevel("xp")*.05)));
-  experiencePoints+=gained;
+  awardExperience(gained);
   const soulHealing=getSkillLevel("victoryHeal");
   if(soulHealing>0)currentHealth=Math.min(maximumHealth,currentHealth+soulHealing);
   let message=activeEnemy.name+" повержен. Получено "+gained+" опыта.";
