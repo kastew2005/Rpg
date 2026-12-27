@@ -171,3 +171,6 @@ locationAction.addEventListener("click",()=>scheduleSave());
 window.addEventListener("pagehide",saveGame);
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")saveGame();});
 const originalStartHandlerNote="start handler save hook";
+
+const restoredFromSave=restoreGame();
+if(!restoredFromSave)updateStart();
