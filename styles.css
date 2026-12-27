@@ -284,7 +284,7 @@ section{margin-top:34px}.section-heading{display:flex;align-items:center;gap:13p
 #screen-inventory[data-race="demonkin"] .race-horns{display:block}
 
 /* First forest region and turn-based encounters */
-.forest-adventures{display:grid;gap:14px}
+.forest-adventures{display:grid;gap:14px}.forest-adventures[hidden]{display:none!important}
 .forest-intro-card,.forest-explore-section,.forest-progress-card{padding:16px;background:linear-gradient(135deg,#211f17,#151712);border:1px solid #596044;box-shadow:0 12px 30px #0004}
 .forest-intro-card{background:radial-gradient(ellipse at 90% 0%,#52604455,transparent 55%),linear-gradient(135deg,#25291d,#151712)}
 .forest-intro-card h3,.forest-section-heading h3{margin:4px 0 8px;color:#e8dfc7;font:500 22px Georgia,serif}
