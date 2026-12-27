@@ -285,6 +285,76 @@ document.querySelector("#place-back-button").addEventListener("click",()=>{
  placeDetail.hidden=true;placeGrid.hidden=false;placeFeedback.hidden=true;
 });
 
+/* Inventory state and UI. Empty slots are intentional until items are added to the game. */
+const inventoryState={
+ equipment:{helmet:null,chest:null,pants:null,boots:null,weapon:null,amulet1:null,amulet2:null,backpack:null},
+ items:Array(10).fill(null),
+ selected:null
+};
+const equipmentLabels={helmet:"Шлем",chest:"Нагрудник",pants:"Штаны",boots:"Сапоги",weapon:"Оружие",amulet1:"Амулет I",amulet2:"Амулет II",backpack:"Рюкзак"};
+const raceWeaponHints={human:"Меч · лук",elf:"Лук · посох",dwarf:"Молот · топор",orc:"Топор · меч","dark-elf":"Клинки · посох",demonkin:"Клинок · посох"};
+function renderInventory(){
+ const raceKey=Object.prototype.hasOwnProperty.call(races,selectedRace)?selectedRace:"human";
+ const race=races[raceKey];
+ const art=document.querySelector("#inventory-race-art");
+ if(art){const href="./assets/races.svg#"+raceKey;art.setAttribute("href",href);art.setAttributeNS("http://www.w3.org/1999/xlink","xlink:href",href);}
+ document.querySelector("#inventory-character-race").textContent=race.name;
+ document.querySelector("#inventory-character-name").textContent=document.querySelector("#hero-display-name").textContent||"Путник";
+ document.querySelector("#weapon-slot-hint").textContent=raceWeaponHints[raceKey]||"Оружие этой расы";
+ const backpack=inventoryState.equipment.backpack;
+ const capacity=backpack&&Number.isInteger(backpack.capacity)?Math.max(10,Math.min(50,backpack.capacity)):10;
+ const slots=document.querySelector("#inventory-slots");
+ slots.replaceChildren();
+ for(let index=0;index<capacity;index++){
+  const item=inventoryState.items[index]||null;
+  const button=document.createElement("button");
+  button.type="button";button.className="inventory-slot"+(item?" has-item":"")+(inventoryState.selected==="bag:"+index?" is-selected":"");
+  button.dataset-bagIndex=String(index);
+  button.setAttribute("aria-label",item?("Ячейка "+(index+1)+": "+item.name):("Пустая ячейка "+(index+1)));
+  const number=document.createElement("span");number.className="inventory-slot-number";number.textContent=String(index+1);
+  const symbol=document.createElement("span");symbol.className="inventory-slot-symbol";symbol.textContent=item?(item.icon||"✧"):"＋";
+  button.append(number,symbol);
+  button.addEventListener("click",()=>inspectInventorySlot("bag:"+index));
+  slots.append(button);
+ }
+ document.querySelector("#inventory-count").textContent=inventoryState.items.filter(Boolean).length+" / "+capacity;
+ document.querySelector("#bag-capacity").textContent=capacity+" ячеек";
+ document.querySelectorAll("[data-equipment-slot]").forEach(button=>{
+  const key=button.dataset.equipmentSlot;
+  const item=inventoryState.equipment[key];
+  button.classList.toggle("has-item",Boolean(item));
+  button.classList.toggle("is-selected",inventoryState.selected==="equipment:"+key);
+  button.querySelector(".equipment-slot-state").textContent=item?item.name:"Пусто";
+  button.setAttribute("aria-label",equipmentLabels[key]+(item?": "+item.name:": пусто"));
+ });
+}
+function inspectInventorySlot(reference){
+ inventoryState.selected=reference;
+ const isEquipment=reference.startsWith("equipment:");
+ const key=isEquipment?reference.slice(10):reference.slice(4);
+ const item=isEquipment?inventoryState.equipment[key]:inventoryState.items[Number(key)];
+ const title=document.querySelector("#inspection-title");
+ const description=document.querySelector("#inspection-description");
+ const kicker=document.querySelector("#inspection-kicker");
+ const icon=document.querySelector("#inspection-icon");
+ const panel=document.querySelector("#item-inspection");
+ panel.classList.toggle("has-item",Boolean(item));
+ if(item){
+  kicker.textContent=isEquipment?"ЭКИПИРОВКА":"ПРЕДМЕТ В СУМКЕ";
+  title.textContent=item.name||"Неизвестный предмет";
+  description.textContent=item.description||"Описание этого предмета пока не добавлено.";
+  icon.textContent=item.icon||"✧";
+ }else{
+  kicker.textContent=isEquipment?"СЛОТ ЭКИПИРОВКИ":"ЯЧЕЙКА СУМКИ";
+  title.textContent=isEquipment?equipmentLabels[key]:"Ячейка "+(Number(key)+1);
+  description.textContent=isEquipment?"Здесь пока ничего нет. Когда найдёшь подходящий предмет, его можно будет экипировать в этот слот.":"Эта ячейка пуста. Найденные предметы будут появляться здесь.";
+  icon.textContent=isEquipment?"◇":"＋";
+ }
+ renderInventory();
+}
+document.querySelectorAll("[data-equipment-slot]").forEach(button=>button.addEventListener("click",()=>inspectInventorySlot("equipment:"+button.dataset.equipmentSlot)));
+renderInventory();
+
 /* Main navigation: screen switching and subtle synthesized UI feedback. */
 const gameNav=document.querySelector("#bottom-game-nav");
 if(gameNav){
@@ -317,6 +387,9 @@ if(gameNav){
   if(!target)return;
   activeScreen=key;
   if(key==="adventures")renderAdventuresLocation();
+  const gameShell=document.querySelector(".game-shell");
+  if(gameShell)gameShell.classList.toggle("inventory-mode",key==="inventory");
+  if(key==="inventory")renderInventory();
   screenPanels.forEach(panel=>{
    const active=panel===target;
    panel.hidden=!active;
