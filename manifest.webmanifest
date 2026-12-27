@@ -1,0 +1,12 @@
+{
+  "name": "Пепел королевства",
+  "short_name": "Пепел",
+  "description": "Мрачная фэнтези RPG — создание персонажа",
+  "lang": "ru",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#100e0d",
+  "theme_color": "#100e0d",
+  "icons": []
+}
