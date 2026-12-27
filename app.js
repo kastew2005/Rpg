@@ -26,3 +26,49 @@ cards.forEach(card=>card.addEventListener("click",()=>selectRace(card.dataset.ra
 nameInput.addEventListener("input",()=>{nameInput.value=nameInput.value.replace(/[<>]/g,"");updateStart();});
 startButton.addEventListener("click",()=>{if(!selectedRace)return;if(nameInput.value.trim().length<2){nameInput.focus();nameInput.setAttribute("aria-invalid","true");document.querySelector("#name-hint").textContent="Сначала введи имя персонажа (минимум 2 символа).";return;}nameInput.removeAttribute("aria-invalid");document.querySelector("#name-hint").textContent="От 2 до 20 символов. Имя можно будет увидеть в игровом мире.";const race=races[selectedRace];document.querySelector("#hero-display-name").textContent=nameInput.value.trim();document.querySelector("#hero-display-race").textContent=race.name;document.querySelector(".creation-shell").hidden=true;document.querySelector("#game-menu").hidden=false;document.title="Пепел королевства — "+nameInput.value.trim();window.scrollTo({top:0,behavior:"instant"});});
 if("serviceWorker" in navigator&&location.protocol!=="file:"){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(error=>console.warn("PWA cache registration failed:",error)));}
+
+
+/* World map: location discovery and key-gated progression */
+const worldState={selected:"city",forestSearched:false,keyFound:false,ruinsUnlocked:false};
+const worldLocations={
+  city:{kicker:"ЦЕНТРАЛЬНЫЙ ГОРОД",title:"Златобор",state:"ДОСТУПНО",description:"Главный город приграничья. За каменными стенами расположились рынок, торговые ряды, кузницы и постоялые дворы. Здесь можно встретить торговцев, купцов и других жителей королевства.",details:["Рынок и лавки","Торговцы и купцы","Городские улицы"],hint:"Безопасное место, где начинается твоё путешествие.",action:"",locked:false},
+  forest:{kicker:"ПЕРВАЯ ЗОНА ДЛЯ ИССЛЕДОВАНИЯ",title:"Дремучий лес",state:"ДОСТУПНО",description:"Неподалёку от Златобора начинается густая чаща. Среди деревьев скрываются гоблины и другая мелкая нечисть. В глубине леса можно отыскать старый железный ключ, оставленный прежними путниками.",details:["Слабые гоблины","Заброшенный лагерь","Поиск старого ключа"],hint:"Осмотри заброшенный лагерь в чаще. Там может найтись то, что откроет дорогу дальше.",action:"Обыскать заброшенный лагерь",locked:false},
+  ruins:{kicker:"ЗЕМЛИ ЗА ТУМАНОМ",title:"Забытые руины",state:"ЗАКРЫТО",description:"Старые руины скрыты плотным туманом. Говорят, за древними воротами остались ценные находки, но путь туда преграждает запертая каменная дверь.",details:["Более опасные противники","Редкая добыча","Древние сооружения"],hint:"Найди ключ в Дремучем лесу, чтобы открыть путь к руинам.",action:"",locked:true}
+};
+const locationButtons=[...document.querySelectorAll(".map-pin")];
+const locationAction=document.querySelector("#location-action");
+function renderLocation(key){
+ const place=worldLocations[key];if(!place)return;
+ worldState.selected=key;
+ locationButtons.forEach(button=>{const active=button.dataset.location===key;button.classList.toggle("is-selected",active);});
+ document.querySelector("#location-kicker").textContent=place.kicker;
+ document.querySelector("#location-title").textContent=place.title;
+ document.querySelector("#location-state").textContent=place.state;
+ document.querySelector("#location-state").classList.toggle("locked",place.locked);
+ document.querySelector("#location-description").textContent=place.description;
+ const detail=document.querySelector("#location-details");detail.replaceChildren(...place.details.map(value=>{const span=document.createElement("span");span.textContent="◆ "+value;return span;}));
+ document.querySelector("#location-hint").textContent=place.hint;
+ locationAction.hidden=!place.action;
+ locationAction.textContent=place.action;
+}
+locationButtons.forEach(button=>button.addEventListener("click",()=>{
+ const key=button.dataset.location;
+ if(key==="ruins"&&!worldState.ruinsUnlocked)return;
+ renderLocation(key);
+}));
+locationAction.addEventListener("click",()=>{
+ if(worldState.selected!=="forest"||worldState.forestSearched)return;
+ worldState.forestSearched=true;worldState.keyFound=true;worldState.ruinsUnlocked=true;
+ const forest=worldLocations.forest;
+ forest.description="Ты пробрался к заброшенному лагерю и нашёл под прогнившими досками старый железный ключ. На его бородке видны следы древней гравировки. Теперь каменные ворота Забытых руин можно отпереть.";
+ forest.details=["Слабые гоблины","Заброшенный лагерь обыскан","Найден старый железный ключ"];
+ forest.hint="Ключ найден! Туман рассеивается, и путь к Забытым руинам открыт.";
+ forest.action="";
+ const ruins=worldLocations.ruins;ruins.locked=false;ruins.state="ОТКРЫТО";ruins.hint="Ключ подходит к древнему замку. Теперь можно отправиться к руинам.";
+ const ruinsPin=document.querySelector('[data-location="ruins"]');
+ ruinsPin.disabled=false;ruinsPin.classList.remove("is-locked");ruinsPin.setAttribute("aria-label","Забытые руины, открыто");ruinsPin.querySelector(".pin-symbol").textContent="✦";ruinsPin.querySelector(".pin-label").textContent="Забытые руины";
+ document.querySelector("#fog-ruins").classList.add("is-cleared");
+ document.querySelector("#map-overlay-note").innerHTML="<span>✦</span> Найден ключ — новая область открыта";
+ renderLocation("forest");
+});
+renderLocation("city");
