@@ -1,10 +1,10 @@
 {
-  "name": "Хроники забытого королевства",
+  "name": "Хроники забытых земель",
   "short_name": "Хроники",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#11130f",
-  "theme_color": "#11130f",
+  "background_color": "#100f12",
+  "theme_color": "#111014",
   "orientation": "any",
   "icons": [
     {
@@ -21,10 +21,10 @@
     }
   ],
   "scope": "./",
-  "description": "Изометрическая RPG в мире тёмного средневекового фэнтези.",
+  "description": "Пошаговая текстовая RPG в мире мрачного фэнтези. Исследуйте Вороньи земли, сражайтесь и меняйте судьбу королевства.",
   "categories": [
     "games",
     "entertainment"
   ],
-  "version": "2.0"
+  "version": "1.4"
 }
