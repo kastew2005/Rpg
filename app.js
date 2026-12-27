@@ -99,6 +99,15 @@ renderLocation("city");
 
 /* Persistent game save: local device storage, with graceful fallback. */
 const SAVE_KEY="ashes-kingdom-save-v1";
+let currentMana=100;
+const maximumMana=100;
+function updateManaHud(){
+ const value=document.querySelector("#mana-value");
+ const fill=document.querySelector(".vital-row.mana .vital-track span");
+ if(value)value.textContent=currentMana+" / "+maximumMana;
+ if(fill)fill.style.width=(currentMana/maximumMana*100)+"%";
+}
+
 let saveAvailable=true;
 let saveTimer=0;
 function collectSaveData(){
@@ -110,6 +119,7 @@ function collectSaveData(){
    race:selectedRace,
    created:!document.querySelector("#game-menu").hidden
   },
+  mana:currentMana,
   world:{
    selected:worldState.selected,
    current:worldState.current,
@@ -160,6 +170,8 @@ function restoreGame(){
   document.querySelector("#game-menu").hidden=false;
   document.title="Пепел королевства — "+name;
  }
+ currentMana=Number.isFinite(saved.mana)?Math.max(0,Math.min(maximumMana,Math.floor(saved.mana))):maximumMana;
+ updateManaHud();
  const world=saved.world||{};
  worldState.forestSearched=world.forestSearched===true;
  worldState.keyFound=world.keyFound===true;
@@ -200,6 +212,7 @@ const originalStartHandlerNote="start handler save hook";
 
 const restoredFromSave=restoreGame();
 if(!restoredFromSave)updateStart();
+updateManaHud();
 
 
 /* On-demand location information disclosure. */
@@ -214,6 +227,61 @@ if(locationDetailsToggle&&locationDetailsPanel){
   locationDetailsToggle.querySelector("span:nth-child(2)").textContent=expanded?"Подробнее о месте":"Скрыть описание";
  });
 }
+
+/* City destinations and tavern actions. */
+const cityPlaces={
+ buyer:{kicker:"ТОРГОВЫЕ РЯДЫ",title:"Скупщик",description:"Здесь можно будет продавать найденный мусор, ненужные вещи и старую экипировку. Скупщик платит мало и старается оставить себе большую часть выгоды.",actions:[]},
+ merchant:{kicker:"ГОРОДСКАЯ ЛАВКА",title:"Продавец",description:"У продавца можно будет покупать полезные предметы, снаряжение и припасы. Ассортимент добавим отдельно.",actions:[]},
+ tavern:{kicker:"ТЁПЛЫЙ ОЧАГ ЗЛАТОБОРА",title:"Бар",description:"Здесь путники отдыхают после дороги, восстанавливают ману, обмениваются слухами и берут поручения у местных жителей.",actions:["mana","rumor","quest"]},
+ home:{kicker:"ЛИЧНОЕ ЖИЛИЩЕ",title:"Дом",description:"В будущем здесь можно будет обустроить собственное жильё, приобрести хранилище для вещей и кровать.",actions:[]}
+};
+const cityAdventure=document.querySelector("#city-adventures");
+const adventuresAway=document.querySelector("#adventures-away");
+const placeDetail=document.querySelector("#city-place-detail");
+const placeGrid=document.querySelector(".city-place-grid");
+const placeFeedback=document.querySelector("#place-feedback");
+function showPlaceFeedback(message){
+ placeFeedback.textContent=message;
+ placeFeedback.hidden=false;
+}
+function openCityPlace(key){
+ const place=cityPlaces[key];if(!place)return;
+ placeGrid.closest(".city-place-grid").hidden=true;
+ placeDetail.hidden=false;
+ document.querySelector("#place-kicker").textContent=place.kicker;
+ document.querySelector("#place-title").textContent=place.title;
+ document.querySelector("#place-description").textContent=place.description;
+ placeFeedback.hidden=true;placeFeedback.textContent="";
+ const actions=document.querySelector("#place-actions");actions.replaceChildren();
+ if(key==="tavern"){
+  const manaButton=document.createElement("button");
+  manaButton.type="button";manaButton.className="place-action-button";manaButton.textContent="Восстановить ману";
+  manaButton.addEventListener("click",()=>{
+   if(currentMana>=maximumMana){showPlaceFeedback("Запас маны уже полностью восстановлен.");return;}
+   currentMana=maximumMana;updateManaHud();scheduleSave();showPlaceFeedback("Ты отдохнул у очага. Запас маны полностью восстановлен.");
+  });
+  const rumorButton=document.createElement("button");
+  rumorButton.type="button";rumorButton.className="place-action-button secondary";rumorButton.textContent="Послушать слухи";
+  rumorButton.addEventListener("click",()=>{
+   if(Math.random()<0.05)showPlaceFeedback("Тебе удалось уловить интересный слух. Подробные городские слухи появятся в будущих обновлениях.");
+   else showPlaceFeedback("Ты прислушался к разговорам, но ничего полезного не услышал. Шанс узнать слух — 5%.");
+  });
+  const questButton=document.createElement("button");
+  questButton.type="button";questButton.className="place-action-button secondary";questButton.textContent="Взять задание";
+  questButton.addEventListener("click",()=>showPlaceFeedback("Система заданий ещё разрабатывается. Здесь появятся поручения: поиск трав, охота на существ и помощь жителям."));
+  actions.append(manaButton,rumorButton,questButton);
+ }
+}
+function renderAdventuresLocation(){
+ const inCity=worldState.current==="city";
+ cityAdventure.hidden=!inCity;adventuresAway.hidden=inCity;
+ document.querySelector("#adventure-location-name").textContent=worldLocations[worldState.current].title;
+ if(!inCity){placeDetail.hidden=true;placeGrid.hidden=false;}
+}
+document.querySelectorAll("[data-city-place]").forEach(button=>button.addEventListener("click",()=>openCityPlace(button.dataset.cityPlace)));
+document.querySelector("#place-back-button").addEventListener("click",()=>{
+ placeDetail.hidden=true;placeGrid.hidden=false;placeFeedback.hidden=true;
+});
 
 /* Main navigation: screen switching and subtle synthesized UI feedback. */
 const gameNav=document.querySelector("#bottom-game-nav");
@@ -246,6 +314,7 @@ if(gameNav){
   const target=screenPanels.find(panel=>panel.dataset.screenPanel===key);
   if(!target)return;
   activeScreen=key;
+  if(key==="adventures")renderAdventuresLocation();
   screenPanels.forEach(panel=>{
    const active=panel===target;
    panel.hidden=!active;
