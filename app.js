@@ -251,15 +251,15 @@ function updateGameClockHud(){
  if(icon)icon.textContent=hour>=5&&hour<19?"☼":hour>=19&&hour<20?"◒":"☾";
  const clock=document.querySelector(".game-clock");if(clock)clock.dataset.period=getTimePeriod().toLowerCase();
 }
-function advanceGameTime(minutes){
+function advanceGameTime(minutes,options={}){
  const passed=Math.max(0,Math.floor(minutes)||0);if(!passed)return;
  const absolute=gameTimeMinutes+passed;
  gameDay+=Math.floor(absolute/1440);
  gameTimeMinutes=absolute%1440;
- if(currentEnergy<maximumEnergy){
-  const total=energyRegenProgressMinutes+passed,restored=Math.floor(total/5);
+ if(!options.skipEnergyRegen&&currentEnergy<maximumEnergy){
+  const total=energyRegenProgressMinutes+passed,restored=Math.floor(total/30);
   currentEnergy=Math.min(maximumEnergy,currentEnergy+restored);
-  energyRegenProgressMinutes=currentEnergy>=maximumEnergy?0:total%5;
+  energyRegenProgressMinutes=currentEnergy>=maximumEnergy?0:total%30;
   updateEnergyHud();
  }
  if(diseaseRemainingMs>0){
@@ -515,7 +515,7 @@ function restoreGame(){
  refreshProgressionVitals();
  currentMana=Number.isFinite(saved.mana)?Math.max(0,Math.min(maximumMana,Math.floor(saved.mana))):maximumMana;
  currentEnergy=Number.isFinite(saved.energy)?Math.max(0,Math.min(maximumEnergy,Math.floor(saved.energy))):maximumEnergy;
- energyRegenProgressMinutes=Number.isFinite(saved.energyRegenProgressMinutes)?Math.max(0,Math.min(4,Math.floor(saved.energyRegenProgressMinutes))):0;
+ energyRegenProgressMinutes=Number.isFinite(saved.energyRegenProgressMinutes)?Math.max(0,Math.min(29,Math.floor(saved.energyRegenProgressMinutes))):0;
  gameDay=Number.isFinite(saved.gameTime?.day)?Math.max(1,Math.floor(saved.gameTime.day)):1;
  gameTimeMinutes=Number.isFinite(saved.gameTime?.minutes)?Math.max(0,Math.min(1439,Math.floor(saved.gameTime.minutes))):8*60;
  currentGold=Number.isFinite(saved.gold)?Math.max(0,Math.floor(saved.gold)):0;
@@ -592,7 +592,7 @@ const cityPlaces={
  buyer:{kicker:"ТОРГОВЫЕ РЯДЫ",title:"Скупщик",description:"Скупщик осмотрит твои находки и предложит цену за каждый предмет. Выбери вещь из сумки, чтобы продать одну штуку или всю стопку.",actions:[]},
  merchant:{kicker:"ГОРОДСКАЯ ЛАВКА",title:"Продавец",description:"У продавца можно будет покупать полезные предметы, снаряжение и припасы. Ассортимент добавим отдельно.",actions:[]},
  tavern:{kicker:"ТЁПЛЫЙ ОЧАГ ЗЛАТОБОРА",title:"Бар",description:"Здесь путники отдыхают после дороги, восстанавливают ману, обмениваются слухами и берут поручения у местных жителей.",actions:["mana","rumor","quest"]},
- home:{kicker:"ЛИЧНОЕ ЖИЛИЩЕ",title:"Дом",description:"В будущем здесь можно будет обустроить собственное жильё, приобрести хранилище для вещей и кровать.",actions:[]}
+ home:{kicker:"ЛИЧНОЕ ЖИЛИЩЕ",title:"Дом",description:"Пока в доме нет кровати. Можно устроиться на полу и поспать восемь часов. Дом безопасен: во время сна никто не нападёт.",actions:["sleep"]}
 };
 const cityAdventure=document.querySelector("#city-adventures");
 const adventuresAway=document.querySelector("#adventures-away");
@@ -656,6 +656,22 @@ function openCityPlace(key){
  placeFeedback.hidden=true;placeFeedback.textContent="";
  const actions=document.querySelector("#place-actions");actions.replaceChildren();
  if(key==="buyer"){buyerSelectedIndex=-1;renderBuyerInventory();return;}
+ if(key==="home"){
+  const note=document.createElement("small");note.className="tavern-energy-note";note.textContent="Сон на полу · 8 игровых часов";
+  const sleepButton=document.createElement("button");sleepButton.type="button";sleepButton.className="place-action-button";sleepButton.textContent="Лечь спать";
+  sleepButton.addEventListener("click",()=>{
+   if(worldState.current!=="city"||document.querySelector("#combat-overlay").hidden===false){showPlaceFeedback("Сейчас здесь нельзя безопасно уснуть.");return;}
+   if(!window.confirm("Лечь спать на полу на 8 игровых часов? Дом безопасен, время перейдёт вперёд."))return;
+   advanceGameTime(480,{skipEnergyRegen:true});
+   const healed=Math.min(15,maximumHealth-currentHealth);
+   const energyRestored=Math.min(35,maximumEnergy-currentEnergy);
+   const manaRestored=Math.min(10,maximumMana-currentMana);
+   currentHealth+=healed;currentEnergy+=energyRestored;currentMana+=manaRestored;
+   updateHealthHud();updateEnergyHud();updateManaHud();scheduleSave();
+   showPlaceFeedback("Ты проспал 8 часов на полу. Восстановлено: "+healed+" здоровья, "+energyRestored+" энергии и "+manaRestored+" маны. В доме было безопасно.");
+  });
+  actions.append(note,sleepButton);return;
+ }
  if(key==="tavern"){
   const energyButton=document.createElement("button");
   energyButton.type="button";energyButton.id="tavern-energy-button";energyButton.className="place-action-button";
