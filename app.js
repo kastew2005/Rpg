@@ -505,7 +505,7 @@ function renderBuyerInventory(){
   const name=document.createElement("strong");name.textContent=item.name;
   const qty=document.createElement("small");qty.textContent="Количество: "+(item.quantity||1)+" шт.";
   copy.append(name,qty);button.append(copy);
-  const price=document.createElement("b");price.className="buyer-item-price";price.textContent=(item.value||0)+" ◈";button.append(price);
+  const price=document.createElement("b");price.className="buyer-item-price";price.textContent=Math.max(0,Math.round((item.value||0)*(1+getSkillLevel("trade")*.1)))+" ◈";button.append(price);
   button.addEventListener("click",()=>{buyerSelectedIndex=index;renderBuyerInventory();});
   list.append(button);
  });
@@ -528,7 +528,8 @@ let buyerSelectedIndex=-1;
 function sellBuyerItem(all){
  const item=inventoryState.items[buyerSelectedIndex];if(!item)return;
  const count=all?(item.quantity||1):1;
- const earned=count*(item.value||0);
+ const unitValue=Math.max(0,Math.round((item.value||0)*(1+getSkillLevel("trade")*.1)));
+ const earned=count*unitValue;
  currentGold+=earned;
  if(count>=(item.quantity||1))inventoryState.items[buyerSelectedIndex]=null;
  else item.quantity-=count;
