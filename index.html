@@ -99,10 +99,12 @@
     </header>
     <section class="world-map-section" aria-label="Карта королевства">
       <div class="map-heading"><div><p class="eyebrow">ЗЕМЛИ, ПОМНЯЩИЕ СТАРЫХ КОРОЛЕЙ</p><h2>Карта королевства</h2></div><span class="map-compass" aria-label="Север">N <b>✥</b></span></div>
+      <div class="current-location" aria-live="polite"><span class="current-location-icon">⌖</span><span>ТЫ НАХОДИШЬСЯ:</span><strong id="current-location-name">Златобор</strong></div>
       <div class="map-legend" aria-label="Обозначения карты">
         <span><i class="legend-dot discovered"></i> Изучено</span><span><i class="legend-dot available"></i> Доступно</span><span><i class="legend-dot hidden"></i> Неизведано</span>
       </div>
       <div class="map-frame" id="map-frame">
+       <div class="map-canvas">
         <svg class="kingdom-map" viewBox="0 0 1200 760" role="img" aria-label="Подробная старинная карта: город Златобор, Дремучий лес, горные хребты, река и закрытые земли">
           <defs>
             <linearGradient id="parchment" x2=".8" y2="1"><stop stop-color="#c5a978"/><stop offset=".48" stop-color="#a88a5b"/><stop offset="1" stop-color="#806746"/></linearGradient>
@@ -155,7 +157,9 @@
         <button class="map-pin forest-pin" type="button" data-location="forest" style="--x:23%;--y:49%" aria-label="Дремучий лес, доступно"><span class="pin-symbol">♣</span><span class="pin-label">Дремучий лес</span></button>
         <button class="map-pin ruins-pin is-locked" type="button" data-location="ruins" style="--x:77%;--y:73%" aria-label="Забытые руины, закрыто" disabled><span class="pin-symbol">?</span><span class="pin-label">Неизведанные земли</span></button>
         <div class="map-overlay-note" id="map-overlay-note"><span>✦</span> Выбери место на карте</div>
+       </div>
       </div>
+      <button class="travel-button" id="travel-button" type="button" hidden><span>В путь</span><b aria-hidden="true">➜</b></button>
       <div class="location-panel" id="location-panel" aria-live="polite">
         <div class="location-panel-top"><div><p class="eyebrow" id="location-kicker">ЦЕНТРАЛЬНЫЙ ГОРОД</p><h3 id="location-title">Златобор</h3></div><span class="location-state open" id="location-state">ДОСТУПНО</span></div>
         <p class="location-description" id="location-description">Главный город приграничья. За каменными стенами расположились рынок, торговые ряды, кузницы и постоялые дворы. Здесь можно встретить торговцев, купцов и других жителей королевства.</p>
@@ -165,6 +169,7 @@
       <p class="map-footnote">Неизведанные земли скрыты туманом. Чтобы открыть новые пути, придётся исследовать доступные места и находить ключевые предметы.</p>
     </section>
   </main>
+  <div class="travel-fog" id="travel-fog" aria-hidden="true"><div class="travel-fog-copy"><span>✦</span><p>Путь сквозь туман</p><small>Королевство меняется вокруг тебя…</small></div></div>
   <script src="./app.js" defer></script>
 </body>
 </html>
