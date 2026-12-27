@@ -48,4 +48,23 @@
  <path d="M22 14l4 7m17-5 3 8M14 48l-4 4" stroke="#d2bd96" stroke-width="2"/>
  <circle cx="40" cy="38" r="2" fill="#b3a17d"/>
 </symbol>
+
+<symbol id="weaponHuman" viewBox="0 0 64 64">
+ <path d="M31 7L38 10L35 35L29 35Z" fill="#b9b7aa" stroke="#eee0bd" stroke-width="1.5"/><path d="M29 34L36 34L39 40L26 40Z" fill="#66513b" stroke="#c49b62" stroke-width="1.5"/><path d="M32 39L35 57L29 58L27 40Z" fill="#75502e" stroke="#c39a62" stroke-width="1.5"/><path d="M23 39L42 38" stroke="#d0b078" stroke-width="4" stroke-linecap="round"/><path d="M33 10l-2 20" stroke="#fff4d8" stroke-width="1.5"/>
+</symbol>
+<symbol id="weaponElf" viewBox="0 0 64 64">
+ <path d="M17 8Q53 30 17 56" fill="none" stroke="#9c7547" stroke-width="4" stroke-linecap="round"/><path d="M17 8L17 56" stroke="#d9c99b" stroke-width="1.5"/><path d="M17 8L47 32L17 56" fill="none" stroke="#d5c6a0" stroke-width="1.2"/><path d="M17 8l-3 5m3 43-3-5" stroke="#e5d6b1" stroke-width="2"/>
+</symbol>
+<symbol id="weaponDwarf" viewBox="0 0 64 64">
+ <path d="M29 27L35 29L30 59L24 58Z" fill="#795332" stroke="#c49b65" stroke-width="1.5"/><path d="M11 13L50 12L53 24L43 31L33 24L23 31L12 25Z" fill="#77766e" stroke="#d0c3a7" stroke-width="2"/><path d="M17 17L45 16M38 26l7-7" stroke="#eee0bf" stroke-width="1.5"/>
+</symbol>
+<symbol id="weaponOrc" viewBox="0 0 64 64">
+ <path d="M29 24L36 26L30 59L24 58Z" fill="#75502f" stroke="#bd925c" stroke-width="1.5"/><path d="M31 10Q51 5 54 24L43 39L35 30L26 28L13 34Q8 16 31 10Z" fill="#77766b" stroke="#c7b99b" stroke-width="2"/><path d="M32 14L43 18L38 28" fill="none" stroke="#e5d9bd" stroke-width="2"/>
+</symbol>
+<symbol id="weaponDarkElf" viewBox="0 0 64 64">
+ <path d="M16 11Q6 31 20 52Q24 31 16 11Z" fill="#85858a" stroke="#d3c8d6" stroke-width="1.5"/><path d="M47 11Q57 31 43 52Q39 31 47 11Z" fill="#85858a" stroke="#d3c8d6" stroke-width="1.5"/><path d="M18 45L13 56M45 45L50 56" stroke="#8d6946" stroke-width="4" stroke-linecap="round"/><path d="M15 16l4 24m29-24-4 24" stroke="#f0e5f0" stroke-width="1.5"/>
+</symbol>
+<symbol id="weaponDemonkin" viewBox="0 0 64 64">
+ <path d="M30 11Q46 20 35 35Q29 44 38 55Q17 49 24 33Q31 22 30 11Z" fill="#7b7771" stroke="#d0a078" stroke-width="2"/><path d="M28 34L35 36L31 57L25 55Z" fill="#563a2e" stroke="#c28c60" stroke-width="1.5"/><path d="M30 14Q33 25 29 32" fill="none" stroke="#f1c49a" stroke-width="1.5"/><path d="M39 10l5 5-6 2" fill="#a34c3d" stroke="#d08a66" stroke-width="1.2"/>
+</symbol>
 </svg>
