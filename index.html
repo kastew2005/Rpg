@@ -289,10 +289,24 @@
         <div class="inspection-copy"><p class="eyebrow" id="inspection-kicker">ОСМОТР ПРЕДМЕТА</p><h3 id="inspection-title">Выбери ячейку</h3><p id="inspection-description">Нажми на слот экипировки или сумки, чтобы посмотреть его содержимое и свойства.</p><div class="inspection-actions" id="inspection-actions"></div></div>
       </section>
     </section>
-    <section class="game-screen future-screen" id="screen-character" data-screen-panel="character" aria-labelledby="character-title" hidden>
-      <div class="future-screen-icon">♙</div><p class="eyebrow">ТВОЁ РАЗВИТИЕ</p><h2 id="character-title">Персонаж</h2>
-      <p>Здесь можно будет изучать характеристики, прокачивать способности, открывать новые умения и следить за развитием героя.</p>
-      <span class="future-screen-note">ЭТОТ РАЗДЕЛ БУДЕТ РАЗРАБОТАН ПОЗЖЕ</span>
+    <section class="game-screen character-screen" id="screen-character" data-screen-panel="character" aria-labelledby="character-title" hidden>
+      <header class="progression-heading">
+        <div><p class="eyebrow">ПУТЬ СТАНОВЛЕНИЯ ГЕРОЯ</p><h2 id="character-title">Развитие персонажа</h2><p class="progression-subtitle" id="progression-race-name">—</p></div>
+        <span class="progression-emblem">✦</span>
+      </header>
+      <section class="progression-xp-card" aria-live="polite">
+        <div><span class="eyebrow">НАКОПЛЕННЫЙ ОПЫТ</span><strong id="progression-xp-value">0 XP</strong></div>
+        <p>Трать опыт на постоянное развитие навыков и изучение расовых способностей. Потраченный опыт не возвращается.</p>
+      </section>
+      <section class="progression-section" aria-labelledby="skills-heading">
+        <div class="progression-section-heading"><div><p class="eyebrow">ОСНОВА МАСТЕРСТВА</p><h3 id="skills-heading">Навыки</h3></div><span>3 навыка · до V уровня</span></div>
+        <div class="progression-list" id="character-skills"></div>
+      </section>
+      <section class="progression-section abilities-progression" aria-labelledby="abilities-heading">
+        <div class="progression-section-heading"><div><p class="eyebrow">НАСЛЕДИЕ ТВОЕЙ КРОВИ</p><h3 id="abilities-heading">Расовые способности</h3></div><span>2 способности · до III уровня</span></div>
+        <p class="progression-section-intro">Изучи способности своей расы за опыт. Изученные боевые умения появятся в меню сражения и будут расходовать ману.</p>
+        <div class="progression-list" id="character-abilities"></div>
+      </section>
     </section>
     <section class="game-screen future-screen" id="screen-settings" data-screen-panel="settings" aria-labelledby="settings-title" hidden>
       <div class="future-screen-icon">⚙</div><p class="eyebrow">ПАРАМЕТРЫ ИГРЫ</p><h2 id="settings-title">Настройки</h2>
