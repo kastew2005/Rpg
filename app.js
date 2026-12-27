@@ -202,6 +202,19 @@ const restoredFromSave=restoreGame();
 if(!restoredFromSave)updateStart();
 
 
+/* On-demand location information disclosure. */
+const locationDetailsToggle=document.querySelector("#location-details-toggle");
+const locationDetailsPanel=document.querySelector("#location-panel");
+if(locationDetailsToggle&&locationDetailsPanel){
+ locationDetailsToggle.addEventListener("click",()=>{
+  const expanded=locationDetailsToggle.getAttribute("aria-expanded")==="true";
+  locationDetailsToggle.setAttribute("aria-expanded",String(!expanded));
+  locationDetailsPanel.hidden=expanded;
+  locationDetailsToggle.querySelector(".details-toggle-icon").textContent=expanded?"＋":"−";
+  locationDetailsToggle.querySelector("span:nth-child(2)").textContent=expanded?"Подробнее о месте":"Скрыть описание";
+ });
+}
+
 /* Main navigation: screen switching and subtle synthesized UI feedback. */
 const gameNav=document.querySelector("#bottom-game-nav");
 if(gameNav){
