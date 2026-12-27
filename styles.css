@@ -325,3 +325,34 @@ section{margin-top:34px}.section-heading{display:flex;align-items:center;gap:13p
 .inspection-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .consume-item-button{padding:7px 10px;border:1px solid #8a9b5b;background:#303c25;color:#e3e7c7;font-size:9px;font-weight:700;cursor:pointer}
 .consume-item-button:disabled{opacity:.4;cursor:not-allowed}
+
+
+/* Combat impact animations */
+.combat-panel{position:relative;isolation:isolate}
+.combatant-art{position:relative;overflow:visible;transform-origin:center;will-change:transform,filter}
+.combatant-art::before,.combatant-art::after{content:"";position:absolute;pointer-events:none;opacity:0}
+.combatant-art.combat-hit{animation:combat-hit .38s cubic-bezier(.2,.8,.2,1)}
+.combatant-art.combat-hit::before{inset:-9px;border:2px solid #f4d18b;border-radius:50%;animation:combat-ring .42s ease-out}
+.combatant-art.combat-hit::after{width:125%;height:3px;left:-12%;top:48%;background:linear-gradient(90deg,transparent,#fff0c1,transparent);box-shadow:0 0 12px #f4c66b;transform:rotate(-38deg);animation:combat-slash .35s ease-out}
+.combatant-art.combat-dodge{animation:combat-dodge .42s ease-in-out}
+.combatant-art.combat-dodge::after{inset:-5px;border-radius:50%;background:radial-gradient(circle,#d8d0a033,transparent 70%);animation:combat-glow .42s ease-out}
+.combatant-art.combat-enter{animation:combat-enter .62s cubic-bezier(.16,.85,.25,1)}
+.combatant-art.combat-enter::before{inset:-14px;border:1px solid #b4a16d;border-radius:50%;box-shadow:0 0 24px #a88a4c88;animation:combat-ring .6s ease-out}
+.combatant-art.combat-defeat{animation:combat-defeat .7s ease-in forwards}
+.combatant-art.combat-hide{animation:combat-hide .65s ease-in-out}
+.combat-float{position:absolute;z-index:5;left:50%;top:-5px;white-space:nowrap;font-size:12px;font-weight:900;letter-spacing:.04em;text-shadow:0 2px 5px #000;pointer-events:none;animation:combat-float .82s ease-out forwards}
+.combat-float.damage{color:#ffb18e}.combat-float.miss{color:#d8d0ad}
+.combat-panel.combat-impact{animation:combat-panel-impact .34s ease-out}
+.combat-panel.combat-impact::after{content:"";position:absolute;inset:0;z-index:4;pointer-events:none;background:radial-gradient(ellipse at 75% 38%,#b53c2630,transparent 65%);animation:combat-flash .34s ease-out}
+@keyframes combat-hit{0%,100%{transform:translateX(0) scale(1)}25%{transform:translateX(-7px) rotate(-5deg) scale(1.08)}55%{transform:translateX(5px) rotate(4deg) scale(.96)}}
+@keyframes combat-ring{0%{opacity:.9;transform:scale(.72)}100%{opacity:0;transform:scale(1.45)}}
+@keyframes combat-slash{0%{opacity:0;transform:translate(-18px,12px) rotate(-38deg) scaleX(.2)}35%{opacity:1}100%{opacity:0;transform:translate(18px,-12px) rotate(-38deg) scaleX(1.15)}}
+@keyframes combat-dodge{0%,100%{transform:translateX(0)}35%{transform:translateX(13px) rotate(8deg)}70%{transform:translateX(-4px)}}
+@keyframes combat-glow{0%{opacity:0}40%{opacity:1}100%{opacity:0}}
+@keyframes combat-enter{0%{opacity:0;transform:translateY(-28px) scale(.55);filter:blur(5px)}65%{opacity:1;transform:translateY(4px) scale(1.08);filter:blur(0)}100%{transform:translateY(0) scale(1)}}
+@keyframes combat-defeat{0%{transform:scale(1);filter:brightness(1)}35%{transform:scale(1.16) rotate(8deg);filter:brightness(1.8)}100%{transform:translateY(20px) scale(.55) rotate(-16deg);opacity:.2;filter:grayscale(1)}}
+@keyframes combat-hide{0%,100%{opacity:1;filter:brightness(1)}45%{opacity:.28;filter:brightness(1.8) blur(2px);transform:scale(.9)}}
+@keyframes combat-float{0%{opacity:0;transform:translate(-50%,8px) scale(.7)}20%{opacity:1}100%{opacity:0;transform:translate(-50%,-34px) scale(1.12)}}
+@keyframes combat-panel-impact{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}50%{transform:translateX(4px)}75%{transform:translateX(-2px)}}
+@keyframes combat-flash{0%{opacity:1}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.combatant-art.combat-hit,.combatant-art.combat-dodge,.combatant-art.combat-enter,.combatant-art.combat-defeat,.combatant-art.combat-hide,.combat-panel.combat-impact{animation:none}.combatant-art.combat-hit::before,.combatant-art.combat-hit::after,.combatant-art.combat-dodge::after,.combatant-art.combat-enter::before,.combat-panel.combat-impact::after,.combat-float{animation:none;display:none}}
