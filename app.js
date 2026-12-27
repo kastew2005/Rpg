@@ -24,7 +24,7 @@ function selectRace(key){const race=races[key];if(!race)return;selectedRace=key;
   },420);}
 cards.forEach(card=>card.addEventListener("click",()=>selectRace(card.dataset.race)));
 nameInput.addEventListener("input",()=>{nameInput.value=nameInput.value.replace(/[<>]/g,"");updateStart();});
-startButton.addEventListener("click",()=>{if(!selectedRace)return;if(nameInput.value.trim().length<2){nameInput.focus();nameInput.setAttribute("aria-invalid","true");document.querySelector("#name-hint").textContent="Сначала введи имя персонажа (минимум 2 символа).";return;}nameInput.removeAttribute("aria-invalid");document.querySelector("#name-hint").textContent="От 2 до 20 символов. Имя можно будет увидеть в игровом мире.";const race=races[selectedRace];document.querySelector("#hero-display-name").textContent=nameInput.value.trim();document.querySelector("#hero-display-race").textContent=race.name;document.querySelector(".creation-shell").hidden=true;document.querySelector("#game-menu").hidden=false;document.title="Пепел королевства — "+nameInput.value.trim();window.scrollTo({top:0,behavior:"instant"});});
+startButton.addEventListener("click",()=>{if(!selectedRace)return;if(nameInput.value.trim().length<2){nameInput.focus();nameInput.setAttribute("aria-invalid","true");document.querySelector("#name-hint").textContent="Сначала введи имя персонажа (минимум 2 символа).";return;}nameInput.removeAttribute("aria-invalid");document.querySelector("#name-hint").textContent="От 2 до 20 символов. Имя можно будет увидеть в игровом мире.";const race=races[selectedRace];document.querySelector("#hero-display-name").textContent=nameInput.value.trim();document.querySelector("#hero-display-race").textContent=race.name;document.querySelector(".creation-shell").hidden=true;document.querySelector("#game-menu").hidden=false;saveGame();document.title="Пепел королевства — "+nameInput.value.trim();window.scrollTo({top:0,behavior:"instant"});});
 if("serviceWorker" in navigator&&location.protocol!=="file:"){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(error=>console.warn("PWA cache registration failed:",error)));}
 
 
@@ -72,3 +72,102 @@ locationAction.addEventListener("click",()=>{
  renderLocation("forest");
 });
 renderLocation("city");
+
+
+
+/* Persistent game save: local device storage, with graceful fallback. */
+const SAVE_KEY="ashes-kingdom-save-v1";
+let saveAvailable=true;
+let saveTimer=0;
+function collectSaveData(){
+ return {
+  version:1,
+  savedAt:Date.now(),
+  character:{
+   name:document.querySelector("#hero-display-name").textContent,
+   race:selectedRace,
+   created:!document.querySelector("#game-menu").hidden
+  },
+  world:{
+   selected:worldState.selected,
+   forestSearched:worldState.forestSearched,
+   keyFound:worldState.keyFound,
+   ruinsUnlocked:worldState.ruinsUnlocked
+  }
+ };
+}
+function setSaveStatus(message,isError=false){
+ const el=document.querySelector("#save-status");
+ if(el){el.textContent=(isError?"! ":"● ")+message;el.classList.toggle("save-error",isError);}
+}
+function saveGame(){
+ if(!saveAvailable)return;
+ try{
+  localStorage.setItem(SAVE_KEY,JSON.stringify(collectSaveData()));
+  setSaveStatus("Сохранено");
+ }catch(error){
+  saveAvailable=false;setSaveStatus("Не удалось сохранить",true);
+  console.warn("Game save failed:",error);
+ }
+}
+function scheduleSave(){
+ if(saveTimer)window.clearTimeout(saveTimer);
+ saveTimer=window.setTimeout(()=>{saveTimer=0;saveGame();},120);
+}
+function restoreGame(){
+ let saved;
+ try{
+  const raw=localStorage.getItem(SAVE_KEY);
+  if(!raw)return false;
+  saved=JSON.parse(raw);
+  if(!saved||saved.version!==1||!saved.character||typeof saved.character.name!=="string"||!races[saved.character.race])return false;
+ }catch(error){
+  console.warn("Game save could not be read:",error);return false;
+ }
+ const name=saved.character.name.trim();
+ if(name.length<2)return false;
+ selectedRace=saved.character.race;
+ nameInput.value=name;
+ cards.forEach(card=>card.setAttribute("aria-pressed",String(card.dataset.race===selectedRace)));
+ const race=races[selectedRace];
+ document.querySelector("#hero-display-name").textContent=name;
+ document.querySelector("#hero-display-race").textContent=race.name;
+ if(saved.character.created){
+  document.querySelector(".creation-shell").hidden=true;
+  document.querySelector("#game-menu").hidden=false;
+  document.title="Пепел королевства — "+name;
+ }
+ const world=saved.world||{};
+ worldState.forestSearched=world.forestSearched===true;
+ worldState.keyFound=world.keyFound===true;
+ worldState.ruinsUnlocked=world.ruinsUnlocked===true||worldState.keyFound;
+ const ruinsPin=document.querySelector('[data-location="ruins"]');
+ if(worldState.ruinsUnlocked){
+  const ruins=worldLocations.ruins;ruins.locked=false;ruins.state="ОТКРЫТО";ruins.hint="Ключ подходит к древнему замку. Теперь можно отправиться к руинам.";
+  ruinsPin.disabled=false;ruinsPin.classList.remove("is-locked");ruinsPin.setAttribute("aria-label","Забытые руины, открыто");ruinsPin.querySelector(".pin-symbol").textContent="✦";ruinsPin.querySelector(".pin-label").textContent="Забытые руины";
+  document.querySelector("#fog-ruins").classList.add("is-cleared");
+  document.querySelector("#map-overlay-note").innerHTML="<span>✦</span> Найден ключ — новая область открыта";
+ }
+ if(worldState.forestSearched){
+  const forest=worldLocations.forest;
+  forest.description="Ты пробрался к заброшенному лагерю и нашёл под прогнившими досками старый железный ключ. На его бородке видны следы древней гравировки. Теперь каменные ворота Забытых руин можно отпереть.";
+  forest.details=["Слабые гоблины","Заброшенный лагерь обыскан","Найден старый железный ключ"];
+  forest.hint="Ключ найден! Туман рассеивается, и путь к Забытым руинам открыт.";forest.action="";
+ }
+ const selected=["city","forest","ruins"].includes(world.selected)?world.selected:"city";
+ renderLocation(selected==="ruins"&&!worldState.ruinsUnlocked?"city":selected);
+ setSaveStatus("Сохранение загружено");
+ return true;
+}
+function clearSaveDraft(){
+ scheduleSave();
+}
+nameInput.addEventListener("input",scheduleSave);
+cards.forEach(card=>card.addEventListener("click",scheduleSave));
+locationButtons.forEach(button=>button.addEventListener("click",scheduleSave));
+const originalRenderLocation=renderLocation;
+renderLocation=function(key){originalRenderLocation(key);scheduleSave();};
+locationAction.addEventListener("click",()=>scheduleSave());
+window.addEventListener("pagehide",saveGame);
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")saveGame();});
+const originalStartHandlerNote="start handler save hook";
