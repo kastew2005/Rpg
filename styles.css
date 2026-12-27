@@ -378,3 +378,52 @@ section{margin-top:34px}.section-heading{display:flex;align-items:center;gap:13p
 .buyer-selected-item>p{margin:6px 0 10px;color:#c2ad8b;font-size:10px}
 .buyer-sell-actions{display:flex;flex-wrap:wrap;gap:8px}
 @media(max-width:520px){.buyer-sell-actions .place-action-button{flex:1}.buyer-item{min-height:56px}}
+
+
+/* Character progression: racial skills and learnable abilities */
+.character-screen{display:grid;gap:15px;padding:14px 0 28px;animation:inventory-reveal .28s ease-out}
+.progression-heading{display:flex;align-items:center;justify-content:space-between;padding:15px 16px;border:1px solid #665039;background:radial-gradient(ellipse at 90% 0%,#8d693333,transparent 58%),linear-gradient(135deg,#282017,#17130f)}
+.progression-heading h2{margin:4px 0 3px;color:#ead8ba;font:500 24px Georgia,serif}
+.progression-subtitle{margin:0;color:#c2a474;font-size:10px;letter-spacing:.08em}
+.progression-emblem{display:grid;place-items:center;width:45px;height:45px;border:1px solid #927044;border-radius:50%;color:#dfb879;font-size:24px;box-shadow:inset 0 0 18px #b88a4d22}
+.progression-xp-card{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:12px;padding:13px 15px;border:1px solid #78603d;background:linear-gradient(110deg,#3b2b1b,#211810)}
+.progression-xp-card>div{display:grid;gap:4px;min-width:94px}
+.progression-xp-card .eyebrow{margin:0;color:#b79a6c;font-size:7px;letter-spacing:.13em}
+.progression-xp-card strong{color:#f0d39e;font:600 25px Georgia,serif;white-space:nowrap}
+.progression-xp-card>p{margin:0;color:#b9a98e;font-size:9px;line-height:1.55}
+.progression-section{padding:13px;border:1px solid #51402d;background:linear-gradient(145deg,#211b14,#15120f)}
+.progression-section-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:11px;padding-bottom:10px;border-bottom:1px solid #57432d}
+.progression-section-heading .eyebrow{margin:0 0 4px;color:#a98b61;font-size:7px;letter-spacing:.15em}
+.progression-section-heading h3{margin:0;color:#e8d8bc;font:500 19px Georgia,serif}
+.progression-section-heading>span{color:#9e896b;font-size:8px;text-align:right}
+.progression-list{display:grid;gap:9px}
+.progression-card{padding:12px;border:1px solid #57432e;background:linear-gradient(115deg,#292117,#1b1611);box-shadow:inset 0 1px #ffffff08}
+.progression-card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.progression-card h4{margin:0;color:#ead8ba;font:500 15px Georgia,serif}
+.progression-rank{flex:none;padding:4px 6px;border:1px solid #6c5638;background:#211910;color:#c5a16b;font-size:7px;font-weight:800;letter-spacing:.06em}
+.progression-card>p{margin:7px 0 10px;color:#b4a58c;font-size:9px;line-height:1.6}
+.progression-level-track{height:5px;overflow:hidden;background:#100e0b;border:1px solid #473723}
+.progression-level-track span{display:block;height:100%;background:linear-gradient(90deg,#806039,#e0b875);transition:width .25s ease}
+.progression-buy-button{width:100%;margin-top:10px;padding:10px;border:1px solid #987448;background:linear-gradient(110deg,#62482a,#8b693c);color:#f3e4c6;font-size:9px;font-weight:800;letter-spacing:.04em;cursor:pointer;transition:filter .18s,transform .18s}
+.progression-buy-button:active:not(:disabled){transform:scale(.985)}
+.progression-buy-button:disabled{border-color:#514332;background:#29231a;color:#82745e;opacity:.72;cursor:not-allowed}
+.ability-card{border-color:#594b39;background:radial-gradient(ellipse at 100% 0%,#67502b22,transparent 65%),linear-gradient(115deg,#292117,#1b1611)}
+.ability-card.is-unlocked{border-color:#907044}
+.ability-buy-button{border-color:#806b49;background:linear-gradient(110deg,#3e3925,#69603b)}
+.progression-section-intro{margin:-2px 0 11px;color:#a99a82;font-size:9px;line-height:1.6}
+.racial-combat-actions{display:grid;gap:7px;padding-top:9px;border-top:1px solid #655038}
+.racial-ability-action{border-color:#8c754b;background:linear-gradient(110deg,#3f3925,#262116)}
+.racial-ability-action:disabled{opacity:.42;cursor:not-allowed}
+@media(max-width:420px){
+ .character-screen{gap:11px}
+ .progression-heading{padding:12px}
+ .progression-heading h2{font-size:21px}
+ .progression-xp-card{grid-template-columns:1fr;gap:7px}
+ .progression-xp-card>p{font-size:8px}
+ .progression-section{padding:10px}
+ .progression-section-heading h3{font-size:17px}
+ .progression-section-heading>span{font-size:7px}
+ .progression-card{padding:10px}
+ .progression-card h4{font-size:14px}
+}
+@media(prefers-reduced-motion:reduce){.character-screen{animation:none}.progression-level-track span,.progression-buy-button{transition:none}}
