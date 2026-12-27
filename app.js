@@ -299,6 +299,7 @@ function renderInventory(){
  const art=document.querySelector("#inventory-race-art");
  if(art){const href="./assets/races.svg#"+raceKey;art.setAttribute("href",href);art.setAttributeNS("http://www.w3.org/1999/xlink","xlink:href",href);}
  document.querySelector("#inventory-character-race").textContent=race.name;
+ document.querySelector("#screen-inventory").dataset.race=raceKey;
  document.querySelector("#inventory-character-name").textContent=document.querySelector("#hero-display-name").textContent||"Путник";
  document.querySelector("#weapon-slot-hint").textContent=raceWeaponHints[raceKey]||"Оружие этой расы";
  const backpack=inventoryState.equipment.backpack;
