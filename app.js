@@ -6,6 +6,75 @@ const races = {
   "dark-elf":{name:"Тёмный эльф",kicker:"ПОРОЖДЕНИЕ СУМРАКА",lore:"Тёмные эльфы поколениями жили там, куда не проникал солнечный свет. Они научились читать движение теней, скрывать намерения и обращаться с опасной магией.",abilities:["Шаг сумрака — врождённый талант к скрытному движению.","Теневая искра — предрасположенность к магии теней."],pros:["Высокая ловкость и скрытность.","Сильная предрасположенность к теневым заклинаниям."],cons:["Слабее переносят ослепляющий свет.","Многие поселения встречают их с подозрением."]},
   demonkin:{name:"Полукровка демонов",kicker:"НАСЛЕДИЕ ЗАПРЕТНОЙ КРОВИ",lore:"В их жилах течёт кровь, происхождение которой предпочитают не называть вслух. Рога и необычный взгляд выдают наследие, которое одновременно пугает и притягивает.",abilities:["Пепельное сердце — врождённое сопротивление огню.","Проклятый импульс — доступ к уникальной демонической магии."],pros:["Сопротивление огню и жару.","Особые возможности в магии проклятий."],cons:["Уязвимость к некоторым священным воздействиям.","Недоверие и страх со стороны части жителей."]}
 };
+const raceProgression={
+ human:{
+  skills:[
+   {id:"blade",name:"Фехтование",description:"Каждый уровень увеличивает урон обычных и сильных атак на 1.",effect:"damage"},
+   {id:"vitality",name:"Закалка",description:"Каждый уровень увеличивает максимальное здоровье на 4.",effect:"health"},
+   {id:"adaptation",name:"Быстрая адаптация",description:"Каждый уровень даёт на 5% больше опыта за победы.",effect:"xp"}
+  ],
+  abilities:[
+   {id:"human_lunge",name:"Тактический выпад",description:"Точный усиленный выпад, наносящий высокий урон.",type:"damage",power:6,mana:12,unlock:18},
+   {id:"human_second_wind",name:"Воля к жизни",description:"Соберись с силами и восстанови здоровье.",type:"heal",power:5,mana:10,unlock:22}
+  ]
+ },
+ elf:{
+  skills:[
+   {id:"precision",name:"Меткость",description:"Каждый уровень повышает шанс попадания на 4 процентных пункта.",effect:"accuracy"},
+   {id:"woodcraft",name:"Зов чащи",description:"Каждый уровень повышает шанс найти дополнительный предмет в лесу на 5%.",effect:"gather"},
+   {id:"mana",name:"Искра первородных",description:"Каждый уровень увеличивает максимальный запас маны на 8.",effect:"mana"}
+  ],
+  abilities:[
+   {id:"elf_arrow",name:"Стрела первородных",description:"Пронзающая цель стрела древней магии.",type:"damage",power:7,mana:12,unlock:18},
+   {id:"elf_breath",name:"Дыхание чащи",description:"Лесная энергия лечит раны и возвращает немного маны.",type:"heal",power:4,mana:8,manaRestore:3,unlock:22}
+  ]
+ },
+ dwarf:{
+  skills:[
+   {id:"stonebody",name:"Каменное тело",description:"Каждый уровень увеличивает максимальное здоровье на 4.",effect:"health"},
+   {id:"heavyhand",name:"Тяжёлая рука",description:"Каждый уровень увеличивает урон атак на 1.",effect:"damage"},
+   {id:"appraisal",name:"Чутьё оценщика",description:"Каждый уровень повышает выручку от продажи вещей на 10%.",effect:"trade"}
+  ],
+  abilities:[
+   {id:"dwarf_hammer",name:"Грохот наковальни",description:"Мощный удар, вложивший в себя силу горных кузниц.",type:"damage",power:6,mana:10,unlock:18},
+   {id:"dwarf_resolve",name:"Стойкость камня",description:"Сосредоточься и восстанови здоровье.",type:"heal",power:7,mana:12,unlock:22}
+  ]
+ },
+ orc:{
+  skills:[
+   {id:"brutality",name:"Звериная сила",description:"Каждый уровень увеличивает урон атак на 1.",effect:"damage"},
+   {id:"hardiness",name:"Закалённая плоть",description:"Каждый уровень увеличивает максимальное здоровье на 4.",effect:"health"},
+   {id:"bloodrage",name:"Кровавая решимость",description:"При здоровье 30% или ниже каждый уровень добавляет 2 урона.",effect:"lowDamage"}
+  ],
+  abilities:[
+   {id:"orc_cleave",name:"Кровавый раскол",description:"Жестокий рубящий удар, сокрушающий противника.",type:"damage",power:8,mana:14,unlock:18},
+   {id:"orc_ancestor",name:"Зов предков",description:"Ярость предков помогает залечить раны.",type:"heal",power:6,mana:12,unlock:22}
+  ]
+ },
+ "dark-elf":{
+  skills:[
+   {id:"shadowstep",name:"Шаг сумрака",description:"Каждый уровень даёт 4% шанса уклониться от атаки врага.",effect:"dodge"},
+   {id:"nightblade",name:"Клинок ночи",description:"Каждый уровень увеличивает урон атак на 1.",effect:"damage"},
+   {id:"shadowmana",name:"Теневая искра",description:"Каждый уровень увеличивает максимальный запас маны на 8.",effect:"mana"}
+  ],
+  abilities:[
+   {id:"dark_slash",name:"Сумрачный разрез",description:"Быстрый удар из тени, усиленный тёмной энергией.",type:"damage",power:7,mana:12,unlock:18},
+   {id:"dark_veil",name:"Покров сумрака",description:"Тени закрывают раны и возвращают часть магической энергии.",type:"heal",power:4,mana:9,manaRestore:4,unlock:22}
+  ]
+ },
+ demonkin:{
+  skills:[
+   {id:"infernal",name:"Демоническая мощь",description:"Каждый уровень увеличивает урон атак на 1.",effect:"damage"},
+   {id:"ashheart",name:"Пепельное сердце",description:"Каждый уровень увеличивает максимальное здоровье на 4.",effect:"health"},
+   {id:"soulharvest",name:"Пожиратель душ",description:"Каждый уровень восстанавливает 1 здоровье после победы в бою.",effect:"victoryHeal"}
+  ],
+  abilities:[
+   {id:"demon_pulse",name:"Проклятый импульс",description:"Демоническая энергия поражает врага и частично подпитывает хозяина.",type:"drain",power:7,mana:14,unlock:18},
+   {id:"demon_ash",name:"Пепельное восстановление",description:"Жар запретной крови затягивает раны.",type:"heal",power:7,mana:14,unlock:22}
+  ]
+ }
+};
+let progressionState={skills:{},abilities:{}};
 const nameInput=document.querySelector("#character-name");
 const cards=[...document.querySelectorAll(".race-card")];
 const details=document.querySelector("#race-details");
@@ -100,7 +169,7 @@ renderLocation("city");
 
 /* Persistent game save: local device storage, with graceful fallback. */
 const SAVE_KEY="ashes-kingdom-save-v1";
-const maximumHealth=100;
+let maximumHealth=100;
 let currentHealth=100;
 let experiencePoints=0;
 let diseaseRemainingMs=0;
@@ -134,7 +203,131 @@ function normalizeInventoryStacks(items){
  return normalized;
 }
 let currentMana=100;
-const maximumMana=100;
+let maximumMana=100;
+function normalizeProgression(value){
+ const result={skills:{},abilities:{}};
+ if(value&&typeof value==="object"){
+  ["skills","abilities"].forEach(group=>{
+   if(value[group]&&typeof value[group]==="object")Object.entries(value[group]).forEach(([id,level])=>{
+    if(Number.isFinite(level)&&level>0)result[group][id]=Math.max(1,Math.floor(level));
+   });
+  });
+ }
+ return result;
+}
+function getSkillLevel(effect){
+ const data=raceProgression[selectedRace];if(!data)return 0;
+ const skill=data.skills.find(entry=>entry.effect===effect);
+ return skill?Math.min(5,progressionState.skills[skill.id]||0):0;
+}
+function getAbilityLevel(id){return Math.min(3,progressionState.abilities[id]||0);}
+function refreshProgressionVitals(){
+ const nextHealth=100+getSkillLevel("health")*4;
+ const nextMana=100+getSkillLevel("mana")*8;
+ const healthGain=Math.max(0,nextHealth-maximumHealth),manaGain=Math.max(0,nextMana-maximumMana);
+ maximumHealth=nextHealth;maximumMana=nextMana;
+ currentHealth=Math.min(maximumHealth,currentHealth+healthGain);
+ currentMana=Math.min(maximumMana,currentMana+manaGain);
+ updateHealthHud();updateManaHud();
+}
+function renderCharacterProgression(){
+ const data=raceProgression[selectedRace];if(!data)return;
+ document.querySelector("#progression-race-name").textContent=races[selectedRace].name;
+ document.querySelector("#progression-xp-value").textContent=experiencePoints+" XP";
+ const skills=document.querySelector("#character-skills");skills.replaceChildren();
+ data.skills.forEach(skill=>{
+  const level=progressionState.skills[skill.id]||0,cost=8+level*7,max=5;
+  const card=document.createElement("article");card.className="progression-card";
+  const top=document.createElement("div");top.className="progression-card-top";
+  const name=document.createElement("h4");name.textContent=skill.name;
+  const rank=document.createElement("span");rank.className="progression-rank";rank.textContent="УРОВЕНЬ "+level+" / "+max;
+  top.append(name,rank);
+  const desc=document.createElement("p");desc.textContent=skill.description;
+  const track=document.createElement("div");track.className="progression-level-track";
+  const fill=document.createElement("span");fill.style.width=(level/max*100)+"%";track.append(fill);
+  const action=document.createElement("button");action.type="button";action.className="progression-buy-button";
+  action.disabled=level>=max||experiencePoints<cost;
+  action.textContent=level>=max?"Максимальный уровень":"Улучшить · "+cost+" XP";
+  action.addEventListener("click",()=>upgradeCharacterSkill(skill.id));
+  card.append(top,desc,track,action);skills.append(card);
+ });
+ const abilities=document.querySelector("#character-abilities");abilities.replaceChildren();
+ data.abilities.forEach(ability=>{
+  const level=getAbilityLevel(ability.id),unlocked=level>0,cost=unlocked?12+level*12:ability.unlock;
+  const card=document.createElement("article");card.className="progression-card ability-card"+(unlocked?" is-unlocked":"");
+  const top=document.createElement("div");top.className="progression-card-top";
+  const name=document.createElement("h4");name.textContent=ability.name;
+  const rank=document.createElement("span");rank.className="progression-rank";rank.textContent=unlocked?"УРОВЕНЬ "+level+" / 3":"НЕ ИЗУЧЕНА";
+  top.append(name,rank);
+  const desc=document.createElement("p");desc.textContent=ability.description+" Расход маны: "+ability.mana+".";
+  const track=document.createElement("div");track.className="progression-level-track";
+  const fill=document.createElement("span");fill.style.width=(level/3*100)+"%";track.append(fill);
+  const action=document.createElement("button");action.type="button";action.className="progression-buy-button ability-buy-button";
+  action.disabled=level>=3||experiencePoints<cost;
+  action.textContent=level>=3?"Максимальный уровень":(unlocked?"Улучшить":"Изучить")+" · "+cost+" XP";
+  action.addEventListener("click",()=>purchaseCharacterAbility(ability.id));
+  card.append(top,desc,track,action);abilities.append(card);
+ });
+}
+function upgradeCharacterSkill(id){
+ const skill=raceProgression[selectedRace]?.skills.find(entry=>entry.id===id);if(!skill)return;
+ const level=progressionState.skills[id]||0;if(level>=5)return;
+ const cost=8+level*7;if(experiencePoints<cost)return;
+ experiencePoints-=cost;progressionState.skills[id]=level+1;
+ refreshProgressionVitals();renderCharacterProgression();updateForestStatus();scheduleSave();
+}
+function purchaseCharacterAbility(id){
+ const ability=raceProgression[selectedRace]?.abilities.find(entry=>entry.id===id);if(!ability)return;
+ const level=getAbilityLevel(id);if(level>=3)return;
+ const cost=level?12+level*12:ability.unlock;if(experiencePoints<cost)return;
+ experiencePoints-=cost;progressionState.abilities[id]=level+1;
+ renderCharacterProgression();updateForestStatus();scheduleSave();
+}
+function renderCombatAbilities(){
+ const actions=document.querySelector("#combat-actions");
+ actions.querySelector(".racial-combat-actions")?.remove();
+ const data=raceProgression[selectedRace];if(!data)return;
+ const learned=data.abilities.filter(ability=>getAbilityLevel(ability.id)>0);
+ if(!learned.length)return;
+ const group=document.createElement("div");group.className="racial-combat-actions";
+ learned.forEach(ability=>{
+  const level=getAbilityLevel(ability.id),cost=ability.mana+(level-1)*2;
+  const button=document.createElement("button");button.type="button";button.className="combat-action racial-ability-action";
+  button.disabled=currentMana<cost;
+  const title=document.createElement("strong");title.textContent=ability.name+" · ур. "+level;
+  const note=document.createElement("small");note.textContent="Расход маны: "+cost+" · "+(ability.type==="heal"?"восстановление":ability.type==="drain"?"урон и лечение":"особая атака");
+  button.append(title,note);button.addEventListener("click",()=>playerCombatAction("ability:"+ability.id));group.append(button);
+ });
+ actions.append(group);
+}
+function useCombatAbility(id){
+ if(!activeEnemy||combatFinished)return;
+ const ability=raceProgression[selectedRace]?.abilities.find(entry=>entry.id===id);if(!ability)return;
+ const level=getAbilityLevel(id);if(!level)return;
+ const cost=ability.mana+(level-1)*2;if(currentMana<cost){combatLog("Недостаточно маны для этой способности.");return;}
+ currentMana-=cost;let message=ability.name+"!";
+ if(ability.type==="damage"||ability.type==="drain"){
+  const weapon=inventoryState.equipment.weapon;
+  const bonus=getSkillLevel("damage")+(currentHealth<=maximumHealth*.3?getSkillLevel("lowDamage")*2:0)+(weapon&&Number.isFinite(weapon.damage)?weapon.damage:0);
+  const damage=Math.max(1,Math.floor((ability.power+(level-1)*2+bonus)*(diseaseRemainingMs>0?.9:1)));
+  activeEnemy.hp=Math.max(0,activeEnemy.hp-damage);message+=" Ты наносишь "+damage+" урона.";
+  playCombatEffect("#enemy-art","hit","-"+damage+" HP");
+  if(ability.type==="drain"){
+   const healed=Math.min(maximumHealth-currentHealth,2+level);currentHealth+=healed;message+=" Поглощено здоровье: +"+healed+" HP.";
+  }
+ }else if(ability.type==="heal"){
+  const healed=Math.min(maximumHealth-currentHealth,ability.power+(level-1)*3);currentHealth+=healed;
+  message+=" Восстановлено "+healed+" HP.";
+  if(ability.manaRestore){const restored=Math.min(maximumMana-currentMana,ability.manaRestore);currentMana+=restored;message+=" Мана: +"+restored+".";}
+ }
+ updateManaHud();updateHealthHud();renderCombatVitals();
+ if(activeEnemy.hp<=0){combatLog(message);finishCombat(true);return;}
+ enemyTurn();
+ if(currentHealth<=0){combatLog(message+" "+document.querySelector("#combat-log").textContent);return;}
+ message+=" "+document.querySelector("#combat-log").textContent;
+ combatLog(message);combatRound++;document.querySelector("#combat-round").textContent="ХОД "+combatRound;
+ renderCombatVitals();updateForestStatus();renderCombatAbilities();scheduleSave();
+}
 function updateHealthHud(){
  const value=document.querySelector("#health-value");
  const fill=document.querySelector(".vital-row.health .vital-track span");
@@ -163,6 +356,7 @@ function collectSaveData(){
   gold:currentGold,
   health:currentHealth,
   experience:experiencePoints,
+  progression:progressionState,
   diseaseRemainingMs,
   inventory:{items:inventoryState.items,equipment:inventoryState.equipment},
   world:{
@@ -220,12 +414,13 @@ function restoreGame(){
  currentGold=Number.isFinite(saved.gold)?Math.max(0,Math.floor(saved.gold)):0;
  currentHealth=Number.isFinite(saved.health)?Math.max(0,Math.min(maximumHealth,Math.floor(saved.health))):maximumHealth;
  experiencePoints=Number.isFinite(saved.experience)?Math.max(0,Math.floor(saved.experience)):0;
+ progressionState=normalizeProgression(saved.progression);
  diseaseRemainingMs=Number.isFinite(saved.diseaseRemainingMs)?Math.max(0,Math.min(180000,saved.diseaseRemainingMs)):0;
  if(saved.inventory&&Array.isArray(saved.inventory.items))inventoryState.items=normalizeInventoryStacks(saved.inventory.items);
  if(saved.inventory&&saved.inventory.equipment&&typeof saved.inventory.equipment==="object"){
   Object.keys(inventoryState.equipment).forEach(slot=>{const item=saved.inventory.equipment[slot];inventoryState.equipment[slot]=item&&typeof item==="object"?item:null;});
  }
- updateManaHud();updateHealthHud();updateGoldHud();
+ refreshProgressionVitals();updateManaHud();updateHealthHud();updateGoldHud();
  const world=saved.world||{};
  worldState.forestSearched=world.forestSearched===true;
  worldState.keyFound=world.keyFound===true;
@@ -549,7 +744,7 @@ function maybeForestEncounter(){
 function gatherForest(itemKey){
  if(worldState.current!=="forest"||document.querySelector("#combat-overlay").hidden===false)return;
  if(maybeForestEncounter())return;
- const amount=1+(Math.random()<0.24?1:0);
+ const amount=1+(Math.random()<Math.min(.7,.24+getSkillLevel("gather")*.05)?1:0);
  const added=addForestItem(itemKey,amount);
  if(!added){setForestFeedback("В сумке нет свободного места. Освободи ячейку, прежде чем собирать находки.");return;}
  const message="Ты нашёл: "+forestItems[itemKey].name+(added>1?" × "+added:"")+".";
@@ -605,8 +800,11 @@ function finishCombat(victory){
  document.querySelector("#combat-actions").hidden=true;
  document.querySelector("#combat-finish").hidden=false;
  if(victory){
-  const gained=activeEnemy.xp+(Math.random()<.35?1:0);
+  const rawGained=activeEnemy.xp+(Math.random()<.35?1:0);
+  const gained=Math.max(1,Math.round(rawGained*(1+getSkillLevel("xp")*.05)));
   experiencePoints+=gained;
+  const soulHealing=getSkillLevel("victoryHeal");
+  if(soulHealing>0)currentHealth=Math.min(maximumHealth,currentHealth+soulHealing);
   let message=activeEnemy.name+" повержен. Получено "+gained+" опыта.";
   if(Math.random()<activeEnemy.dropChance){
    const added=addForestItem(activeEnemy.drop);
@@ -634,6 +832,9 @@ function enemyTurn(){
   combatLog("Ты остаёшься незамеченным. Враг теряет тебя из виду, ты восстанавливаешь "+healed+" HP. Безопасных ходов осталось: "+hiddenTurns+".");
   renderCombatVitals();updateHealthHud();return;
  }
+ if(Math.random()<Math.min(.5,getSkillLevel("dodge")*.04)){
+  playCombatEffect(".player-combatant .combatant-art","dodge","УКЛОНЕНИЕ");combatLog("Ты уходишь от удара благодаря Шагу сумрака.");return;
+ }
  const raw=activeEnemy.damageMin+Math.floor(Math.random()*(activeEnemy.damageMax-activeEnemy.damageMin+1));
  const boosted=diseaseRemainingMs>0?Math.ceil(raw*1.3):raw;
  const armorDefense=["helmet","chest","pants","boots"].reduce((total,slot)=>{const item=inventoryState.equipment[slot];return total+(item&&Number.isFinite(item.defense)?item.defense:0);},0);
@@ -651,6 +852,7 @@ function enemyTurn(){
 }
 function playerCombatAction(action){
  if(!activeEnemy||combatFinished)return;
+ if(action.startsWith("ability:")){useCombatAbility(action.slice(8));return;}
  if(action==="hide"){
   hiddenTurns=2;
   playCombatEffect(".player-combatant .combatant-art","hide","СКРЫТНОСТЬ");
@@ -667,7 +869,7 @@ function playerCombatAction(action){
   const base=action==="normal"?2+Math.floor(Math.random()*3):5+Math.floor(Math.random()*3);
   const equippedWeapon=inventoryState.equipment.weapon;
   const equipmentBonus=equippedWeapon&&Number.isFinite(equippedWeapon.damage)?equippedWeapon.damage:0;
-  const strengthBonus=0;
+  const strengthBonus=getSkillLevel("damage")+(currentHealth<=maximumHealth*.3?getSkillLevel("lowDamage")*2:0);
   const diseasePenalty=diseaseRemainingMs>0 ? 0.9 : 1;
   const damage=Math.max(1,Math.floor((base+equipmentBonus+strengthBonus)*diseasePenalty));
   activeEnemy.hp=Math.max(0,activeEnemy.hp-damage);
@@ -736,6 +938,7 @@ if(gameNav){
   if(!target)return;
   activeScreen=key;
   if(key==="adventures")renderAdventuresLocation();
+  if(key==="character")renderCharacterProgression();
   const gameShell=document.querySelector(".game-shell");
   if(gameShell)gameShell.classList.toggle("inventory-mode",key==="inventory");
   if(key==="inventory")renderInventory();
