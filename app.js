@@ -152,6 +152,7 @@ travelButton.addEventListener("click",()=>{
  const destination=worldState.selected;
  if(!worldLocations[destination]||worldLocations[destination].locked)return;
  isTravelling=true;travelButton.disabled=true;
+ advanceGameTime(30);
  const fog=document.querySelector("#travel-fog");
  document.querySelector("#travel-destination").textContent="Направление: "+worldLocations[destination].title;
  fog.classList.remove("is-arriving");fog.classList.add("is-active");
@@ -165,6 +166,7 @@ travelButton.addEventListener("click",()=>{
 });
 locationAction.addEventListener("click",()=>{
  if(worldState.selected!=="forest"||worldState.forestSearched)return;
+ advanceGameTime(30);
  worldState.forestSearched=true;worldState.keyFound=true;worldState.ruinsUnlocked=true;
  const forest=worldLocations.forest;
  forest.description="Ты пробрался к заброшенному лагерю и нашёл под прогнившими досками старый железный ключ. На его бородке видны следы древней гравировки. Теперь каменные ворота Забытых руин можно отпереть.";
@@ -397,6 +399,7 @@ function useCombatAbility(id){
  const level=getAbilityLevel(id);if(!level)return;
  const cost=ability.mana+(level-1)*2;if(currentMana<cost){combatLog("Недостаточно маны для этой способности.");return;}
  if(!spendEnergy(ENERGY_COMBAT_COST,"combat"))return;
+ advanceGameTime(5);
  currentMana-=cost;let message=ability.name+"!";
  if(ability.type==="damage"||ability.type==="drain"){
   const weapon=inventoryState.equipment.weapon;
@@ -569,7 +572,7 @@ const originalStartHandlerNote="start handler save hook";
 
 const restoredFromSave=restoreGame();
 if(!restoredFromSave)updateStart();
-updateManaHud();updateHealthHud();updateGoldHud();updateEnergyHud();updateForestStatus();
+updateManaHud();updateHealthHud();updateGoldHud();updateEnergyHud();updateForestStatus();updateGameClockHud();
 
 
 /* On-demand location information disclosure. */
@@ -865,11 +868,12 @@ function maybeForestEncounter(){
 function gatherForest(itemKey){
  if(worldState.current!=="forest"||document.querySelector("#combat-overlay").hidden===false)return;
  syncEnergy();if(currentEnergy<ENERGY_ACTION_COST){spendEnergy(ENERGY_ACTION_COST,"forest");return;}
- if(maybeForestEncounter()){spendEnergy(ENERGY_ACTION_COST,"forest");return;}
+ if(maybeForestEncounter()){spendEnergy(ENERGY_ACTION_COST,"forest");advanceGameTime(10);return;}
  const amount=1+(Math.random()<Math.min(.7,.24+getSkillLevel("gather")*.05)?1:0);
  const added=addForestItem(itemKey,amount);
  if(!added){setForestFeedback("В сумке нет свободного места. Освободи ячейку, прежде чем собирать находки.");return;}
  if(!spendEnergy(ENERGY_ACTION_COST,"forest"))return;
+ advanceGameTime(10);
  const message="Ты нашёл: "+forestItems[itemKey].name+(added>1?" × "+added:"")+".";
  setForestFeedback(message);scheduleSave();
 }
@@ -877,6 +881,7 @@ document.querySelectorAll("[data-gather]").forEach(button=>button.addEventListen
 document.querySelector("#forest-scout-button").addEventListener("click",()=>{
  if(worldState.current!=="forest"||!document.querySelector("#combat-overlay").hidden)return;
   if(!spendEnergy(ENERGY_ACTION_COST,"forest"))return;
+ advanceGameTime(15);
  if(maybeForestEncounter())return;
  const finds=["Ты замечаешь следы мелких лап, но никого не встречаешь.","Ветер шевелит ветви. В чаще пока спокойно.","Среди деревьев мелькает тень, но существо быстро скрывается.","Ты находишь примятую траву и старые следы."];
  setForestFeedback(finds[Math.floor(Math.random()*finds.length)]);
@@ -983,6 +988,7 @@ function playerCombatAction(action){
  if(!activeEnemy||combatFinished)return;
  if(action.startsWith("ability:")){useCombatAbility(action.slice(8));return;}
  if(!spendEnergy(ENERGY_COMBAT_COST,"combat"))return;
+ advanceGameTime(5);
  if(action==="hide"){
   hiddenTurns=2;
   playCombatEffect(".player-combatant .combatant-art","hide","СКРЫТНОСТЬ");
@@ -1026,15 +1032,6 @@ document.querySelector("#combat-finish").addEventListener("click",()=>{
  document.querySelector(".game-shell").classList.remove("combat-active");
  activeEnemy=null;updateHealthHud();updateForestStatus();scheduleSave();
 });
-let diseaseTickAt=Date.now();
-window.setInterval(()=>{
- const now=Date.now(),elapsed=Math.min(1500,now-diseaseTickAt);diseaseTickAt=now;
- if(document.visibilityState==="visible"&&diseaseRemainingMs>0){
-  diseaseRemainingMs=Math.max(0,diseaseRemainingMs-elapsed);
-  updateForestStatus();
-  if(diseaseRemainingMs===0){setForestFeedback("Недуг прошёл. Ты снова чувствуешь себя лучше.");scheduleSave();}
- }
-},1000);
 
 /* Main navigation: screen switching and subtle synthesized UI feedback. */
 const gameNav=document.querySelector("#bottom-game-nav");
