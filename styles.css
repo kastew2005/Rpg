@@ -159,3 +159,11 @@ section{margin-top:34px}.section-heading{display:flex;align-items:center;gap:13p
 .adventures-away h3{margin:0;color:#ead8ba;font-family:Cinzel,Georgia,serif;font-size:20px;font-weight:500}
 .adventures-away p{max-width:330px;color:#aa9a84;font-size:11px;line-height:1.7}
 @media(max-width:520px){.adventures-screen{padding:14px 11px}.city-place-grid{grid-template-columns:1fr;gap:8px}.city-place-card{min-height:72px;padding:10px}.city-place-icon{width:39px;height:39px}.adventures-heading{padding-bottom:12px}.adventure-location{font-size:9px;padding:6px 8px}.city-place-detail{padding:13px}}
+
+
+/* Character portrait in the persistent status header */
+.hero-avatar{width:58px;height:66px;display:block;flex:none;overflow:hidden;border:1px solid #a7834e;background:linear-gradient(145deg,#493522,#17110d);box-shadow:0 3px 12px #0008;position:relative}
+.hero-avatar::after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 0 3px #d4b17b22,inset 0 -12px 18px #09070655}
+.hero-avatar svg{display:block;width:100%;height:100%;object-fit:cover}
+@media(max-width:700px){.hero-avatar{width:48px;height:56px}.hero-identity{gap:10px}}
+@media(max-width:380px){.hero-avatar{width:43px;height:51px}}
