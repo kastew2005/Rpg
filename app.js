@@ -104,14 +104,14 @@ const worldLocations={
   city:{kicker:"ЦЕНТРАЛЬНЫЙ ГОРОД",title:"Златобор",state:"ДОСТУПНО",description:"Главный город приграничья. За каменными стенами расположились рынок, торговые ряды, кузницы и постоялые дворы. Здесь можно встретить торговцев, купцов и других жителей королевства.",details:["Рынок и лавки","Торговцы и купцы","Городские улицы"],hint:"Безопасное место, где начинается твоё путешествие.",action:"",locked:false},
   forest:{kicker:"ПЕРВАЯ ЗОНА ДЛЯ ИССЛЕДОВАНИЯ",title:"Дремучий лес",state:"ДОСТУПНО",description:"Неподалёку от Златобора начинается густая чаща. Среди деревьев скрываются гоблины и другая мелкая нечисть. В глубине леса можно отыскать старый железный ключ, оставленный прежними путниками.",details:["Слабые гоблины","Заброшенный лагерь","Поиск старого ключа"],hint:"Осмотри заброшенный лагерь в чаще. Там может найтись то, что откроет дорогу дальше.",action:"Обыскать заброшенный лагерь",locked:false},
   ruins:{kicker:"ЗЕМЛИ ЗА ТУМАНОМ",title:"Забытые руины",state:"ЗАКРЫТО",description:"Старые руины скрыты плотным туманом. Говорят, за древними воротами остались ценные находки, но путь туда преграждает запертая каменная дверь.",details:["Более опасные противники","Редкая добыча","Древние сооружения"],hint:"Найди ключ в Дремучем лесу, чтобы открыть путь к руинам.",action:"",locked:true},
-  gremlinLair:{kicker:"ЗАПЕЧАТАННОЕ ЛОГОВО",title:"Логово гремлинов",state:"ЗАКРЫТО",description:"За корнями древнего дуба скрывается узкий проход в подземное логово. Гремлины стаскивают туда всё, что удаётся украсть у путников. Говорят, вход охраняет тот самый ключник.",details:["Опасные гремлины","Тёмные подземные ходы","Неизвестные сокровища"],hint:"Найди гремлина-ключника в Дремучем лесу и забери у него ключ.",action:"",locked:true}
+  gremlinLair:{kicker:"ЗАПЕЧАТАННЫЕ НЕДРА",title:"Гниющие недра",state:"ЗАКРЫТО",description:"За корнями древнего дуба скрывается узкий проход в подземное логово. Гремлины стаскивают туда всё, что удаётся украсть у путников. Говорят, вход охраняет тот самый ключник.",details:["Опасные гремлины","Тёмные подземные ходы","Неизвестные сокровища"],hint:"Найди гремлина-ключника в Дремучем лесу и забери у него ключ.",action:"",locked:true}
 };
 function unlockGremlinLair(){
  worldState.keykeeperKeyFound=true;
  const lair=worldLocations.gremlinLair;lair.locked=false;lair.state="ОТКРЫТО";lair.hint="Ключ гремлина подходит к потайному замку. Проход в логово открыт.";
  const pin=document.querySelector('[data-location="gremlinLair"]');
- if(pin){pin.disabled=false;pin.classList.remove("is-locked");pin.setAttribute("aria-label","Логово гремлинов, открыто");pin.querySelector(".pin-symbol").textContent="⚑";pin.querySelector(".pin-label").textContent="Логово гремлинов";}
- const note=document.querySelector("#map-overlay-note");if(note)note.innerHTML="<span>✦</span> Ключник повержен — логово гремлинов открыто";
+ if(pin){pin.disabled=false;pin.classList.remove("is-locked");pin.setAttribute("aria-label","Гниющие недра, открыто");pin.querySelector(".pin-symbol").textContent="⚑";pin.querySelector(".pin-label").textContent="Гниющие недра";}
+ const note=document.querySelector("#map-overlay-note");if(note)note.innerHTML="<span>✦</span> Ключник повержен — гниющие недра открыто";
 }
 const locationButtons=[...document.querySelectorAll(".map-pin")];
 const locationAction=document.querySelector("#location-action");
@@ -835,7 +835,7 @@ function finishCombat(victory){
   }
   if(activeEnemy.kind==="keykeeper"){
    unlockGremlinLair();
-   message+=" У гремлина-ключника найден старый железный ключ. На карте открылось Логово гремлинов!";
+   message+=" У гремлина-ключника найден старый железный ключ. На карте открылось Гниющие недра!";
   }
   document.querySelector("#combat-title").textContent="Победа!";
   playCombatEffect("#enemy-art","defeat","ПОБЕДА");
