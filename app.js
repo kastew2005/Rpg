@@ -450,6 +450,15 @@ document.querySelector("#forest-scout-button").addEventListener("click",()=>{
  const finds=["Ты замечаешь следы мелких лап, но никого не встречаешь.","Ветер шевелит ветви. В чаще пока спокойно.","Среди деревьев мелькает тень, но существо быстро скрывается.","Ты находишь примятую траву и старые следы."];
  setForestFeedback(finds[Math.floor(Math.random()*finds.length)]);
 });
+function playCombatEffect(target,type,label){
+ const art=document.querySelector(target);if(!art)return;
+ const className="combat-"+type;
+ art.classList.remove("combat-hit","combat-dodge","combat-enter","combat-defeat","combat-hide");
+ void art.offsetWidth;art.classList.add(className);
+ window.setTimeout(()=>art.classList.remove(className),720);
+ if(label){const float=document.createElement("span");float.className="combat-float "+(type==="hit"?"damage":"miss");float.textContent=label;art.append(float);window.setTimeout(()=>float.remove(),850);}
+}
+function playPanelImpact(){const panel=document.querySelector(".combat-panel");if(!panel)return;panel.classList.remove("combat-impact");void panel.offsetWidth;panel.classList.add("combat-impact");window.setTimeout(()=>panel.classList.remove("combat-impact"),430);}
 function startForestCombat(kind){
  const templates={
   gremlin:{name:"Гремлин",icon:"♟",maxHp:12,damageMin:2,damageMax:4,xp:4,dropChance:.18,drop:"gremlinJunk"},
@@ -460,6 +469,7 @@ function startForestCombat(kind){
  document.querySelector("#combat-overlay").hidden=false;
  document.querySelector(".game-shell").classList.add("combat-active");
  document.querySelector("#combat-title").textContent="На тебя напали!";
+ playCombatEffect("#enemy-art","enter");
  document.querySelector("#enemy-name").textContent=activeEnemy.name;
  document.querySelector("#enemy-art").textContent=activeEnemy.icon;
  document.querySelector("#combat-player-name").textContent=document.querySelector("#hero-display-name").textContent||"Путник";
@@ -490,6 +500,7 @@ function finishCombat(victory){
    message+=added?" Выпала находка: "+forestItems[activeEnemy.drop].name+".":" Но сумка полна — добыча осталась на земле.";
   }
   document.querySelector("#combat-title").textContent="Победа!";
+  playCombatEffect("#enemy-art","defeat","ПОБЕДА");
   combatLog(message);
  }else{
   document.querySelector("#combat-title").textContent="Ты выбился из сил";
@@ -516,6 +527,7 @@ function enemyTurn(){
   message+=" Крыса заражает тебя болезнью! Недуг продлится 3 минуты игрового времени.";
  }
  renderCombatVitals();updateHealthHud();updateForestStatus();
+ playCombatEffect(".player-combatant .combatant-art","hit","-"+damage+" HP");playPanelImpact();
  if(currentHealth<=0){finishCombat(false);return;}
  combatLog(message);
 }
@@ -523,6 +535,7 @@ function playerCombatAction(action){
  if(!activeEnemy||combatFinished)return;
  if(action==="hide"){
   hiddenTurns=2;
+  playCombatEffect(".player-combatant .combatant-art","hide","СКРЫТНОСТЬ");
   const healed=Math.min(2,maximumHealth-currentHealth);
   currentHealth+=healed;
   combatLog("Ты скрываешься в зарослях на два хода и восстанавливаешь "+healed+" HP.");
@@ -540,8 +553,9 @@ function playerCombatAction(action){
   const diseasePenalty=diseaseRemainingMs>0 ? 0.9 : 1;
   const damage=Math.max(1,Math.floor((base+equipmentBonus+strengthBonus)*diseasePenalty));
   activeEnemy.hp=Math.max(0,activeEnemy.hp-damage);
+  playCombatEffect("#enemy-art","hit","-"+damage+" HP");
   message=(action==="normal"?"Ты наносишь обычный удар. ":"Ты вкладываешь все силы в сильный удар. ")+"Урон: "+damage+".";
- }else message=action==="normal"?"Ты промахиваешься — гремучая тварь увернулась.":"Сильный удар не попадает в цель.";
+ }else{playCombatEffect("#enemy-art","dodge","МИМО");message=action==="normal"?"Ты промахиваешься — гремучая тварь увернулась.":"Сильный удар не попадает в цель.";}
  if(activeEnemy.hp<=0){combatLog(message);renderCombatVitals();finishCombat(true);return;}
  if(hiddenTurns>0){hiddenTurns--;message+=" Ты остаёшься скрытым, враг не может ответить. Осталось безопасных ходов: "+hiddenTurns+".";}
  else{
