@@ -100,8 +100,23 @@ renderLocation("city");
 
 /* Persistent game save: local device storage, with graceful fallback. */
 const SAVE_KEY="ashes-kingdom-save-v1";
+const maximumHealth=100;
+let currentHealth=100;
+let experiencePoints=0;
+let diseaseRemainingMs=0;
+let inventoryState={
+ equipment:{helmet:null,chest:null,pants:null,boots:null,weapon:null,amulet1:null,amulet2:null,backpack:null},
+ items:Array(10).fill(null),
+ selected:null
+};
 let currentMana=100;
 const maximumMana=100;
+function updateHealthHud(){
+ const value=document.querySelector("#health-value");
+ const fill=document.querySelector(".vital-row.health .vital-track span");
+ if(value)value.textContent=currentHealth+" / "+maximumHealth;
+ if(fill)fill.style.width=(currentHealth/maximumHealth*100)+"%";
+}
 function updateManaHud(){
  const value=document.querySelector("#mana-value");
  const fill=document.querySelector(".vital-row.mana .vital-track span");
@@ -121,6 +136,10 @@ function collectSaveData(){
    created:!document.querySelector("#game-menu").hidden
   },
   mana:currentMana,
+  health:currentHealth,
+  experience:experiencePoints,
+  diseaseRemainingMs,
+  inventory:{items:inventoryState.items},
   world:{
    selected:worldState.selected,
    current:worldState.current,
@@ -173,7 +192,11 @@ function restoreGame(){
   document.title="Пепел королевства — "+name;
  }
  currentMana=Number.isFinite(saved.mana)?Math.max(0,Math.min(maximumMana,Math.floor(saved.mana))):maximumMana;
- updateManaHud();
+ currentHealth=Number.isFinite(saved.health)?Math.max(0,Math.min(maximumHealth,Math.floor(saved.health))):maximumHealth;
+ experiencePoints=Number.isFinite(saved.experience)?Math.max(0,Math.floor(saved.experience)):0;
+ diseaseRemainingMs=Number.isFinite(saved.diseaseRemainingMs)?Math.max(0,Math.min(180000,saved.diseaseRemainingMs)):0;
+ if(saved.inventory&&Array.isArray(saved.inventory.items))inventoryState.items=saved.inventory.items.slice(0,50);
+ updateManaHud();updateHealthHud();
  const world=saved.world||{};
  worldState.forestSearched=world.forestSearched===true;
  worldState.keyFound=world.keyFound===true;
@@ -214,7 +237,7 @@ const originalStartHandlerNote="start handler save hook";
 
 const restoredFromSave=restoreGame();
 if(!restoredFromSave)updateStart();
-updateManaHud();
+updateManaHud();updateHealthHud();updateForestStatus();
 
 
 /* On-demand location information disclosure. */
@@ -276,9 +299,13 @@ function openCityPlace(key){
 }
 function renderAdventuresLocation(){
  const inCity=worldState.current==="city";
- cityAdventure.hidden=!inCity;adventuresAway.hidden=inCity;
+ const inForest=worldState.current==="forest";
+ cityAdventure.hidden=!inCity;
+ document.querySelector("#forest-adventures").hidden=!inForest;
+ adventuresAway.hidden=inCity||inForest;
  document.querySelector("#adventure-location-name").textContent=worldLocations[worldState.current].title;
  if(!inCity){placeDetail.hidden=true;placeGrid.hidden=false;}
+ updateForestStatus();
 }
 document.querySelectorAll("[data-city-place]").forEach(button=>button.addEventListener("click",()=>openCityPlace(button.dataset.cityPlace)));
 document.querySelector("#place-back-button").addEventListener("click",()=>{
@@ -286,11 +313,7 @@ document.querySelector("#place-back-button").addEventListener("click",()=>{
 });
 
 /* Inventory state and UI. Empty slots are intentional until items are added to the game. */
-const inventoryState={
- equipment:{helmet:null,chest:null,pants:null,boots:null,weapon:null,amulet1:null,amulet2:null,backpack:null},
- items:Array(10).fill(null),
- selected:null
-};
+
 const equipmentLabels={helmet:"Шлем",chest:"Нагрудник",pants:"Штаны",boots:"Сапоги",weapon:"Оружие",amulet1:"Амулет I",amulet2:"Амулет II",backpack:"Рюкзак"};
 const raceWeaponHints={human:"Меч · лук",elf:"Лук · посох",dwarf:"Молот · топор",orc:"Топор · меч","dark-elf":"Клинки · посох",demonkin:"Клинок · посох"};
 function renderInventory(){
@@ -353,6 +376,190 @@ function inspectInventorySlot(reference){
 }
 document.querySelectorAll("[data-equipment-slot]").forEach(button=>button.addEventListener("click",()=>inspectInventorySlot("equipment:"+button.dataset.equipmentSlot)));
 renderInventory();
+
+
+/* First forest zone: gathering, rare encounters, simple turn-based combat. */
+const forestItems={
+ herb:{name:"Лесная трава",icon:"♧",value:2,description:"Обычная трава из Дремучего леса. Позже пригодится для приготовления простых зелий."},
+ berries:{name:"Лесные ягоды",icon:"●",value:1,description:"Горсть кислых ягод. Ягоды восстанавливают 1 единицу здоровья."},
+ eggs:{name:"Птичьи яйца",icon:"◉",value:3,description:"Несколько найденных птичьих яиц. Скупщик заплатит за них совсем немного."},
+ scrap:{name:"Лесной хлам",icon:"⌁",value:1,description:"Сломанная ветка, камешек и прочий бесполезный на вид мусор. Можно продать скупщику."},
+ gremlinJunk:{name:"Ржавая безделушка",icon:"⚙",value:2,description:"Грязная металлическая безделушка, найденная после схватки с гремлином. Почти ничего не стоит."},
+ ratJunk:{name:"Грязный обрывок",icon:"⌁",value:1,description:"Непонятный грязный обрывок. Скупщик даст за него пару медяков."}
+};
+let activeEnemy=null;
+let combatRound=1;
+let hiddenTurns=0;
+let combatFinished=false;
+function addForestItem(itemKey,amount=1){
+ const item=forestItems[itemKey];if(!item)return 0;
+ let added=0;
+ for(let n=0;n<amount;n++){
+  const index=inventoryState.items.findIndex(slot=>!slot);
+  if(index<0)break;
+  inventoryState.items[index]={...item,id:itemKey};
+  added++;
+ }
+ if(added)renderInventory();
+ return added;
+}
+function updateForestStatus(){
+ const xp=document.querySelector("#forest-xp-value");
+ const disease=document.querySelector("#forest-disease-state");
+ if(xp)xp.textContent=experiencePoints+" опыта";
+ if(disease)disease.textContent=diseaseRemainingMs>0?"Недуг: "+Math.ceil(diseaseRemainingMs/1000)+" сек.":"Здоров";
+ const condition=document.querySelector("#combat-condition");
+ if(condition){condition.hidden=diseaseRemainingMs<=0;condition.textContent=diseaseRemainingMs>0?"Недуг ослабляет твои атаки и усиливает врагов. Осталось "+Math.ceil(diseaseRemainingMs/1000)+" сек.":"";}
+}
+function setForestFeedback(message){
+ const el=document.querySelector("#forest-feedback");
+ if(el)el.textContent=message;
+}
+function maybeForestEncounter(){
+ if(Math.random()<0.08){startForestCombat(Math.random()<0.62?"gremlin":"rat");return true;}
+ return false;
+}
+function gatherForest(itemKey){
+ if(worldState.current!=="forest"||document.querySelector("#combat-overlay").hidden===false)return;
+ if(maybeForestEncounter())return;
+ const amount=1+(Math.random()<0.24?1:0);
+ const added=addForestItem(itemKey,amount);
+ if(!added){setForestFeedback("В сумке нет свободного места. Освободи ячейку, прежде чем собирать находки.");return;}
+ let message="Ты нашёл: "+forestItems[itemKey].name+(added>1?" × "+added:"")+".";
+ if(itemKey==="berries"){
+  const healed=Math.min(1,maximumHealth-currentHealth);
+  if(healed){currentHealth+=healed;updateHealthHud();message+=" Ты съел одну ягоду и восстановил 1 HP.";}
+  else message+=" Здоровье уже полное — ягоды остались в сумке.";
+ }
+ setForestFeedback(message);
+ scheduleSave();
+}
+document.querySelectorAll("[data-gather]").forEach(button=>button.addEventListener("click",()=>gatherForest(button.dataset.gather)));
+document.querySelector("#forest-scout-button").addEventListener("click",()=>{
+ if(worldState.current!=="forest"||!document.querySelector("#combat-overlay").hidden)return;
+ if(maybeForestEncounter())return;
+ const finds=["Ты замечаешь следы мелких лап, но никого не встречаешь.","Ветер шевелит ветви. В чаще пока спокойно.","Среди деревьев мелькает тень, но существо быстро скрывается.","Ты находишь примятую траву и старые следы."];
+ setForestFeedback(finds[Math.floor(Math.random()*finds.length)]);
+});
+function startForestCombat(kind){
+ const templates={
+  gremlin:{name:"Гремлин",icon:"♟",maxHp:16,damageMin:2,damageMax:4,xp:4,dropChance:.18,drop:"gremlinJunk"},
+  rat:{name:"Крыса",icon:"🐀",maxHp:3,damageMin:1,damageMax:2,xp:1,dropChance:.08,drop:"ratJunk"}
+ };
+ activeEnemy={...templates[kind],kind,hp:templates[kind].maxHp};
+ combatRound=1;hiddenTurns=0;combatFinished=false;
+ document.querySelector("#combat-overlay").hidden=false;
+ document.querySelector(".game-shell").classList.add("combat-active");
+ document.querySelector("#combat-title").textContent="На тебя напали!";
+ document.querySelector("#enemy-name").textContent=activeEnemy.name;
+ document.querySelector("#enemy-art").textContent=activeEnemy.icon;
+ document.querySelector("#combat-player-name").textContent=document.querySelector("#hero-display-name").textContent||"Путник";
+ document.querySelector("#combat-log").textContent=activeEnemy.name+" выскакивает из зарослей и нападает!";
+ document.querySelector("#combat-actions").hidden=false;
+ document.querySelector("#combat-finish").hidden=true;
+ document.querySelector("#combat-round").textContent="ХОД "+combatRound;
+ renderCombatVitals();updateForestStatus();scheduleSave();
+}
+function renderCombatVitals(){
+ if(!activeEnemy)return;
+ document.querySelector("#enemy-health-fill").style.width=(activeEnemy.hp/activeEnemy.maxHp*100)+"%";
+ document.querySelector("#enemy-health-text").textContent=activeEnemy.hp+" / "+activeEnemy.maxHp+" HP";
+ document.querySelector("#player-health-fill").style.width=(currentHealth/maximumHealth*100)+"%";
+ document.querySelector("#player-health-text").textContent=currentHealth+" / "+maximumHealth+" HP";
+}
+function combatLog(message){document.querySelector("#combat-log").textContent=message;}
+function finishCombat(victory){
+ combatFinished=true;
+ document.querySelector("#combat-actions").hidden=true;
+ document.querySelector("#combat-finish").hidden=false;
+ if(victory){
+  const gained=activeEnemy.xp+(Math.random()<.35?1:0);
+  experiencePoints+=gained;
+  let message=activeEnemy.name+" повержен. Получено "+gained+" опыта.";
+  if(Math.random()<activeEnemy.dropChance){
+   const added=addForestItem(activeEnemy.drop);
+   message+=added?" Выпала находка: "+forestItems[activeEnemy.drop].name+".":" Но сумка полна — добыча осталась на земле.";
+  }
+  document.querySelector("#combat-title").textContent="Победа!";
+  combatLog(message);
+ }else{
+  document.querySelector("#combat-title").textContent="Ты выбился из сил";
+  combatLog("Здоровье закончилось. Схватка окончена. Нажми «Продолжить», чтобы прийти в себя.");
+ }
+ renderCombatVitals();updateHealthHud();updateForestStatus();scheduleSave();
+}
+function enemyTurn(){
+ if(hiddenTurns>0){
+  hiddenTurns--;
+  const healed=Math.min(2,maximumHealth-currentHealth);
+  currentHealth+=healed;
+  combatLog("Ты остаёшься незамеченным. Враг теряет тебя из виду, ты восстанавливаешь "+healed+" HP. Безопасных ходов осталось: "+hiddenTurns+".");
+  renderCombatVitals();updateHealthHud();return;
+ }
+ const raw=activeEnemy.damageMin+Math.floor(Math.random()*(activeEnemy.damageMax-activeEnemy.damageMin+1));
+ const boosted=diseaseRemainingMs>0?Math.ceil(raw*1.3):raw;
+ const damage=Math.max(1,boosted);
+ currentHealth=Math.max(0,currentHealth-damage);
+ let message=activeEnemy.name+" атакует и наносит "+damage+" урона.";
+ if(activeEnemy.kind==="rat"&&diseaseRemainingMs<=0&&Math.random()<.05){
+  diseaseRemainingMs=180000;
+  message+=" Крыса заражает тебя болезнью! Недуг продлится 3 минуты игрового времени.";
+ }
+ renderCombatVitals();updateHealthHud();updateForestStatus();
+ if(currentHealth<=0){finishCombat(false);return;}
+ combatLog(message);
+}
+function playerCombatAction(action){
+ if(!activeEnemy||combatFinished)return;
+ if(action==="hide"){
+  hiddenTurns=2;
+  const healed=Math.min(2,maximumHealth-currentHealth);
+  currentHealth+=healed;
+  combatLog("Ты скрываешься в зарослях на два хода и восстанавливаешь "+healed+" HP.");
+  combatRound++;document.querySelector("#combat-round").textContent="ХОД "+combatRound;
+  renderCombatVitals();updateHealthHud();scheduleSave();return;
+ }
+ const chance=action==="normal"?.70:.30;
+ const hit=Math.random()<chance;
+ let message;
+ if(hit){
+  const base=action==="normal"?2+Math.floor(Math.random()*3):5+Math.floor(Math.random()*3);
+  const equipmentBonus=inventoryState.equipment.weapon&&Number(inventoryState.equipment.weapon.damage)?inventoryState.equipment.weapon.damage:0;
+  const strengthBonus=0;
+  const diseasePenalty=diseaseRemainingMs>0?.9:1;
+  const damage=Math.max(1,Math.floor((base+equipmentBonus+strengthBonus)*diseasePenalty));
+  activeEnemy.hp=Math.max(0,activeEnemy.hp-damage);
+  message=(action==="normal"?"Ты наносишь обычный удар. ":"Ты вкладываешь все силы в сильный удар. ")+"Урон: "+damage+".";
+ }else message=action==="normal"?"Ты промахиваешься — гремучая тварь увернулась.":"Сильный удар не попадает в цель.";
+ if(activeEnemy.hp<=0){combatLog(message);renderCombatVitals();finishCombat(true);return;}
+ if(hiddenTurns>0){hiddenTurns--;message+=" Ты остаёшься скрытым, враг не может ответить. Осталось безопасных ходов: "+hiddenTurns+".";}
+ else{
+  enemyTurn();
+  if(currentHealth<=0){combatLog(message+" "+document.querySelector("#combat-log").textContent);return;}
+  const enemyMessage=document.querySelector("#combat-log").textContent;
+  message+=" "+enemyMessage;
+ }
+ combatLog(message);
+ combatRound++;document.querySelector("#combat-round").textContent="ХОД "+combatRound;
+ renderCombatVitals();updateHealthHud();updateForestStatus();scheduleSave();
+}
+document.querySelectorAll("[data-combat-action]").forEach(button=>button.addEventListener("click",()=>playerCombatAction(button.dataset.combatAction)));
+document.querySelector("#combat-finish").addEventListener("click",()=>{
+ if(!combatFinished)return;
+ if(currentHealth<=0)currentHealth=1;
+ document.querySelector("#combat-overlay").hidden=true;
+ document.querySelector(".game-shell").classList.remove("combat-active");
+ activeEnemy=null;updateHealthHud();updateForestStatus();scheduleSave();
+});
+let diseaseTickAt=Date.now();
+window.setInterval(()=>{
+ const now=Date.now(),elapsed=Math.min(1500,now-diseaseTickAt);diseaseTickAt=now;
+ if(document.visibilityState==="visible"&&diseaseRemainingMs>0){
+  diseaseRemainingMs=Math.max(0,diseaseRemainingMs-elapsed);
+  updateForestStatus();
+  if(diseaseRemainingMs===0){setForestFeedback("Недуг прошёл. Ты снова чувствуешь себя лучше.");scheduleSave();}
+ }
+},1000);
 
 /* Main navigation: screen switching and subtle synthesized UI feedback. */
 const gameNav=document.querySelector("#bottom-game-nav");
