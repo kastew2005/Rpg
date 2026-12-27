@@ -109,6 +109,30 @@ let inventoryState={
  items:Array(10).fill(null),
  selected:null
 };
+const itemStackLimits={herb:20,berries:20,eggs:16,scrap:20,gremlinJunk:12,ratJunk:20};
+let currentGold=0;
+function updateGoldHud(){
+ const purse=document.querySelector(".gold-purse strong");
+ if(purse)purse.innerHTML=currentGold+' <em>золота</em>';
+}
+function normalizeInventoryStacks(items){
+ const normalized=Array(50).fill(null);
+ (Array.isArray(items)?items:[]).forEach(entry=>{
+  if(!entry||typeof entry!=="object")return;
+  const id=String(entry.id||"");
+  const max=itemStackLimits[id]||1;
+  let remaining=Math.max(1,Math.floor(Number(entry.quantity)||1));
+  while(remaining>0){
+   let slot=normalized.findIndex(item=>item&&item.id===id&&item.quantity<max);
+   if(slot<0)slot=normalized.findIndex(item=>!item);
+   if(slot<0)break;
+   if(!normalized[slot])normalized[slot]={...entry,id,quantity:0,maxStack:max};
+   const add=Math.min(remaining,max-normalized[slot].quantity);
+   normalized[slot].quantity+=add;remaining-=add;
+  }
+ });
+ return normalized;
+}
 let currentMana=100;
 const maximumMana=100;
 function updateHealthHud(){
@@ -136,6 +160,7 @@ function collectSaveData(){
    created:!document.querySelector("#game-menu").hidden
   },
   mana:currentMana,
+  gold:currentGold,
   health:currentHealth,
   experience:experiencePoints,
   diseaseRemainingMs,
@@ -192,11 +217,12 @@ function restoreGame(){
   document.title="Пепел королевства — "+name;
  }
  currentMana=Number.isFinite(saved.mana)?Math.max(0,Math.min(maximumMana,Math.floor(saved.mana))):maximumMana;
+ currentGold=Number.isFinite(saved.gold)?Math.max(0,Math.floor(saved.gold)):0;
  currentHealth=Number.isFinite(saved.health)?Math.max(0,Math.min(maximumHealth,Math.floor(saved.health))):maximumHealth;
  experiencePoints=Number.isFinite(saved.experience)?Math.max(0,Math.floor(saved.experience)):0;
  diseaseRemainingMs=Number.isFinite(saved.diseaseRemainingMs)?Math.max(0,Math.min(180000,saved.diseaseRemainingMs)):0;
- if(saved.inventory&&Array.isArray(saved.inventory.items))inventoryState.items=saved.inventory.items.slice(0,50);
- updateManaHud();updateHealthHud();
+ if(saved.inventory&&Array.isArray(saved.inventory.items))inventoryState.items=normalizeInventoryStacks(saved.inventory.items);
+ updateManaHud();updateHealthHud();updateGoldHud();
  const world=saved.world||{};
  worldState.forestSearched=world.forestSearched===true;
  worldState.keyFound=world.keyFound===true;
@@ -237,7 +263,7 @@ const originalStartHandlerNote="start handler save hook";
 
 const restoredFromSave=restoreGame();
 if(!restoredFromSave)updateStart();
-updateManaHud();updateHealthHud();updateForestStatus();
+updateManaHud();updateHealthHud();updateGoldHud();updateForestStatus();
 
 
 /* On-demand location information disclosure. */
@@ -269,6 +295,48 @@ function showPlaceFeedback(message){
  placeFeedback.textContent=message;
  placeFeedback.hidden=false;
 }
+function renderBuyerInventory(){
+ const actions=document.querySelector("#place-actions");actions.replaceChildren();
+ const heading=document.createElement("p");heading.className="buyer-inventory-heading";heading.textContent="ТВОИ ПРЕДМЕТЫ";actions.append(heading);
+ const list=document.createElement("div");list.className="buyer-inventory-list";
+ inventoryState.items.forEach((item,index)=>{
+  if(!item)return;
+  const button=document.createElement("button");button.type="button";button.className="buyer-item"+(buyerSelectedIndex===index?" is-selected":"");
+  button.append(createItemTexture(item.id));
+  const copy=document.createElement("span");copy.className="buyer-item-copy";
+  const name=document.createElement("strong");name.textContent=item.name;
+  const qty=document.createElement("small");qty.textContent="Количество: "+(item.quantity||1)+" шт.";
+  copy.append(name,qty);button.append(copy);
+  const price=document.createElement("b");price.className="buyer-item-price";price.textContent=(item.value||0)+" ◈";button.append(price);
+  button.addEventListener("click",()=>{buyerSelectedIndex=index;renderBuyerInventory();});
+  list.append(button);
+ });
+ if(!list.children.length){const empty=document.createElement("p");empty.className="buyer-empty";empty.textContent="Сумка пока пуста. Найди что-нибудь в лесу — скупщик посмотрит.";actions.append(empty);}
+ else actions.append(list);
+ const selected=inventoryState.items[buyerSelectedIndex];
+ if(selected){
+  const detail=document.createElement("div");detail.className="buyer-selected-item";
+  const title=document.createElement("strong");title.textContent=selected.name;
+  const info=document.createElement("p");info.textContent="Цена за 1 шт.: "+selected.value+" золота. В стопке: "+selected.quantity+" шт.";
+  const buttons=document.createElement("div");buttons.className="buyer-sell-actions";
+  const sellOne=document.createElement("button");sellOne.type="button";sellOne.className="place-action-button secondary";sellOne.textContent="Продать 1 шт.";
+  sellOne.addEventListener("click",()=>sellBuyerItem(false));
+  const sellAll=document.createElement("button");sellAll.type="button";sellAll.className="place-action-button";sellAll.textContent="Продать все";
+  sellAll.addEventListener("click",()=>sellBuyerItem(true));
+  buttons.append(sellOne,sellAll);detail.append(title,info,buttons);actions.append(detail);
+ }
+}
+let buyerSelectedIndex=-1;
+function sellBuyerItem(all){
+ const item=inventoryState.items[buyerSelectedIndex];if(!item)return;
+ const count=all?(item.quantity||1):1;
+ const earned=count*(item.value||0);
+ currentGold+=earned;
+ if(count>=(item.quantity||1))inventoryState.items[buyerSelectedIndex]=null;
+ else item.quantity-=count;
+ updateGoldHud();scheduleSave();renderBuyerInventory();renderInventory();
+ showPlaceFeedback("Продано: "+item.name+" × "+count+". Получено "+earned+" золота.");
+}
 function openCityPlace(key){
  const place=cityPlaces[key];if(!place)return;
  placeGrid.closest(".city-place-grid").hidden=true;
@@ -278,6 +346,7 @@ function openCityPlace(key){
  document.querySelector("#place-description").textContent=place.description;
  placeFeedback.hidden=true;placeFeedback.textContent="";
  const actions=document.querySelector("#place-actions");actions.replaceChildren();
+ if(key==="buyer"){buyerSelectedIndex=-1;renderBuyerInventory();return;}
  if(key==="tavern"){
   const manaButton=document.createElement("button");
   manaButton.type="button";manaButton.className="place-action-button";manaButton.textContent="Восстановить ману";
@@ -334,8 +403,10 @@ function renderInventory(){
   button.dataset.bagIndex=String(index);
   button.setAttribute("aria-label",item?("Ячейка "+(index+1)+": "+item.name):("Пустая ячейка "+(index+1)));
   const number=document.createElement("span");number.className="inventory-slot-number";number.textContent=String(index+1);
-  const symbol=document.createElement("span");symbol.className="inventory-slot-symbol";symbol.textContent=item?(item.icon||"✧"):"＋";
+  const symbol=document.createElement("span");symbol.className="inventory-slot-symbol";
+  if(item)symbol.append(createItemTexture(item.id));else symbol.textContent="＋";
   button.append(number,symbol);
+  if(item&&item.quantity>1){const quantity=document.createElement("span");quantity.className="inventory-stack-count";quantity.textContent=String(item.quantity);button.append(quantity);}
   button.addEventListener("click",()=>inspectInventorySlot("bag:"+index));
   slots.append(button);
  }
@@ -363,9 +434,9 @@ function inspectInventorySlot(reference){
  panel.classList.toggle("has-item",Boolean(item));
  if(item){
   kicker.textContent=isEquipment?"ЭКИПИРОВКА":"ПРЕДМЕТ В СУМКЕ";
-  title.textContent=item.name||"Неизвестный предмет";
-  description.textContent=item.description||"Описание этого предмета пока не добавлено.";
-  icon.textContent=item.icon||"✧";
+  title.textContent=(item.name||"Неизвестный предмет")+(item.quantity>1?" × "+item.quantity:"");
+  description.textContent=(item.description||"Описание этого предмета пока не добавлено.")+(item.quantity>1?" В стопке: "+item.quantity+" шт.":"");
+  icon.replaceChildren(createItemTexture(item.id));
  }else{
   kicker.textContent=isEquipment?"СЛОТ ЭКИПИРОВКИ":"ЯЧЕЙКА СУМКИ";
   title.textContent=isEquipment?equipmentLabels[key]:"Ячейка "+(Number(key)+1);
@@ -376,11 +447,13 @@ function inspectInventorySlot(reference){
  actions.replaceChildren();
  if(!isEquipment&&item&&item.id==="berries"){
   const eat=document.createElement("button");
-  eat.type="button";eat.className="consume-item-button";eat.textContent="Съесть ягоды · +1 HP";
+  eat.type="button";eat.className="consume-item-button";eat.textContent="Съесть ягоду · +1 HP";
   eat.disabled=currentHealth>=maximumHealth;
   eat.addEventListener("click",()=>{
    if(currentHealth>=maximumHealth)return;
-   inventoryState.items[Number(key)]=null;
+   const berryStack=inventoryState.items[Number(key)];
+   berryStack.quantity=Math.max(0,(berryStack.quantity||1)-1);
+   if(!berryStack.quantity)inventoryState.items[Number(key)]=null;
    currentHealth=Math.min(maximumHealth,currentHealth+1);
    updateHealthHud();inspectInventorySlot(reference);scheduleSave();
   });
@@ -394,25 +467,40 @@ renderInventory();
 
 /* First forest zone: gathering, rare encounters, simple turn-based combat. */
 const forestItems={
- herb:{name:"Лесная трава",icon:"♧",value:2,description:"Обычная трава из Дремучего леса. Позже пригодится для приготовления простых зелий."},
- berries:{name:"Лесные ягоды",icon:"●",value:1,description:"Горсть кислых ягод. Ягоды восстанавливают 1 единицу здоровья."},
- eggs:{name:"Птичьи яйца",icon:"◉",value:3,description:"Несколько найденных птичьих яиц. Скупщик заплатит за них совсем немного."},
- scrap:{name:"Лесной хлам",icon:"⌁",value:1,description:"Сломанная ветка, камешек и прочий бесполезный на вид мусор. Можно продать скупщику."},
- gremlinJunk:{name:"Ржавая безделушка",icon:"⚙",value:2,description:"Грязная металлическая безделушка, найденная после схватки с гремлином. Почти ничего не стоит."},
- ratJunk:{name:"Грязный обрывок",icon:"⌁",value:1,description:"Непонятный грязный обрывок. Скупщик даст за него пару медяков."}
+ herb:{name:"Лесная трава",icon:"♧",value:2,maxStack:20,description:"Обычная трава из Дремучего леса. Позже пригодится для приготовления простых зелий."},
+ berries:{name:"Лесные ягоды",icon:"●",value:1,maxStack:20,description:"Горсть кислых ягод. Ягоды восстанавливают 1 единицу здоровья."},
+ eggs:{name:"Птичьи яйца",icon:"◉",value:3,maxStack:16,description:"Несколько найденных птичьих яиц. Скупщик заплатит за них совсем немного."},
+ scrap:{name:"Лесной хлам",icon:"⌁",value:1,maxStack:20,description:"Сломанная ветка, камешек и прочий бесполезный на вид мусор. Можно продать скупщику."},
+ gremlinJunk:{name:"Ржавая безделушка",icon:"⚙",value:2,maxStack:12,description:"Грязная металлическая безделушка, найденная после схватки с гремлином. Почти ничего не стоит."},
+ ratJunk:{name:"Грязный обрывок",icon:"⌁",value:1,maxStack:20,description:"Непонятный грязный обрывок. Скупщик даст за него пару медяков."}
 };
+function createItemTexture(itemId){
+ const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
+ svg.setAttribute("viewBox","0 0 64 64");svg.setAttribute("class","item-texture");svg.setAttribute("aria-hidden","true");
+ const use=document.createElementNS("http://www.w3.org/2000/svg","use");
+ use.setAttribute("href","./assets/items.svg#"+(Object.prototype.hasOwnProperty.call(itemStackLimits,itemId)?itemId:"scrap"));
+ svg.append(use);return svg;
+}
 let activeEnemy=null;
 let combatRound=1;
 let hiddenTurns=0;
 let combatFinished=false;
 function addForestItem(itemKey,amount=1){
  const item=forestItems[itemKey];if(!item)return 0;
- let added=0;
- for(let n=0;n<amount;n++){
+ const max=itemStackLimits[itemKey]||item.maxStack||1;
+ let remaining=Math.max(0,Math.floor(amount)),added=0;
+ for(const stack of inventoryState.items){
+  if(!remaining)break;
+  if(stack&&stack.id===itemKey&&stack.quantity<max){
+   const count=Math.min(remaining,max-stack.quantity);stack.quantity+=count;remaining-=count;added+=count;
+  }
+ }
+ while(remaining>0){
   const index=inventoryState.items.findIndex(slot=>!slot);
   if(index<0)break;
-  inventoryState.items[index]={...item,id:itemKey};
-  added++;
+  const count=Math.min(remaining,max);
+  inventoryState.items[index]={...item,id:itemKey,quantity:count,maxStack:max};
+  remaining-=count;added+=count;
  }
  if(added)renderInventory();
  return added;
