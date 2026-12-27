@@ -861,7 +861,9 @@ function setForestFeedback(message){
 }
 function maybeForestEncounter(){
  if(!worldState.keykeeperKeyFound&&Math.random()<0.10){startForestCombat("keykeeper");return true;}
- if(Math.random()<0.08){startForestCombat(Math.random()<0.62?"gremlin":"rat");return true;}
+ const period=getTimePeriod();
+ const encounterChance=period==="Ночь"?0.24:period==="День"?0.08:0.14;
+ if(Math.random()<encounterChance){startForestCombat(Math.random()<0.62?"gremlin":"rat");return true;}
  return false;
 }
 function gatherForest(itemKey){
@@ -900,7 +902,8 @@ function startForestCombat(kind){
   keykeeper:{name:"Гремлин-ключник",icon:"♜",maxHp:18,damageMin:2,damageMax:4,damageMultiplier:1.35,xp:8,dropChance:.18,drop:"gremlinJunk"},
   rat:{name:"Крыса",icon:"🐀",maxHp:3,damageMin:1,damageMax:2,xp:1,dropChance:.08,drop:"ratJunk"}
  };
- activeEnemy={...templates[kind],kind,hp:templates[kind].maxHp};
+ const nightBoosted=getTimePeriod()==="Ночь";
+ activeEnemy={...templates[kind],kind,hp:templates[kind].maxHp,damageMultiplier:(templates[kind].damageMultiplier||1)*(nightBoosted?1.15:1),nightBoosted};
  combatRound=1;hiddenTurns=0;combatFinished=false;
  document.querySelector("#combat-overlay").hidden=false;
  document.querySelector(".game-shell").classList.add("combat-active");
