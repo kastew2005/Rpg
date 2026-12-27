@@ -567,3 +567,13 @@ img,svg,video,canvas{
 .vital-row.energy .vital-track span{background:linear-gradient(90deg,#80652c,#e5c46a);box-shadow:0 0 10px #e5c46a55}
 .tavern-energy-note{display:block;margin:-3px 0 5px;color:#c5a56e;font-size:10px;line-height:1.5}
 @media(max-width:700px){.vital-row.energy{grid-column:1/-1}}
+
+
+/* Character level and progression unlock */
+.hero-level{margin:4px 0 0;color:#d4ad70;font-size:8px;font-weight:800;letter-spacing:.14em}.hero-level b{font-size:11px;color:#f1d59d}
+.character-level-card{padding:14px 15px;border:1px solid #80613a;background:linear-gradient(120deg,#302619,#17130f)}
+.character-level-top{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#e8d5b1;font-size:10px}.character-level-top strong{letter-spacing:.1em}.character-level-top strong span{color:#f2c879;font-size:19px}.character-level-top>span{color:#b9a17c;font-size:8px;text-align:right}
+.character-level-track{height:8px;margin-top:10px;overflow:hidden;border:1px solid #55432e;background:#100e0b}.character-level-track span{display:block;height:100%;background:linear-gradient(90deg,#8b5e2c,#e8bd70);box-shadow:0 0 10px #dca95766;transition:width .25s}
+.character-level-card>p{margin:8px 0 0;color:#b9a88c;font-size:9px;line-height:1.5}
+.progression-level-gate{padding:16px;border:1px solid #8a693e;background:linear-gradient(120deg,#392b1b,#21180f);color:#e9d7b8}.progression-level-gate strong{font:500 17px Georgia,serif}.progression-level-gate p{margin:7px 0 0;color:#c1ae8d;font-size:10px;line-height:1.6}.progression-level-gate[hidden]{display:none!important}
+@media(max-width:420px){.character-level-card{padding:11px}.character-level-top{align-items:flex-start;flex-direction:column}.character-level-top>span{text-align:left}}
