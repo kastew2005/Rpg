@@ -86,6 +86,46 @@
     </footer>
     <div class="bottom-ornament" aria-hidden="true"><span></span> ✦ <span></span></div>
   </main>
+
+  <main class="game-shell" id="game-menu" hidden>
+    <header class="game-topbar">
+      <div class="hero-identity"><span class="hero-sigil">✦</span><div><p class="eyebrow">ПЕПЕЛ КОРОЛЕВСТВА</p><h1 id="hero-display-name">Путник</h1><p class="hero-race" id="hero-display-race">Странник</p></div></div>
+      <div class="vitals" aria-label="Состояние персонажа">
+        <div class="vital-row health"><div class="vital-label"><span>♥</span> Здоровье <b id="health-value">100 / 100</b></div><div class="vital-track"><span style="width:100%"></span></div></div>
+        <div class="vital-row mana"><div class="vital-label"><span>✧</span> Мана <b id="mana-value">100 / 100</b></div><div class="vital-track"><span style="width:100%"></span></div></div>
+      </div>
+      <div class="gold-purse"><span class="coin-icon">◈</span><div><small>ТВОИ ДЕНЬГИ</small><strong>0 <em>золота</em></strong></div></div>
+    </header>
+    <section class="world-map-section" aria-label="Карта королевства">
+      <div class="map-heading"><div><p class="eyebrow">ЗЕМЛИ, ПОМНЯЩИЕ СТАРЫХ КОРОЛЕЙ</p><h2>Карта королевства</h2></div><span class="map-compass" aria-label="Север">N <b>✥</b></span></div>
+      <div class="map-frame">
+        <svg class="kingdom-map" viewBox="0 0 1000 650" role="img" aria-label="Старинная карта фэнтезийного королевства с горами, лесами, реками и поселениями">
+          <defs>
+            <linearGradient id="parchment" x2="0.9" y2="1"><stop stop-color="#b99a69"/><stop offset=".48" stop-color="#8f754f"/><stop offset="1" stop-color="#6e5a40"/></linearGradient>
+            <linearGradient id="sea" x2="0" y2="1"><stop stop-color="#344b4b"/><stop offset="1" stop-color="#1d3437"/></linearGradient>
+            <filter id="map-grain"><feTurbulence type="fractalNoise" baseFrequency=".7" numOctaves="3" seed="12"/><feColorMatrix values="0 0 0 0 .25 0 0 0 0 .19 0 0 0 0 .11 0 0 0 .18 0"/></filter>
+            <pattern id="map-lines" width="38" height="38" patternUnits="userSpaceOnUse"><path d="M0 19 Q19 10 38 19 M19 0 Q10 19 19 38" fill="none" stroke="#e0c493" stroke-opacity=".13" stroke-width="1"/></pattern>
+          </defs>
+          <rect width="1000" height="650" fill="url(#parchment)"/><rect width="1000" height="650" fill="url(#map-lines)"/>
+          <path d="M0 0H1000V650H0Z" fill="none" stroke="#3b3023" stroke-width="18" opacity=".8"/><path d="M18 18H982V632H18Z" fill="none" stroke="#d0b17d" stroke-width="2"/>
+          <path d="M0 0H1000V116Q900 145 830 112T680 130T520 105T350 126T180 100T0 132Z" fill="url(#sea)" opacity=".94"/>
+          <path d="M0 525Q110 490 190 535T360 540T520 515T690 550T850 510T1000 530V650H0Z" fill="url(#sea)" opacity=".95"/>
+          <path d="M70 150Q160 120 240 160T390 175Q460 150 510 190T650 170Q740 145 810 180T940 160L965 500Q870 470 810 500T660 480Q570 510 500 475T340 500Q250 475 180 500T40 480Z" fill="#9c875b" opacity=".55"/>
+          <path d="M95 250Q150 215 210 245T315 270Q370 255 420 300T535 325Q610 300 675 340T805 330Q865 300 920 340" fill="none" stroke="#42666a" stroke-width="16" opacity=".8"/><path d="M95 250Q150 215 210 245T315 270Q370 255 420 300T535 325Q610 300 675 340T805 330Q865 300 920 340" fill="none" stroke="#8eb0a0" stroke-width="3" opacity=".7"/>
+          <g fill="#4a4931" stroke="#c1a577" stroke-width="2"><path d="M130 190l35-62 38 62-24-12-14 17-13-17z"/><path d="M190 210l38-78 45 78-29-15-17 18-16-18z"/><path d="M260 184l34-64 39 64-24-12-15 17-13-17z"/><path d="M720 225l35-65 38 65-24-12-14 17-13-17z"/><path d="M775 245l38-78 45 78-29-15-17 18-16-18z"/><path d="M840 220l34-64 39 64-24-12-15 17-13-17z"/></g>
+          <g fill="#3c4b35" stroke="#9d9366" stroke-width="2"><path d="M115 350l18-42 18 42zM145 375l20-48 20 48zM175 350l17-40 17 40zM220 390l20-48 20 48zM680 420l19-44 19 44zM710 450l21-50 21 50zM745 420l18-42 18 42zM790 455l21-49 21 49zM835 420l18-42 18 42z"/></g>
+          <g fill="none" stroke="#d9c08f" stroke-width="2" stroke-dasharray="7 9" opacity=".8"><path d="M180 285Q280 230 370 280T540 340T750 370"/><path d="M380 280Q420 390 520 450T760 490"/></g>
+          <g fill="#392b20" stroke="#d7bb88" stroke-width="2"><circle cx="430" cy="260" r="13"/><circle cx="430" cy="260" r="5"/><path d="M420 248l10-17 10 17z"/><circle cx="300" cy="430" r="9"/><circle cx="300" cy="430" r="3"/><circle cx="770" cy="290" r="9"/><circle cx="770" cy="290" r="3"/></g>
+          <g fill="#33271d" font-family="Georgia,serif" font-size="21" font-style="italic" letter-spacing="2"><text x="390" y="215">СТАРЫЙ КРАЙ</text><text x="120" y="465" font-size="17">ДРЕВНИЙ ЛЕС</text><text x="700" y="510" font-size="17">СЕРЫЕ ГОРЫ</text><text x="430" y="590" font-size="15">ЮЖНЫЕ ПУСТОШИ</text></g>
+          <g fill="#ead4a6" font-family="Georgia,serif" font-size="13"><text x="450" y="265">Забытый град</text><text x="315" y="435">Тихая долина</text><text x="785" y="295">Сторожевая башня</text></g>
+          <rect width="1000" height="650" filter="url(#map-grain)" opacity=".22"/>
+          <g transform="translate(900 75)" fill="none" stroke="#ddc18d" stroke-width="2"><circle r="35"/><path d="M0-29L7 0 0 29-7 0zM-29 0L0-7 29 0 0 7z"/></g><text x="900" y="29" text-anchor="middle" fill="#e2c99a" font-family="Georgia,serif" font-size="15">N</text>
+        </svg>
+        <div class="map-overlay-note"><span>✦</span> Мир ждёт своего исследователя</div>
+      </div>
+      <p class="map-footnote">Карта открыта. Возможность перемещения по миру будет добавлена позже.</p>
+    </section>
+  </main>
   <script src="./app.js" defer></script>
 </body>
 </html>
