@@ -29,7 +29,7 @@ if("serviceWorker" in navigator&&location.protocol!=="file:"){window.addEventLis
 
 
 /* World map: location discovery and key-gated progression */
-const worldState={selected:"city",forestSearched:false,keyFound:false,ruinsUnlocked:false};
+const worldState={selected:"city",current:"city",forestSearched:false,keyFound:false,ruinsUnlocked:false};
 const worldLocations={
   city:{kicker:"ЦЕНТРАЛЬНЫЙ ГОРОД",title:"Златобор",state:"ДОСТУПНО",description:"Главный город приграничья. За каменными стенами расположились рынок, торговые ряды, кузницы и постоялые дворы. Здесь можно встретить торговцев, купцов и других жителей королевства.",details:["Рынок и лавки","Торговцы и купцы","Городские улицы"],hint:"Безопасное место, где начинается твоё путешествие.",action:"",locked:false},
   forest:{kicker:"ПЕРВАЯ ЗОНА ДЛЯ ИССЛЕДОВАНИЯ",title:"Дремучий лес",state:"ДОСТУПНО",description:"Неподалёку от Златобора начинается густая чаща. Среди деревьев скрываются гоблины и другая мелкая нечисть. В глубине леса можно отыскать старый железный ключ, оставленный прежними путниками.",details:["Слабые гоблины","Заброшенный лагерь","Поиск старого ключа"],hint:"Осмотри заброшенный лагерь в чаще. Там может найтись то, что откроет дорогу дальше.",action:"Обыскать заброшенный лагерь",locked:false},
@@ -40,6 +40,10 @@ const locationAction=document.querySelector("#location-action");
 function renderLocation(key){
  const place=worldLocations[key];if(!place)return;
  worldState.selected=key;
+ document.querySelector("#current-location-name").textContent=worldLocations[worldState.current].title;
+ const travelButton=document.querySelector("#travel-button");
+ travelButton.hidden=key===worldState.current||place.locked;
+
  locationButtons.forEach(button=>{const active=button.dataset.location===key;button.classList.toggle("is-selected",active);});
  document.querySelector("#location-kicker").textContent=place.kicker;
  document.querySelector("#location-title").textContent=place.title;
@@ -55,7 +59,25 @@ locationButtons.forEach(button=>button.addEventListener("click",()=>{
  const key=button.dataset.location;
  if(key==="ruins"&&!worldState.ruinsUnlocked)return;
  renderLocation(key);
+ document.querySelector("#location-panel").scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"nearest"});
 }));
+const travelButton=document.querySelector("#travel-button");
+let isTravelling=false;
+travelButton.addEventListener("click",()=>{
+ if(isTravelling||worldState.selected===worldState.current)return;
+ const destination=worldState.selected;
+ if(!worldLocations[destination]||worldLocations[destination].locked)return;
+ isTravelling=true;travelButton.disabled=true;
+ const fog=document.querySelector("#travel-fog");fog.classList.add("is-active");
+ window.setTimeout(()=>{
+  worldState.current=destination;
+  renderLocation(destination);
+  document.querySelector("#current-location-name").textContent=worldLocations[destination].title;
+  fog.classList.remove("is-active");
+  isTravelling=false;travelButton.disabled=false;
+  saveGame();
+ },2300);
+});
 locationAction.addEventListener("click",()=>{
  if(worldState.selected!=="forest"||worldState.forestSearched)return;
  worldState.forestSearched=true;worldState.keyFound=true;worldState.ruinsUnlocked=true;
@@ -90,6 +112,7 @@ function collectSaveData(){
   },
   world:{
    selected:worldState.selected,
+   current:worldState.current,
    forestSearched:worldState.forestSearched,
    keyFound:worldState.keyFound,
    ruinsUnlocked:worldState.ruinsUnlocked
@@ -154,8 +177,11 @@ function restoreGame(){
   forest.details=["Слабые гоблины","Заброшенный лагерь обыскан","Найден старый железный ключ"];
   forest.hint="Ключ найден! Туман рассеивается, и путь к Забытым руинам открыт.";forest.action="";
  }
- const selected=["city","forest","ruins"].includes(world.selected)?world.selected:"city";
- renderLocation(selected==="ruins"&&!worldState.ruinsUnlocked?"city":selected);
+ const current=["city","forest","ruins"].includes(world.current)?world.current:"city";
+ worldState.current=current==="ruins"&&!worldState.ruinsUnlocked?"city":current;
+ const selected=["city","forest","ruins"].includes(world.selected)?world.selected:worldState.current;
+ renderLocation(selected==="ruins"&&!worldState.ruinsUnlocked?worldState.current:selected);
+ document.querySelector("#current-location-name").textContent=worldLocations[worldState.current].title;
  setSaveStatus("Сохранение загружено");
  return true;
 }
