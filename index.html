@@ -97,7 +97,7 @@
       </div>
       <div class="gold-purse"><span class="coin-icon">◈</span><div><small>ТВОИ ДЕНЬГИ</small><strong>0 <em>золота</em></strong><small class="save-status" id="save-status" role="status">● Автосохранение</small></div></div>
     </header>
-    <section class="world-map-section" aria-label="Карта королевства">
+    <section class="world-map-section game-screen is-active" id="screen-map" data-screen-panel="map" aria-label="Карта королевства">
       <div class="map-heading"><div><p class="eyebrow">ЗЕМЛИ, ПОМНЯЩИЕ СТАРЫХ КОРОЛЕЙ</p><h2>Карта королевства</h2></div><span class="map-compass" aria-label="Север">N <b>✥</b></span></div>
       <div class="current-location" aria-live="polite"><span class="current-location-icon">⌖</span><span>ТЫ НАХОДИШЬСЯ:</span><strong id="current-location-name">Златобор</strong></div>
       <div class="map-legend" aria-label="Обозначения карты">
@@ -168,6 +168,43 @@
       </div>
       <p class="map-footnote">Неизведанные земли скрыты туманом. Чтобы открыть новые пути, придётся исследовать доступные места и находить ключевые предметы.</p>
     </section>
+    <section class="game-screen future-screen" id="screen-adventures" data-screen-panel="adventures" aria-labelledby="adventures-title" hidden>
+      <div class="future-screen-icon">⚔</div><p class="eyebrow">ПРОИСХОДЯЩЕЕ ВОКРУГ</p><h2 id="adventures-title">Приключения</h2>
+      <p>Здесь будут происходить события выбранной локации: сражения, исследование, поиск предметов и встречи с обитателями мира.</p>
+      <span class="future-screen-note">ЭТОТ РАЗДЕЛ БУДЕТ РАЗРАБОТАН ПОЗЖЕ</span>
+    </section>
+    <section class="game-screen future-screen" id="screen-inventory" data-screen-panel="inventory" aria-labelledby="inventory-title" hidden>
+      <div class="future-screen-icon">▣</div><p class="eyebrow">ТВОИ ВЕЩИ</p><h2 id="inventory-title">Инвентарь</h2>
+      <p>Здесь будут храниться найденные предметы, оружие, броня, расходники и экипировка персонажа.</p>
+      <span class="future-screen-note">ЭТОТ РАЗДЕЛ БУДЕТ РАЗРАБОТАН ПОЗЖЕ</span>
+    </section>
+    <section class="game-screen future-screen" id="screen-character" data-screen-panel="character" aria-labelledby="character-title" hidden>
+      <div class="future-screen-icon">♙</div><p class="eyebrow">ТВОЁ РАЗВИТИЕ</p><h2 id="character-title">Персонаж</h2>
+      <p>Здесь можно будет изучать характеристики, прокачивать способности, открывать новые умения и следить за развитием героя.</p>
+      <span class="future-screen-note">ЭТОТ РАЗДЕЛ БУДЕТ РАЗРАБОТАН ПОЗЖЕ</span>
+    </section>
+    <section class="game-screen future-screen" id="screen-settings" data-screen-panel="settings" aria-labelledby="settings-title" hidden>
+      <div class="future-screen-icon">⚙</div><p class="eyebrow">ПАРАМЕТРЫ ИГРЫ</p><h2 id="settings-title">Настройки</h2>
+      <p>Здесь появятся настройки звука, графики, управления, интерфейса и игрового процесса.</p>
+      <span class="future-screen-note">ЭТОТ РАЗДЕЛ БУДЕТ РАЗРАБОТАН ПОЗЖЕ</span>
+    </section>
+    <nav class="bottom-game-nav" id="bottom-game-nav" aria-label="Основное меню игры">
+      <button class="nav-item is-active" type="button" data-screen="map" aria-label="Карта" aria-current="page">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg><span>Карта</span>
+      </button>
+      <button class="nav-item" type="button" data-screen="adventures" aria-label="Приключения">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 4 6 6M4 20l5.5-1.5L20 8l-4-4L5.5 14.5z"/><path d="m13 5 6 6"/></svg><span>Приключения</span>
+      </button>
+      <button class="nav-item" type="button" data-screen="inventory" aria-label="Инвентарь">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16l1 14H3L4 7Z"/><path d="M9 7V5a3 3 0 0 1 6 0v2M3 12h18"/></svg><span>Инвентарь</span>
+      </button>
+      <button class="nav-item" type="button" data-screen="character" aria-label="Персонаж">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21a8 8 0 0 1 16 0z"/></svg><span>Персонаж</span>
+      </button>
+      <button class="nav-item" type="button" data-screen="settings" aria-label="Настройки">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/><path d="m19.4 15 .1.1 1.4 1.1-1.5 2.6-1.7-.7a8 8 0 0 1-1.6.9l-.3 1.8h-3l-.3-1.8a8 8 0 0 1-1.6-.9l-1.7.7-1.5-2.6 1.4-1.1a7 7 0 0 1 0-1.9l-1.4-1.1 1.5-2.6 1.7.7a8 8 0 0 1 1.6-.9l.3-1.8h3l.3 1.8a8 8 0 0 1 1.6.9l1.7-.7 1.5 2.6-1.4 1.1a7 7 0 0 1 0 1.9Z"/></svg><span>Настройки</span>
+      </button>
+    </nav>
   </main>
   <div class="travel-fog" id="travel-fog" aria-hidden="true"><div class="travel-fog-copy"><span>✦</span><p>Путь сквозь туман</p><small>Королевство меняется вокруг тебя…</small></div></div>
   <script src="./app.js" defer></script>
