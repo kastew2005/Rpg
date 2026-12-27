@@ -109,7 +109,7 @@ let inventoryState={
  items:Array(10).fill(null),
  selected:null
 };
-const itemStackLimits={herb:20,berries:20,eggs:16,scrap:20,gremlinJunk:12,ratJunk:20};
+const itemStackLimits={herb:20,berries:20,eggs:16,scrap:20,gremlinJunk:12,ratJunk:20,weaponHuman:1,weaponElf:1,weaponDwarf:1,weaponOrc:1,weaponDarkElf:1,weaponDemonkin:1};
 let currentGold=0;
 function updateGoldHud(){
  const purse=document.querySelector(".gold-purse strong");
@@ -164,7 +164,7 @@ function collectSaveData(){
   health:currentHealth,
   experience:experiencePoints,
   diseaseRemainingMs,
-  inventory:{items:inventoryState.items},
+  inventory:{items:inventoryState.items,equipment:inventoryState.equipment},
   world:{
    selected:worldState.selected,
    current:worldState.current,
@@ -222,6 +222,9 @@ function restoreGame(){
  experiencePoints=Number.isFinite(saved.experience)?Math.max(0,Math.floor(saved.experience)):0;
  diseaseRemainingMs=Number.isFinite(saved.diseaseRemainingMs)?Math.max(0,Math.min(180000,saved.diseaseRemainingMs)):0;
  if(saved.inventory&&Array.isArray(saved.inventory.items))inventoryState.items=normalizeInventoryStacks(saved.inventory.items);
+ if(saved.inventory&&saved.inventory.equipment&&typeof saved.inventory.equipment==="object"){
+  Object.keys(inventoryState.equipment).forEach(slot=>{const item=saved.inventory.equipment[slot];inventoryState.equipment[slot]=item&&typeof item==="object"?item:null;});
+ }
  updateManaHud();updateHealthHud();updateGoldHud();
  const world=saved.world||{};
  worldState.forestSearched=world.forestSearched===true;
@@ -445,6 +448,21 @@ function inspectInventorySlot(reference){
  }
  const actions=document.querySelector("#inspection-actions");
  actions.replaceChildren();
+ if(!isEquipment&&item&&item.race&&item.damage!==undefined){
+  const equip=document.createElement("button");equip.type="button";equip.className="consume-item-button";equip.textContent="Снарядить оружие";
+  const currentRace=selectedRace||"human";
+  equip.disabled=item.race!==currentRace;
+  if(equip.disabled){const note=document.createElement("p");note.className="inspection-note";note.textContent="Это оружие предназначено для другой расы.";actions.append(note);}
+  equip.addEventListener("click",()=>{
+   const bagIndex=Number(key);const chosen=inventoryState.items[bagIndex];
+   if(!chosen||chosen.race!==selectedRace)return;
+   const previous=inventoryState.equipment.weapon;
+   inventoryState.equipment.weapon=chosen;
+   inventoryState.items[bagIndex]=previous||null;
+   inspectInventorySlot("equipment:weapon");scheduleSave();
+  });
+  actions.append(equip);
+ }
  if(!isEquipment&&item&&item.id==="berries"){
   const eat=document.createElement("button");
   eat.type="button";eat.className="consume-item-button";eat.textContent="Съесть ягоду · +1 HP";
@@ -472,8 +490,15 @@ const forestItems={
  eggs:{name:"Птичьи яйца",icon:"◉",value:3,maxStack:16,description:"Несколько найденных птичьих яиц. Скупщик заплатит за них совсем немного."},
  scrap:{name:"Лесной хлам",icon:"⌁",value:1,maxStack:20,description:"Сломанная ветка, камешек и прочий бесполезный на вид мусор. Можно продать скупщику."},
  gremlinJunk:{name:"Ржавая безделушка",icon:"⚙",value:2,maxStack:12,description:"Грязная металлическая безделушка, найденная после схватки с гремлином. Почти ничего не стоит."},
- ratJunk:{name:"Грязный обрывок",icon:"⌁",value:1,maxStack:20,description:"Непонятный грязный обрывок. Скупщик даст за него пару медяков."}
+ ratJunk:{name:"Грязный обрывок",icon:"⌁",value:1,maxStack:20,description:"Непонятный грязный обрывок. Скупщик даст за него пару медяков."},
+ weaponHuman:{name:"Затупленный короткий меч",icon:"†",value:5,maxStack:1,damage:1,race:"human",description:"Самый простой человеческий клинок. Лезвие затупилось, а рукоять обмотана старой кожей, но он всё же лучше голых кулаков."},
+ weaponElf:{name:"Старый охотничий лук",icon:"⌒",value:5,maxStack:1,damage:1,race:"elf",description:"Лёгкий эльфийский лук с потёртой тетивой. Не отличается силой, зато создан для ловких рук."},
+ weaponDwarf:{name:"Потрёпанный кузнечный молот",icon:"⚒",value:5,maxStack:1,damage:1,race:"dwarf",description:"Небольшой дворфийский молот с расколотой рукоятью. Для настоящего мастера это почти хлам, но в бою пригодится."},
+ weaponOrc:{name:"Зазубренный орочий топор",icon:"⚔",value:5,maxStack:1,damage:1,race:"orc",description:"Грубый топор с неровным лезвием. Орочье оружие неказисто, но всё ещё опаснее кулаков."},
+ weaponDarkElf:{name:"Тусклый сумрачный клинок",icon:"†",value:5,maxStack:1,damage:1,race:"dark-elf",description:"Узкий клинок тёмных эльфов, утративший прежний блеск. Лёгкий и простой в обращении."},
+ weaponDemonkin:{name:"Обугленный демонический клинок",icon:"†",value:5,maxStack:1,damage:1,race:"demonkin",description:"Короткий клинок с почерневшей кромкой. Его сила почти угасла, но демоническая сталь ещё держит удар."}
 };
+const raceStarterWeapons={human:"weaponHuman",elf:"weaponElf",dwarf:"weaponDwarf",orc:"weaponOrc","dark-elf":"weaponDarkElf",demonkin:"weaponDemonkin"};
 function createItemTexture(itemId){
  const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
  svg.setAttribute("viewBox","0 0 64 64");svg.setAttribute("class","item-texture");svg.setAttribute("aria-hidden","true");
@@ -586,6 +611,11 @@ function finishCombat(victory){
   if(Math.random()<activeEnemy.dropChance){
    const added=addForestItem(activeEnemy.drop);
    message+=added?" Выпала находка: "+forestItems[activeEnemy.drop].name+".":" Но сумка полна — добыча осталась на земле.";
+  }
+  if(activeEnemy.kind==="gremlin"&&Math.random()<0.05){
+   const weaponId=raceStarterWeapons[selectedRace]||raceStarterWeapons.human;
+   const weaponAdded=addForestItem(weaponId);
+   message+=weaponAdded?" Редкая добыча гремлина: "+forestItems[weaponId].name+"!":" Гремлин оставил редкое оружие, но сумка полна — подобрать его не удалось.";
   }
   document.querySelector("#combat-title").textContent="Победа!";
   playCombatEffect("#enemy-art","defeat","ПОБЕДА");
