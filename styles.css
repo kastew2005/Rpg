@@ -254,3 +254,10 @@ section{margin-top:34px}.section-heading{display:flex;align-items:center;gap:13p
  .equipment-slot-copy strong{font-size:7px}
 }
 @media(prefers-reduced-motion:reduce){.inventory-screen,.inventory-character-art{animation:none}.equipment-slot,.inventory-slot,.item-inspection{transition:none}}
+
+#screen-inventory[data-race="human"] .base-tunic,#screen-inventory[data-race="human"] .base-sleeves{fill:#4a4b4a}
+#screen-inventory[data-race="elf"] .base-tunic,#screen-inventory[data-race="elf"] .base-sleeves{fill:#344d3d}
+#screen-inventory[data-race="dwarf"] .base-tunic,#screen-inventory[data-race="dwarf"] .base-sleeves{fill:#68462f}
+#screen-inventory[data-race="orc"] .base-tunic,#screen-inventory[data-race="orc"] .base-sleeves{fill:#454b32}
+#screen-inventory[data-race="dark-elf"] .base-tunic,#screen-inventory[data-race="dark-elf"] .base-sleeves{fill:#403347}
+#screen-inventory[data-race="demonkin"] .base-tunic,#screen-inventory[data-race="demonkin"] .base-sleeves{fill:#5a302d}
