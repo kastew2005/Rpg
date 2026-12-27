@@ -212,6 +212,33 @@ function normalizeInventoryStacks(items){
 }
 let currentMana=100;
 let maximumMana=100;
+const maximumEnergy=100,ENERGY_ACTION_COST=5,ENERGY_COMBAT_COST=3,ENERGY_REGEN_INTERVAL=300000;
+let currentEnergy=100,energyUpdatedAt=Date.now();
+function syncEnergy(){
+ const now=Date.now();if(!Number.isFinite(energyUpdatedAt)||energyUpdatedAt>now)energyUpdatedAt=now;
+ if(currentEnergy>=maximumEnergy){currentEnergy=maximumEnergy;energyUpdatedAt=now;return false;}
+ const restored=Math.floor(Math.max(0,now-energyUpdatedAt)/ENERGY_REGEN_INTERVAL);if(restored<=0)return false;
+ const before=currentEnergy;currentEnergy=Math.min(maximumEnergy,currentEnergy+restored);
+ energyUpdatedAt=currentEnergy>=maximumEnergy?now:energyUpdatedAt+restored*ENERGY_REGEN_INTERVAL;
+ updateEnergyHud();scheduleSave();return currentEnergy!==before;
+}
+function updateEnergyHud(){
+ const value=document.querySelector("#energy-value"),fill=document.querySelector(".vital-row.energy .vital-track span");
+ if(value)value.textContent=currentEnergy+" / "+maximumEnergy;if(fill)fill.style.width=(currentEnergy/maximumEnergy*100)+"%";
+ const barButton=document.querySelector("#tavern-energy-button");if(barButton)barButton.disabled=currentEnergy>=maximumEnergy||currentGold<10;
+ const barNote=document.querySelector("#tavern-energy-note");if(barNote)barNote.textContent=currentEnergy>=maximumEnergy?"Энергия уже полная":currentGold<10?"Нужно 10 золота":"10 золота · до 100 энергии";
+ document.querySelectorAll("[data-combat-action],.racial-ability-action").forEach(button=>button.disabled=currentEnergy<ENERGY_COMBAT_COST);
+}
+function spendEnergy(amount,target){
+ syncEnergy();if(currentEnergy<amount){
+  if(target==="forest")setForestFeedback("Ты слишком устал. Отдохни или восстанови энергию в баре Златобора.");
+  else if(target==="combat")combatLog("Недостаточно энергии. Нужно ещё немного отдохнуть.");
+  else showPlaceFeedback("Недостаточно энергии. Отдохни в баре Златобора.");
+  return false;
+ }
+ currentEnergy-=amount;energyUpdatedAt=Date.now();updateEnergyHud();scheduleSave();return true;
+}
+window.setInterval(()=>{syncEnergy();updateEnergyHud();},15000);
 function normalizeProgression(value){
  const result={skills:{},abilities:{}},raceData=raceProgression[selectedRace];
  if(value&&typeof value==="object"&&raceData){
@@ -315,6 +342,7 @@ function useCombatAbility(id){
  const ability=raceProgression[selectedRace]?.abilities.find(entry=>entry.id===id);if(!ability)return;
  const level=getAbilityLevel(id);if(!level)return;
  const cost=ability.mana+(level-1)*2;if(currentMana<cost){combatLog("Недостаточно маны для этой способности.");return;}
+ if(!spendEnergy(ENERGY_COMBAT_COST,"combat"))return;
  currentMana-=cost;let message=ability.name+"!";
  if(ability.type==="damage"||ability.type==="drain"){
   const weapon=inventoryState.equipment.weapon;
@@ -363,6 +391,8 @@ function collectSaveData(){
    created:!document.querySelector("#game-menu").hidden
   },
   mana:currentMana,
+  energy:currentEnergy,
+  energyUpdatedAt,
   gold:currentGold,
   health:currentHealth,
   experience:experiencePoints,
@@ -424,6 +454,8 @@ function restoreGame(){
  progressionState=normalizeProgression(saved.progression);
  refreshProgressionVitals();
  currentMana=Number.isFinite(saved.mana)?Math.max(0,Math.min(maximumMana,Math.floor(saved.mana))):maximumMana;
+ currentEnergy=Number.isFinite(saved.energy)?Math.max(0,Math.min(maximumEnergy,Math.floor(saved.energy))):maximumEnergy;
+ energyUpdatedAt=Number.isFinite(saved.energyUpdatedAt)?Math.min(Date.now(),Math.max(0,saved.energyUpdatedAt)):Date.now();
  currentGold=Number.isFinite(saved.gold)?Math.max(0,Math.floor(saved.gold)):0;
  currentHealth=Number.isFinite(saved.health)?Math.max(0,Math.min(maximumHealth,Math.floor(saved.health))):maximumHealth;
  experiencePoints=Number.isFinite(saved.experience)?Math.max(0,Math.floor(saved.experience)):0;
@@ -432,7 +464,7 @@ function restoreGame(){
  if(saved.inventory&&saved.inventory.equipment&&typeof saved.inventory.equipment==="object"){
   Object.keys(inventoryState.equipment).forEach(slot=>{const item=saved.inventory.equipment[slot];inventoryState.equipment[slot]=item&&typeof item==="object"?item:null;});
  }
- refreshProgressionVitals();updateManaHud();updateHealthHud();updateGoldHud();
+ refreshProgressionVitals();updateManaHud();updateHealthHud();updateGoldHud();syncEnergy();updateEnergyHud();
  const world=saved.world||{};
  worldState.keykeeperKeyFound=world.keykeeperKeyFound===true;
  if(worldState.keykeeperKeyFound)unlockGremlinLair();
@@ -476,7 +508,7 @@ const originalStartHandlerNote="start handler save hook";
 
 const restoredFromSave=restoreGame();
 if(!restoredFromSave)updateStart();
-updateManaHud();updateHealthHud();updateGoldHud();updateForestStatus();
+updateManaHud();updateHealthHud();updateGoldHud();updateEnergyHud();updateForestStatus();
 
 
 /* On-demand location information disclosure. */
@@ -562,6 +594,16 @@ function openCityPlace(key){
  const actions=document.querySelector("#place-actions");actions.replaceChildren();
  if(key==="buyer"){buyerSelectedIndex=-1;renderBuyerInventory();return;}
  if(key==="tavern"){
+  const energyButton=document.createElement("button");
+  energyButton.type="button";energyButton.id="tavern-energy-button";energyButton.className="place-action-button";
+  energyButton.textContent="Восстановить энергию · 10 золота";
+  energyButton.addEventListener("click",()=>{
+   syncEnergy();if(currentEnergy>=maximumEnergy){showPlaceFeedback("Энергия уже полностью восстановлена.");return;}
+   if(currentGold<10){showPlaceFeedback("Не хватает золота. Для отдыха нужно 10 монет.");return;}
+   currentGold-=10;currentEnergy=maximumEnergy;energyUpdatedAt=Date.now();updateGoldHud();updateEnergyHud();scheduleSave();
+   showPlaceFeedback("Ты отдохнул у очага и полностью восстановил энергию. Потрачено 10 золота.");
+  });
+  const energyNote=document.createElement("small");energyNote.id="tavern-energy-note";energyNote.className="tavern-energy-note";
   const manaButton=document.createElement("button");
   manaButton.type="button";manaButton.className="place-action-button";manaButton.textContent="Восстановить ману";
   manaButton.addEventListener("click",()=>{
@@ -577,7 +619,8 @@ function openCityPlace(key){
   const questButton=document.createElement("button");
   questButton.type="button";questButton.className="place-action-button secondary";questButton.textContent="Взять задание";
   questButton.addEventListener("click",()=>showPlaceFeedback("Система заданий ещё разрабатывается. Здесь появятся поручения: поиск трав, охота на существ и помощь жителям."));
-  actions.append(manaButton,rumorButton,questButton);
+  actions.append(energyButton,energyNote,manaButton,rumorButton,questButton);
+  updateEnergyHud();
  }
 }
 function renderAdventuresLocation(){
@@ -760,17 +803,19 @@ function maybeForestEncounter(){
 }
 function gatherForest(itemKey){
  if(worldState.current!=="forest"||document.querySelector("#combat-overlay").hidden===false)return;
- if(maybeForestEncounter())return;
+ syncEnergy();if(currentEnergy<ENERGY_ACTION_COST){spendEnergy(ENERGY_ACTION_COST,"forest");return;}
+ if(maybeForestEncounter()){spendEnergy(ENERGY_ACTION_COST,"forest");return;}
  const amount=1+(Math.random()<Math.min(.7,.24+getSkillLevel("gather")*.05)?1:0);
  const added=addForestItem(itemKey,amount);
  if(!added){setForestFeedback("В сумке нет свободного места. Освободи ячейку, прежде чем собирать находки.");return;}
+ if(!spendEnergy(ENERGY_ACTION_COST,"forest"))return;
  const message="Ты нашёл: "+forestItems[itemKey].name+(added>1?" × "+added:"")+".";
- setForestFeedback(message);
- scheduleSave();
+ setForestFeedback(message);scheduleSave();
 }
 document.querySelectorAll("[data-gather]").forEach(button=>button.addEventListener("click",()=>gatherForest(button.dataset.gather)));
 document.querySelector("#forest-scout-button").addEventListener("click",()=>{
  if(worldState.current!=="forest"||!document.querySelector("#combat-overlay").hidden)return;
+  if(!spendEnergy(ENERGY_ACTION_COST,"forest"))return;
  if(maybeForestEncounter())return;
  const finds=["Ты замечаешь следы мелких лап, но никого не встречаешь.","Ветер шевелит ветви. В чаще пока спокойно.","Среди деревьев мелькает тень, но существо быстро скрывается.","Ты находишь примятую траву и старые следы."];
  setForestFeedback(finds[Math.floor(Math.random()*finds.length)]);
@@ -876,6 +921,7 @@ function enemyTurn(){
 function playerCombatAction(action){
  if(!activeEnemy||combatFinished)return;
  if(action.startsWith("ability:")){useCombatAbility(action.slice(8));return;}
+ if(!spendEnergy(ENERGY_COMBAT_COST,"combat"))return;
  if(action==="hide"){
   hiddenTurns=2;
   playCombatEffect(".player-combatant .combatant-art","hide","СКРЫТНОСТЬ");
