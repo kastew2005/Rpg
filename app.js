@@ -152,14 +152,15 @@ travelButton.addEventListener("click",()=>{
  const destination=worldState.selected;
  if(!worldLocations[destination]||worldLocations[destination].locked)return;
  isTravelling=true;travelButton.disabled=true;
- const fog=document.querySelector("#travel-fog");fog.classList.add("is-active");
+ const fog=document.querySelector("#travel-fog");
+ document.querySelector("#travel-destination").textContent="Направление: "+worldLocations[destination].title;
+ fog.classList.remove("is-arriving");fog.classList.add("is-active");
  window.setTimeout(()=>{
   worldState.current=destination;
   renderLocation(destination);
   document.querySelector("#current-location-name").textContent=worldLocations[destination].title;
-  fog.classList.remove("is-active");
-  isTravelling=false;travelButton.disabled=false;
-  saveGame();
+  fog.classList.add("is-arriving");
+  window.setTimeout(()=>{fog.classList.remove("is-active","is-arriving");isTravelling=false;travelButton.disabled=false;saveGame();},650);
  },2300);
 });
 locationAction.addEventListener("click",()=>{
