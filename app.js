@@ -309,7 +309,7 @@ function renderInventory(){
   const item=inventoryState.items[index]||null;
   const button=document.createElement("button");
   button.type="button";button.className="inventory-slot"+(item?" has-item":"")+(inventoryState.selected==="bag:"+index?" is-selected":"");
-  button.dataset-bagIndex=String(index);
+  button.dataset.bagIndex=String(index);
   button.setAttribute("aria-label",item?("Ячейка "+(index+1)+": "+item.name):("Пустая ячейка "+(index+1)));
   const number=document.createElement("span");number.className="inventory-slot-number";number.textContent=String(index+1);
   const symbol=document.createElement("span");symbol.className="inventory-slot-symbol";symbol.textContent=item?(item.icon||"✧"):"＋";
