@@ -200,3 +200,54 @@ const originalStartHandlerNote="start handler save hook";
 
 const restoredFromSave=restoreGame();
 if(!restoredFromSave)updateStart();
+
+
+/* Main navigation: screen switching and subtle synthesized UI feedback. */
+const gameNav=document.querySelector("#bottom-game-nav");
+if(gameNav){
+ const navButtons=[...gameNav.querySelectorAll(".nav-item")];
+ const screenPanels=[...document.querySelectorAll("[data-screen-panel]")];
+ let activeScreen="map";
+ let uiAudioContext=null;
+ function playNavigationSound(){
+  try{
+   const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+   if(!AudioContextClass)return;
+   uiAudioContext=uiAudioContext||new AudioContextClass();
+   if(uiAudioContext.state==="suspended")uiAudioContext.resume();
+   const now=uiAudioContext.currentTime;
+   const oscillator=uiAudioContext.createOscillator();
+   const gain=uiAudioContext.createGain();
+   oscillator.type="sine";
+   oscillator.frequency.setValueAtTime(620,now);
+   oscillator.frequency.exponentialRampToValueAtTime(880,now+.055);
+   gain.gain.setValueAtTime(.0001,now);
+   gain.gain.exponentialRampToValueAtTime(.035,now+.012);
+   gain.gain.exponentialRampToValueAtTime(.0001,now+.105);
+   oscillator.connect(gain);gain.connect(uiAudioContext.destination);
+   oscillator.start(now);oscillator.stop(now+.11);
+  }catch(error){console.debug("UI sound unavailable:",error);}
+ }
+ function switchGameScreen(key){
+  if(key===activeScreen)return;
+  const target=screenPanels.find(panel=>panel.dataset.screenPanel===key);
+  if(!target)return;
+  activeScreen=key;
+  screenPanels.forEach(panel=>{
+   const active=panel===target;
+   panel.hidden=!active;
+   panel.classList.toggle("is-active",active);
+  });
+  navButtons.forEach(button=>{
+   const active=button.dataset.screen===key;
+   button.classList.toggle("is-active",active);
+   if(active)button.setAttribute("aria-current","page");
+   else button.removeAttribute("aria-current");
+  });
+  window.scrollTo({top:0,behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
+ }
+ navButtons.forEach(button=>button.addEventListener("click",()=>{
+  playNavigationSound();
+  switchGameScreen(button.dataset.screen);
+ }));
+}
