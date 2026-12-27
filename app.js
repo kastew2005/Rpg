@@ -95,7 +95,7 @@ function selectRace(key){const race=races[key];if(!race)return;selectedRace=key;
 cards.forEach(card=>card.addEventListener("click",()=>selectRace(card.dataset.race)));
 nameInput.addEventListener("input",()=>{nameInput.value=nameInput.value.replace(/[<>]/g,"");updateStart();});
 startButton.addEventListener("click",()=>{if(!selectedRace)return;if(nameInput.value.trim().length<2){nameInput.focus();nameInput.setAttribute("aria-invalid","true");document.querySelector("#name-hint").textContent="Сначала введи имя персонажа (минимум 2 символа).";return;}nameInput.removeAttribute("aria-invalid");document.querySelector("#name-hint").textContent="От 2 до 20 символов. Имя можно будет увидеть в игровом мире.";const race=races[selectedRace];document.querySelector("#hero-display-name").textContent=nameInput.value.trim();document.querySelector("#hero-display-race").textContent=race.name;updateHeroAvatar(selectedRace);document.querySelector(".creation-shell").hidden=true;document.querySelector("#game-menu").hidden=false;saveGame();document.title="Пепел королевства — "+nameInput.value.trim();window.scrollTo({top:0,behavior:"instant"});});
-if("serviceWorker" in navigator&&location.protocol!=="file:"){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(error=>console.warn("PWA cache registration failed:",error)));}
+if("serviceWorker" in navigator&&location.protocol!=="file:"){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=character-progression-18").catch(error=>console.warn("PWA cache registration failed:",error)));}
 
 
 /* World map: location discovery and key-gated progression */
@@ -937,20 +937,20 @@ if(gameNav){
   }catch(error){console.debug("UI sound unavailable:",error);}
  }
  function switchGameScreen(key){
-  if(key===activeScreen)return;
   const target=screenPanels.find(panel=>panel.dataset.screenPanel===key);
   if(!target)return;
+  if(key===activeScreen&&!target.hidden)return;
   activeScreen=key;
-  if(key==="adventures")renderAdventuresLocation();
-  if(key==="character")renderCharacterProgression();
-  const gameShell=document.querySelector(".game-shell");
-  if(gameShell)gameShell.classList.toggle("inventory-mode",key==="inventory");
-  if(key==="inventory")renderInventory();
   screenPanels.forEach(panel=>{
    const active=panel===target;
    panel.hidden=!active;
    panel.classList.toggle("is-active",active);
   });
+  const gameShell=document.querySelector(".game-shell");
+  if(gameShell)gameShell.classList.toggle("inventory-mode",key==="inventory");
+  if(key==="adventures")renderAdventuresLocation();
+  if(key==="character")renderCharacterProgression();
+  if(key==="inventory")renderInventory();
   navButtons.forEach(button=>{
    const active=button.dataset.screen===key;
    button.classList.toggle("is-active",active);
