@@ -205,11 +205,13 @@ function normalizeInventoryStacks(items){
 let currentMana=100;
 let maximumMana=100;
 function normalizeProgression(value){
- const result={skills:{},abilities:{}};
- if(value&&typeof value==="object"){
+ const result={skills:{},abilities:{}},raceData=raceProgression[selectedRace];
+ if(value&&typeof value==="object"&&raceData){
+  const allowed={skills:raceData.skills,abilities:raceData.abilities};
   ["skills","abilities"].forEach(group=>{
    if(value[group]&&typeof value[group]==="object")Object.entries(value[group]).forEach(([id,level])=>{
-    if(Number.isFinite(level)&&level>0)result[group][id]=Math.max(1,Math.floor(level));
+    const entry=allowed[group].find(item=>item.id===id),maximum=group==="skills"?5:3;
+    if(entry&&Number.isFinite(level)&&level>0)result[group][id]=Math.min(maximum,Math.floor(level));
    });
   });
  }
@@ -515,7 +517,7 @@ function renderBuyerInventory(){
  if(selected){
   const detail=document.createElement("div");detail.className="buyer-selected-item";
   const title=document.createElement("strong");title.textContent=selected.name;
-  const info=document.createElement("p");info.textContent="Цена за 1 шт.: "+selected.value+" золота. В стопке: "+selected.quantity+" шт.";
+  const info=document.createElement("p");info.textContent="Цена за 1 шт.: "+Math.max(0,Math.round((selected.value||0)*(1+getSkillLevel("trade")*.1)))+" золота. В стопке: "+selected.quantity+" шт.";
   const buttons=document.createElement("div");buttons.className="buyer-sell-actions";
   const sellOne=document.createElement("button");sellOne.type="button";sellOne.className="place-action-button secondary";sellOne.textContent="Продать";
   sellOne.addEventListener("click",()=>sellBuyerItem(false));
