@@ -412,11 +412,12 @@ function restoreGame(){
   document.querySelector("#game-menu").hidden=false;
   document.title="Пепел королевства — "+name;
  }
+ progressionState=normalizeProgression(saved.progression);
+ refreshProgressionVitals();
  currentMana=Number.isFinite(saved.mana)?Math.max(0,Math.min(maximumMana,Math.floor(saved.mana))):maximumMana;
  currentGold=Number.isFinite(saved.gold)?Math.max(0,Math.floor(saved.gold)):0;
  currentHealth=Number.isFinite(saved.health)?Math.max(0,Math.min(maximumHealth,Math.floor(saved.health))):maximumHealth;
  experiencePoints=Number.isFinite(saved.experience)?Math.max(0,Math.floor(saved.experience)):0;
- progressionState=normalizeProgression(saved.progression);
  diseaseRemainingMs=Number.isFinite(saved.diseaseRemainingMs)?Math.max(0,Math.min(180000,saved.diseaseRemainingMs)):0;
  if(saved.inventory&&Array.isArray(saved.inventory.items))inventoryState.items=normalizeInventoryStacks(saved.inventory.items);
  if(saved.inventory&&saved.inventory.equipment&&typeof saved.inventory.equipment==="object"){
