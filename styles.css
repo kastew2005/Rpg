@@ -321,3 +321,7 @@ section{margin-top:34px}.section-heading{display:flex;align-items:center;gap:13p
 .game-shell.combat-active .bottom-game-nav{display:none!important}
 @media(max-width:420px){.forest-intro-card,.forest-explore-section,.forest-progress-card{padding:12px}.gather-button{min-height:105px;padding:9px}.combat-overlay{padding:8px}.combat-panel{max-height:calc(100dvh - 16px);padding:13px}.combat-panel h2{font-size:21px}.combatant-art{width:58px;height:58px}}
 @media(prefers-reduced-motion:reduce){.gather-button,.combat-health span{transition:none}}
+
+.inspection-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.consume-item-button{padding:7px 10px;border:1px solid #8a9b5b;background:#303c25;color:#e3e7c7;font-size:9px;font-weight:700;cursor:pointer}
+.consume-item-button:disabled{opacity:.4;cursor:not-allowed}
