@@ -12,6 +12,7 @@ const details=document.querySelector("#race-details");
 const startArea=document.querySelector("#start-area");
 const startButton=document.querySelector("#start-button");
 let selectedRace=null;
+function updateHeroAvatar(raceKey){const avatarArt=document.querySelector("#hero-avatar-art");if(!avatarArt)return;const raceId=Object.prototype.hasOwnProperty.call(races,raceKey)?raceKey:"human";avatarArt.setAttribute("href","./assets/races.svg#"+raceId);avatarArt.setAttributeNS("http://www.w3.org/1999/xlink","xlink:href","./assets/races.svg#"+raceId);}
 function fillList(id,items){const list=document.getElementById(id);list.replaceChildren(...items.map(item=>{const li=document.createElement("li");li.textContent=item;return li;}));}
 function updateStart(){const validName=nameInput.value.trim().length>=2;startArea.hidden=!selectedRace;if(selectedRace){document.querySelector("#start-caption").textContent=validName?`ТВОЯ ИСТОРИЯ ЖДЁТ, ${nameInput.value.trim().toLocaleUpperCase("ru-RU")}`:"ВВЕДИ ИМЯ, ЧТОБЫ НАЧАТЬ";}}
 function selectRace(key){const race=races[key];if(!race)return;selectedRace=key;cards.forEach(card=>card.setAttribute("aria-pressed",String(card.dataset.race===key)));document.querySelector("#details-kicker").textContent=race.kicker;document.querySelector("#details-title").textContent=race.name;document.querySelector("#race-lore").textContent=race.lore;fillList("race-abilities",race.abilities);fillList("race-pros",race.pros);fillList("race-cons",race.cons);details.hidden=false;updateStart();
@@ -24,7 +25,7 @@ function selectRace(key){const race=races[key];if(!race)return;selectedRace=key;
   },420);}
 cards.forEach(card=>card.addEventListener("click",()=>selectRace(card.dataset.race)));
 nameInput.addEventListener("input",()=>{nameInput.value=nameInput.value.replace(/[<>]/g,"");updateStart();});
-startButton.addEventListener("click",()=>{if(!selectedRace)return;if(nameInput.value.trim().length<2){nameInput.focus();nameInput.setAttribute("aria-invalid","true");document.querySelector("#name-hint").textContent="Сначала введи имя персонажа (минимум 2 символа).";return;}nameInput.removeAttribute("aria-invalid");document.querySelector("#name-hint").textContent="От 2 до 20 символов. Имя можно будет увидеть в игровом мире.";const race=races[selectedRace];document.querySelector("#hero-display-name").textContent=nameInput.value.trim();document.querySelector("#hero-display-race").textContent=race.name;document.querySelector(".creation-shell").hidden=true;document.querySelector("#game-menu").hidden=false;saveGame();document.title="Пепел королевства — "+nameInput.value.trim();window.scrollTo({top:0,behavior:"instant"});});
+startButton.addEventListener("click",()=>{if(!selectedRace)return;if(nameInput.value.trim().length<2){nameInput.focus();nameInput.setAttribute("aria-invalid","true");document.querySelector("#name-hint").textContent="Сначала введи имя персонажа (минимум 2 символа).";return;}nameInput.removeAttribute("aria-invalid");document.querySelector("#name-hint").textContent="От 2 до 20 символов. Имя можно будет увидеть в игровом мире.";const race=races[selectedRace];document.querySelector("#hero-display-name").textContent=nameInput.value.trim();document.querySelector("#hero-display-race").textContent=race.name;updateHeroAvatar(selectedRace);document.querySelector(".creation-shell").hidden=true;document.querySelector("#game-menu").hidden=false;saveGame();document.title="Пепел королевства — "+nameInput.value.trim();window.scrollTo({top:0,behavior:"instant"});});
 if("serviceWorker" in navigator&&location.protocol!=="file:"){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(error=>console.warn("PWA cache registration failed:",error)));}
 
 
@@ -165,6 +166,7 @@ function restoreGame(){
  const race=races[selectedRace];
  document.querySelector("#hero-display-name").textContent=name;
  document.querySelector("#hero-display-race").textContent=race.name;
+ updateHeroAvatar(selectedRace);
  if(saved.character.created){
   document.querySelector(".creation-shell").hidden=true;
   document.querySelector("#game-menu").hidden=false;
