@@ -282,3 +282,42 @@ section{margin-top:34px}.section-heading{display:flex;align-items:center;gap:13p
 #screen-inventory[data-race="demonkin"] .race-face{fill:#9d5b50}
 #screen-inventory[data-race="demonkin"] .race-hair{fill:#321b20}
 #screen-inventory[data-race="demonkin"] .race-horns{display:block}
+
+/* First forest region and turn-based encounters */
+.forest-adventures{display:grid;gap:14px}
+.forest-intro-card,.forest-explore-section,.forest-progress-card{padding:16px;background:linear-gradient(135deg,#211f17,#151712);border:1px solid #596044;box-shadow:0 12px 30px #0004}
+.forest-intro-card{background:radial-gradient(ellipse at 90% 0%,#52604455,transparent 55%),linear-gradient(135deg,#25291d,#151712)}
+.forest-intro-card h3,.forest-section-heading h3{margin:4px 0 8px;color:#e8dfc7;font:500 22px Georgia,serif}
+.forest-intro-card>p:not(.eyebrow){margin:0;color:#b9b49c;font-size:11px;line-height:1.8}
+.forest-danger{display:flex;align-items:center;gap:10px;margin-top:14px;padding:9px 11px;background:#3a3824;border:1px solid #716b43;color:#d4c48f}
+.forest-danger>span:first-child{font-size:20px}.forest-danger b,.forest-danger small{display:block}.forest-danger b{font-size:10px}.forest-danger small{margin-top:3px;color:#a8a080;font-size:9px}
+.forest-section-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}.forest-section-heading>span{color:#c6a46d;font-size:25px}
+.forest-section-heading .eyebrow{margin:0;color:#a9a078;font-size:8px}.forest-section-heading h3{font-size:19px;margin:4px 0 0}
+.gather-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.gather-button{display:flex;min-height:110px;flex-direction:column;align-items:flex-start;gap:5px;padding:12px;border:1px solid #55543c;background:linear-gradient(145deg,#2c3021,#1b1e17);color:#e2ddc7;text-align:left;cursor:pointer;transition:transform .18s,border-color .18s,background .18s}
+.gather-button:active{transform:scale(.97);border-color:#b4a16d}.gather-icon{color:#b9b078;font-size:21px}.gather-button strong{font-size:11px}.gather-button small{color:#a7a48b;font-size:9px;line-height:1.5}
+.forest-scout-button{width:100%;margin-top:10px;padding:12px;border:1px solid #a48a58;background:linear-gradient(110deg,#5b4c2b,#8b7040);color:#f2e5c4;font-weight:700;font-size:11px;cursor:pointer}
+.forest-scout-button span{margin-right:7px;font-size:17px}
+.forest-feedback{min-height:38px;margin:10px 0 0;padding:10px;background:#11150f;border-left:2px solid #8a8957;color:#c5c1a8;font-size:10px;line-height:1.6}
+.forest-progress-card{display:flex;justify-content:space-between;gap:12px}.forest-progress-card span,.forest-progress-card strong{display:block}.forest-progress-card .eyebrow{margin:0 0 5px;color:#9e9879;font-size:7px}.forest-progress-card strong{color:#dfcfaa;font-size:10px}
+.combat-overlay{position:fixed;z-index:1000;inset:0;display:flex;align-items:center;justify-content:center;overflow:auto;padding:16px;background:radial-gradient(ellipse at 50% 25%,#26301fef,#080a08f7 75%);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.combat-overlay[hidden]{display:none!important}.combat-panel{width:min(100%,520px);max-height:calc(100dvh - 32px);overflow:auto;padding:18px;border:1px solid #78613c;background:linear-gradient(145deg,#242219,#11130f);box-shadow:0 20px 70px #000c}
+.combat-topline{display:flex;justify-content:space-between;gap:8px;color:#bba579}.combat-topline .eyebrow{margin:0;font-size:8px}.combat-round{font-size:8px;letter-spacing:.12em}
+.combat-panel h2{margin:12px 0 15px;color:#f0dfc5;font:500 24px Georgia,serif;text-align:center}
+.combatants{display:grid;grid-template-columns:1fr 32px 1fr;align-items:center;gap:7px;padding:13px 8px;background:#0d100d;border:1px solid #454333}
+.combatant{display:flex;min-width:0;flex-direction:column;align-items:center;gap:5px;text-align:center}.combatant-art{display:grid;place-items:center;width:70px;height:70px;border:1px solid #76613c;border-radius:50%;background:radial-gradient(circle,#4b422c,#191912);color:#dfbd7b;font-size:34px}
+.combatant strong{color:#eee0c4;font-size:12px}.combatant-subtitle,.combatant small{color:#9e967f;font-size:8px}.combat-vs{color:#9b7850;font:italic 12px Georgia,serif;text-align:center}
+.combat-health{width:100%;height:7px;overflow:hidden;background:#3b211c;border:1px solid #6c4739}.combat-health span{display:block;width:100%;height:100%;background:linear-gradient(90deg,#8c382d,#d66b50);transition:width .25s}
+.player-combatant .combat-health{background:#28351f;border-color:#536b40}.player-combatant .combat-health span{background:linear-gradient(90deg,#54763b,#9ebc65)}
+.combat-condition{margin:10px 0 0;padding:8px;background:#443322;border:1px solid #8e633e;color:#e2b27a;font-size:9px;line-height:1.5}
+.combat-log{min-height:58px;margin:12px 0;padding:12px;background:#0e100d;border:1px solid #393a2d;color:#d1c6a9;font-size:11px;line-height:1.7}
+.combat-actions{display:grid;gap:8px}.combat-actions[hidden]{display:none}
+.combat-action{display:flex;flex-direction:column;gap:4px;padding:12px;border:1px solid #82623c;background:linear-gradient(110deg,#493821,#2a2117);color:#f0dfc5;text-align:left;cursor:pointer}
+.combat-action strong{font-size:11px}.combat-action small{color:#c2ad8a;font-size:9px}
+.combat-action.strong{border-color:#9c5540;background:linear-gradient(110deg,#572b22,#2b1915)}
+.combat-action.hide{border-color:#65734d;background:linear-gradient(110deg,#303d28,#1c251a)}
+.combat-action:active{transform:scale(.985)}
+.combat-finish{width:100%;margin-top:10px;padding:13px;border:1px solid #c09a62;background:linear-gradient(110deg,#805d34,#bd955b);color:#1b140c;font-weight:800;cursor:pointer}
+.game-shell.combat-active .bottom-game-nav{display:none!important}
+@media(max-width:420px){.forest-intro-card,.forest-explore-section,.forest-progress-card{padding:12px}.gather-button{min-height:105px;padding:9px}.combat-overlay{padding:8px}.combat-panel{max-height:calc(100dvh - 16px);padding:13px}.combat-panel h2{font-size:21px}.combatant-art{width:58px;height:58px}}
+@media(prefers-reduced-motion:reduce){.gather-button,.combat-health span{transition:none}}
