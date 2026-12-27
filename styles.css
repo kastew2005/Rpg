@@ -128,3 +128,34 @@ section{margin-top:34px}.section-heading{display:flex;align-items:center;gap:13p
 }
 @media(max-width:360px){.map-canvas{width:520px;min-width:520px}.kingdom-map{width:520px}.nav-item span{font-size:7.5px}}
 @media(prefers-reduced-motion:reduce){.game-screen{animation:none}.nav-item,.details-toggle-chevron{transition:none}}
+
+/* City destinations inside Adventures */
+.adventures-screen{min-height:calc(100vh - 190px);margin-top:16px;padding:clamp(16px,3vw,26px);background:linear-gradient(145deg,#211a14f4,#15110ff7);border:1px solid #6d5134;box-shadow:0 18px 45px #0005}
+.adventures-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:15px;border-bottom:1px solid #59432e}
+.adventures-heading h2{margin:0;color:#f0dfc5;font-size:clamp(23px,4vw,30px);font-weight:500}
+.adventure-location{padding:7px 10px;border:1px solid #8b6943;color:#e3bd83;font-family:Cinzel,Georgia,serif;font-size:11px;white-space:nowrap}
+.adventures-intro{margin:17px 0;color:#c1b29d;font-size:12px;line-height:1.6}
+.city-place-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.city-place-card{display:flex;align-items:center;gap:12px;min-width:0;min-height:84px;padding:13px;border:1px solid #60482f;background:linear-gradient(115deg,#302319,#1a1511);color:#e8d5b6;text-align:left;cursor:pointer;transition:transform .16s,border-color .2s,background .2s}
+.city-place-card:hover{border-color:#b08a5b;background:linear-gradient(115deg,#3b2a1b,#211811)}
+.city-place-card:active{transform:scale(.98)}
+.city-place-icon{display:grid;place-items:center;flex:none;width:43px;height:43px;border:1px solid #8d6a42;background:#21180f;color:#e4bd80;font-size:24px}
+.city-place-copy{display:grid;gap:5px;min-width:0}
+.city-place-copy strong{font-family:Cinzel,Georgia,serif;font-size:14px;font-weight:600}
+.city-place-copy small{color:#a99a86;font-size:10px;line-height:1.35}
+.city-place-arrow{margin-left:auto;color:#d4ad76;font-size:24px}
+.city-place-detail{margin-top:17px;padding:16px;border:1px solid #80603d;background:linear-gradient(135deg,#2b2017,#17120f)}
+.place-back-button{margin-bottom:17px;padding:7px 10px;border:1px solid #695036;background:#1a140f;color:#d8bc91;font-size:10px;cursor:pointer}
+.city-place-detail .eyebrow{font-size:8px;margin-bottom:6px}
+.city-place-detail h3{margin:0;color:#f0dfc5;font-family:Cinzel,Georgia,serif;font-size:23px;font-weight:500}
+.city-place-description{margin:10px 0 0;color:#c1b29d;font-size:11px;line-height:1.75}
+.place-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:16px}
+.place-action-button{min-height:42px;padding:10px 14px;border:1px solid #c5a06c;background:linear-gradient(110deg,#8d6338,#c39a61);color:#21170f;font-size:10px;font-weight:800;cursor:pointer}
+.place-action-button.secondary{border-color:#765a3a;background:#211912;color:#ddc39b}
+.place-action-button:disabled{opacity:.55;cursor:default}
+.place-feedback{margin:13px 0 0;padding:10px 12px;border-left:2px solid #c39a61;background:#17120f;color:#e0c69e;font-size:11px;line-height:1.6}
+.adventures-away{min-height:300px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.adventures-away[hidden],.city-place-detail[hidden],.city-adventures[hidden]{display:none!important}
+.adventures-away h3{margin:0;color:#ead8ba;font-family:Cinzel,Georgia,serif;font-size:20px;font-weight:500}
+.adventures-away p{max-width:330px;color:#aa9a84;font-size:11px;line-height:1.7}
+@media(max-width:520px){.adventures-screen{padding:14px 11px}.city-place-grid{grid-template-columns:1fr;gap:8px}.city-place-card{min-height:72px;padding:10px}.city-place-icon{width:39px;height:39px}.adventures-heading{padding-bottom:12px}.adventure-location{font-size:9px;padding:6px 8px}.city-place-detail{padding:13px}}
