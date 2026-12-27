@@ -281,7 +281,7 @@ if(locationDetailsToggle&&locationDetailsPanel){
 
 /* City destinations and tavern actions. */
 const cityPlaces={
- buyer:{kicker:"ТОРГОВЫЕ РЯДЫ",title:"Скупщик",description:"Здесь можно будет продавать найденный мусор, ненужные вещи и старую экипировку. Скупщик платит мало и старается оставить себе большую часть выгоды.",actions:[]},
+ buyer:{kicker:"ТОРГОВЫЕ РЯДЫ",title:"Скупщик",description:"Скупщик осмотрит твои находки и предложит цену за каждый предмет. Выбери вещь из сумки, чтобы продать одну штуку или всю стопку.",actions:[]},
  merchant:{kicker:"ГОРОДСКАЯ ЛАВКА",title:"Продавец",description:"У продавца можно будет покупать полезные предметы, снаряжение и припасы. Ассортимент добавим отдельно.",actions:[]},
  tavern:{kicker:"ТЁПЛЫЙ ОЧАГ ЗЛАТОБОРА",title:"Бар",description:"Здесь путники отдыхают после дороги, восстанавливают ману, обмениваются слухами и берут поручения у местных жителей.",actions:["mana","rumor","quest"]},
  home:{kicker:"ЛИЧНОЕ ЖИЛИЩЕ",title:"Дом",description:"В будущем здесь можно будет обустроить собственное жильё, приобрести хранилище для вещей и кровать.",actions:[]}
@@ -319,7 +319,7 @@ function renderBuyerInventory(){
   const title=document.createElement("strong");title.textContent=selected.name;
   const info=document.createElement("p");info.textContent="Цена за 1 шт.: "+selected.value+" золота. В стопке: "+selected.quantity+" шт.";
   const buttons=document.createElement("div");buttons.className="buyer-sell-actions";
-  const sellOne=document.createElement("button");sellOne.type="button";sellOne.className="place-action-button secondary";sellOne.textContent="Продать 1 шт.";
+  const sellOne=document.createElement("button");sellOne.type="button";sellOne.className="place-action-button secondary";sellOne.textContent="Продать";
   sellOne.addEventListener("click",()=>sellBuyerItem(false));
   const sellAll=document.createElement("button");sellAll.type="button";sellAll.className="place-action-button";sellAll.textContent="Продать все";
   sellAll.addEventListener("click",()=>sellBuyerItem(true));
