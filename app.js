@@ -24,5 +24,5 @@ function selectRace(key){const race=races[key];if(!race)return;selectedRace=key;
   },420);}
 cards.forEach(card=>card.addEventListener("click",()=>selectRace(card.dataset.race)));
 nameInput.addEventListener("input",()=>{nameInput.value=nameInput.value.replace(/[<>]/g,"");updateStart();});
-startButton.addEventListener("click",()=>{if(!selectedRace||nameInput.value.trim().length<2)return;startButton.classList.remove("pressed");void startButton.offsetWidth;startButton.classList.add("pressed");window.setTimeout(()=>startButton.classList.remove("pressed"),180);});
+startButton.addEventListener("click",()=>{if(!selectedRace||nameInput.value.trim().length<2)return;const race=races[selectedRace];document.querySelector("#hero-display-name").textContent=nameInput.value.trim();document.querySelector("#hero-display-race").textContent=race.name;document.querySelector(".creation-shell").hidden=true;document.querySelector("#game-menu").hidden=false;document.title="Пепел королевства — "+nameInput.value.trim();window.scrollTo({top:0,behavior:"instant"});});
 if("serviceWorker" in navigator&&location.protocol!=="file:"){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(error=>console.warn("PWA cache registration failed:",error)));}
