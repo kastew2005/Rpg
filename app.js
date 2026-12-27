@@ -296,8 +296,6 @@ const raceWeaponHints={human:"Меч · лук",elf:"Лук · посох",dwarf
 function renderInventory(){
  const raceKey=Object.prototype.hasOwnProperty.call(races,selectedRace)?selectedRace:"human";
  const race=races[raceKey];
- const art=document.querySelector("#inventory-race-art");
- if(art){const href="./assets/races.svg#"+raceKey;art.setAttribute("href",href);art.setAttributeNS("http://www.w3.org/1999/xlink","xlink:href",href);}
  document.querySelector("#inventory-character-race").textContent=race.name;
  document.querySelector("#screen-inventory").dataset.race=raceKey;
  document.querySelector("#inventory-character-name").textContent=document.querySelector("#hero-display-name").textContent||"Путник";
