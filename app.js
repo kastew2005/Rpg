@@ -372,6 +372,20 @@ function inspectInventorySlot(reference){
   description.textContent=isEquipment?"Здесь пока ничего нет. Когда найдёшь подходящий предмет, его можно будет экипировать в этот слот.":"Эта ячейка пуста. Найденные предметы будут появляться здесь.";
   icon.textContent=isEquipment?"◇":"＋";
  }
+ const actions=document.querySelector("#inspection-actions");
+ actions.replaceChildren();
+ if(!isEquipment&&item&&item.id==="berries"){
+  const eat=document.createElement("button");
+  eat.type="button";eat.className="consume-item-button";eat.textContent="Съесть ягоды · +1 HP";
+  eat.disabled=currentHealth>=maximumHealth;
+  eat.addEventListener("click",()=>{
+   if(currentHealth>=maximumHealth)return;
+   inventoryState.items[Number(key)]=null;
+   currentHealth=Math.min(maximumHealth,currentHealth+1);
+   updateHealthHud();inspectInventorySlot(reference);scheduleSave();
+  });
+  actions.append(eat);
+ }
  renderInventory();
 }
 document.querySelectorAll("[data-equipment-slot]").forEach(button=>button.addEventListener("click",()=>inspectInventorySlot("equipment:"+button.dataset.equipmentSlot)));
@@ -425,12 +439,7 @@ function gatherForest(itemKey){
  const amount=1+(Math.random()<0.24?1:0);
  const added=addForestItem(itemKey,amount);
  if(!added){setForestFeedback("В сумке нет свободного места. Освободи ячейку, прежде чем собирать находки.");return;}
- let message="Ты нашёл: "+forestItems[itemKey].name+(added>1?" × "+added:"")+".";
- if(itemKey==="berries"){
-  const healed=Math.min(1,maximumHealth-currentHealth);
-  if(healed){currentHealth+=healed;updateHealthHud();message+=" Ты съел одну ягоду и восстановил 1 HP.";}
-  else message+=" Здоровье уже полное — ягоды остались в сумке.";
- }
+ const message="Ты нашёл: "+forestItems[itemKey].name+(added>1?" × "+added:"")+".";
  setForestFeedback(message);
  scheduleSave();
 }
@@ -498,7 +507,8 @@ function enemyTurn(){
  }
  const raw=activeEnemy.damageMin+Math.floor(Math.random()*(activeEnemy.damageMax-activeEnemy.damageMin+1));
  const boosted=diseaseRemainingMs>0?Math.ceil(raw*1.3):raw;
- const damage=Math.max(1,boosted);
+ const armorDefense=["helmet","chest","pants","boots"].reduce((total,slot)=>{const item=inventoryState.equipment[slot];return total+(item&&Number.isFinite(item.defense)?item.defense:0);},0);
+ const damage=Math.max(1,boosted-armorDefense);
  currentHealth=Math.max(0,currentHealth-damage);
  let message=activeEnemy.name+" атакует и наносит "+damage+" урона.";
  if(activeEnemy.kind==="rat"&&diseaseRemainingMs<=0&&Math.random()<.05){
@@ -519,14 +529,15 @@ function playerCombatAction(action){
   combatRound++;document.querySelector("#combat-round").textContent="ХОД "+combatRound;
   renderCombatVitals();updateHealthHud();scheduleSave();return;
  }
- const chance=action==="normal"?.70:.30;
+ const chance=action==="normal" ? 0.70 : 0.30;
  const hit=Math.random()<chance;
  let message;
  if(hit){
   const base=action==="normal"?2+Math.floor(Math.random()*3):5+Math.floor(Math.random()*3);
-  const equipmentBonus=inventoryState.equipment.weapon&&Number(inventoryState.equipment.weapon.damage)?inventoryState.equipment.weapon.damage:0;
+  const equippedWeapon=inventoryState.equipment.weapon;
+  const equipmentBonus=equippedWeapon&&Number.isFinite(equippedWeapon.damage)?equippedWeapon.damage:0;
   const strengthBonus=0;
-  const diseasePenalty=diseaseRemainingMs>0?.9:1;
+  const diseasePenalty=diseaseRemainingMs>0 ? 0.9 : 1;
   const damage=Math.max(1,Math.floor((base+equipmentBonus+strengthBonus)*diseasePenalty));
   activeEnemy.hp=Math.max(0,activeEnemy.hp-damage);
   message=(action==="normal"?"Ты наносишь обычный удар. ":"Ты вкладываешь все силы в сильный удар. ")+"Урон: "+damage+".";
