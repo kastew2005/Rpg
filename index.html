@@ -187,6 +187,29 @@
           <p class="place-feedback" id="place-feedback" role="status" hidden></p>
         </section>
       </div>
+      <div class="forest-adventures" id="forest-adventures" hidden>
+        <section class="forest-intro-card">
+          <p class="eyebrow">ПЕРВАЯ ЗОНА ПРИКЛЮЧЕНИЙ</p>
+          <h3>Дремучий лес</h3>
+          <p>Старая чаща тянется вдоль дороги к Златобору. Здесь водятся мелкие и пока не слишком опасные существа. Осматривай полянки, собирай простые припасы и будь настороже.</p>
+          <div class="forest-danger"><span>⚠</span><span><b>Низкая опасность</b><small>Враги встречаются редко</small></span></div>
+        </section>
+        <section class="forest-explore-section">
+          <div class="forest-section-heading"><div><p class="eyebrow">СОБИРАТЕЛЬСТВО</p><h3>Исследовать чащу</h3></div><span>✦</span></div>
+          <div class="gather-grid">
+            <button class="gather-button" type="button" data-gather="herb"><span class="gather-icon">♧</span><strong>Собирать травы</strong><small>Простые растения для будущих зелий</small></button>
+            <button class="gather-button" type="button" data-gather="berries"><span class="gather-icon">●</span><strong>Собирать ягоды</strong><small>Можно восстановить 1 здоровье</small></button>
+            <button class="gather-button" type="button" data-gather="eggs"><span class="gather-icon">◉</span><strong>Искать яйца птиц</strong><small>Небольшая ценность у скупщика</small></button>
+            <button class="gather-button" type="button" data-gather="scrap"><span class="gather-icon">⌁</span><strong>Осмотреть землю</strong><small>Ветки, камешки и прочий хлам</small></button>
+          </div>
+          <button class="forest-scout-button" id="forest-scout-button" type="button"><span>⌕</span> Осмотреть окрестности</button>
+          <p class="forest-feedback" id="forest-feedback" role="status" aria-live="polite">В лесу тихо. Выбери, что хочешь поискать.</p>
+        </section>
+        <section class="forest-progress-card">
+          <div><span class="eyebrow">ПЕРВЫЕ ПОБЕДЫ</span><strong id="forest-xp-value">0 опыта</strong></div>
+          <div><span class="eyebrow">СОСТОЯНИЕ</span><strong id="forest-disease-state">Здоров</strong></div>
+        </section>
+      </div>
       <div class="adventures-away" id="adventures-away" hidden>
         <div class="future-screen-icon">⚔</div><h3>Здесь пока нет доступных мест</h3>
         <p>Городские места доступны, когда ты находишься в Златоборе.</p>
@@ -294,6 +317,25 @@
       </button>
     </nav>
   </main>
+  <section class="combat-overlay" id="combat-overlay" hidden aria-modal="true" role="dialog" aria-labelledby="combat-title">
+    <div class="combat-panel">
+      <div class="combat-topline"><span class="eyebrow">СТОЛКНОВЕНИЕ В ДРЕМУЧЕМ ЛЕСУ</span><span class="combat-round" id="combat-round">ХОД 1</span></div>
+      <h2 id="combat-title">На тебя напали!</h2>
+      <div class="combatants">
+        <div class="combatant enemy-combatant"><div class="combatant-art" id="enemy-art">♟</div><strong id="enemy-name">Гремлин</strong><span class="combatant-subtitle">Противник</span><div class="combat-health"><span id="enemy-health-fill"></span></div><small id="enemy-health-text">16 / 16 HP</small></div>
+        <div class="combat-vs">VS</div>
+        <div class="combatant player-combatant"><div class="combatant-art">⚔</div><strong id="combat-player-name">Путник</strong><span class="combatant-subtitle">Ты</span><div class="combat-health"><span id="player-health-fill"></span></div><small id="player-health-text">100 / 100 HP</small></div>
+      </div>
+      <p class="combat-condition" id="combat-condition" hidden></p>
+      <div class="combat-log" id="combat-log" role="log" aria-live="polite">Противник преграждает тебе путь.</div>
+      <div class="combat-actions" id="combat-actions">
+        <button type="button" class="combat-action" data-combat-action="normal"><strong>Обычная атака</strong><small>Шанс попадания 70% · слабый урон</small></button>
+        <button type="button" class="combat-action strong" data-combat-action="strong"><strong>Сильный удар</strong><small>Шанс попадания 30% · высокий урон</small></button>
+        <button type="button" class="combat-action hide" data-combat-action="hide"><strong>Спрятаться</strong><small>Два хода без ответной атаки · восстановление здоровья</small></button>
+      </div>
+      <button type="button" class="combat-finish" id="combat-finish" hidden>Продолжить</button>
+    </div>
+  </section>
   <div class="travel-fog" id="travel-fog" aria-hidden="true"><div class="travel-fog-copy"><span>✦</span><p>Путь сквозь туман</p><small>Королевство меняется вокруг тебя…</small></div></div>
   <script src="./app.js" defer></script>
 </body>
