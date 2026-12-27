@@ -231,7 +231,7 @@ function normalizeInventoryStacks(items){
 let currentMana=100;
 let maximumMana=100;
 let maximumEnergy=100;
-const ENERGY_ACTION_COST=5,ENERGY_COMBAT_COST=3,ENERGY_REGEN_INTERVAL=300000;
+const ENERGY_ACTION_COST=5,ENERGY_COMBAT_COST=3;
 let currentEnergy=100;
 let energyRegenProgressMinutes=0;
 let gameDay=1,gameTimeMinutes=8*60;
@@ -269,7 +269,6 @@ function advanceGameTime(minutes){
  }
  updateGameClockHud();scheduleSave();
 }
-function syncEnergy(){return false;}
 function updateEnergyHud(){
  const value=document.querySelector("#energy-value"),fill=document.querySelector(".vital-row.energy .vital-track span");
  if(value)value.textContent=currentEnergy+" / "+maximumEnergy;if(fill)fill.style.width=(currentEnergy/maximumEnergy*100)+"%";
@@ -278,7 +277,7 @@ function updateEnergyHud(){
  document.querySelectorAll("[data-combat-action],.racial-ability-action").forEach(button=>button.disabled=currentEnergy<ENERGY_COMBAT_COST);
 }
 function spendEnergy(amount,target){
- syncEnergy();if(currentEnergy<amount){
+ if(currentEnergy<amount){
   if(target==="forest")setForestFeedback("Ты слишком устал. Отдохни или восстанови энергию в баре Златобора.");
   else if(target==="combat")combatLog("Недостаточно энергии. Нужно ещё немного отдохнуть.");
   else showPlaceFeedback("Недостаточно энергии. Отдохни в баре Златобора.");
@@ -399,7 +398,7 @@ function useCombatAbility(id){
  const level=getAbilityLevel(id);if(!level)return;
  const cost=ability.mana+(level-1)*2;if(currentMana<cost){combatLog("Недостаточно маны для этой способности.");return;}
  if(!spendEnergy(ENERGY_COMBAT_COST,"combat"))return;
- advanceGameTime(5);
+ advanceGameTime(1);
  currentMana-=cost;let message=ability.name+"!";
  if(ability.type==="damage"||ability.type==="drain"){
   const weapon=inventoryState.equipment.weapon;
@@ -528,7 +527,7 @@ function restoreGame(){
  if(saved.inventory&&saved.inventory.equipment&&typeof saved.inventory.equipment==="object"){
   Object.keys(inventoryState.equipment).forEach(slot=>{const item=saved.inventory.equipment[slot];inventoryState.equipment[slot]=item&&typeof item==="object"?item:null;});
  }
- refreshProgressionVitals();updateManaHud();updateHealthHud();updateGoldHud();syncEnergy();updateEnergyHud();
+ refreshProgressionVitals();updateManaHud();updateHealthHud();updateGoldHud();updateEnergyHud();
  const world=saved.world||{};
  worldState.keykeeperKeyFound=world.keykeeperKeyFound===true;
  if(worldState.keykeeperKeyFound)unlockGremlinLair();
@@ -662,7 +661,7 @@ function openCityPlace(key){
   energyButton.type="button";energyButton.id="tavern-energy-button";energyButton.className="place-action-button";
   energyButton.textContent="Восстановить энергию · 10 золота";
   energyButton.addEventListener("click",()=>{
-   syncEnergy();if(currentEnergy>=maximumEnergy){showPlaceFeedback("Энергия уже полностью восстановлена.");return;}
+   if(currentEnergy>=maximumEnergy){showPlaceFeedback("Энергия уже полностью восстановлена.");return;}
    if(currentGold<10){showPlaceFeedback("Не хватает золота. Для отдыха нужно 10 монет.");return;}
    currentGold-=10;currentEnergy=maximumEnergy;energyRegenProgressMinutes=0;updateGoldHud();updateEnergyHud();scheduleSave();
    showPlaceFeedback("Ты отдохнул у очага и полностью восстановил энергию. Потрачено 10 золота.");
@@ -867,7 +866,7 @@ function maybeForestEncounter(){
 }
 function gatherForest(itemKey){
  if(worldState.current!=="forest"||document.querySelector("#combat-overlay").hidden===false)return;
- syncEnergy();if(currentEnergy<ENERGY_ACTION_COST){spendEnergy(ENERGY_ACTION_COST,"forest");return;}
+ if(currentEnergy<ENERGY_ACTION_COST){spendEnergy(ENERGY_ACTION_COST,"forest");return;}
  if(maybeForestEncounter()){spendEnergy(ENERGY_ACTION_COST,"forest");advanceGameTime(10);return;}
  const amount=1+(Math.random()<Math.min(.7,.24+getSkillLevel("gather")*.05)?1:0);
  const added=addForestItem(itemKey,amount);
@@ -988,7 +987,7 @@ function playerCombatAction(action){
  if(!activeEnemy||combatFinished)return;
  if(action.startsWith("ability:")){useCombatAbility(action.slice(8));return;}
  if(!spendEnergy(ENERGY_COMBAT_COST,"combat"))return;
- advanceGameTime(5);
+ advanceGameTime(1);
  if(action==="hide"){
   hiddenTurns=2;
   playCombatEffect(".player-combatant .combatant-art","hide","СКРЫТНОСТЬ");
