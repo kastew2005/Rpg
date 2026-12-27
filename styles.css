@@ -356,3 +356,25 @@ section{margin-top:34px}.section-heading{display:flex;align-items:center;gap:13p
 @keyframes combat-panel-impact{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}50%{transform:translateX(4px)}75%{transform:translateX(-2px)}}
 @keyframes combat-flash{0%{opacity:1}100%{opacity:0}}
 @media(prefers-reduced-motion:reduce){.combatant-art.combat-hit,.combatant-art.combat-dodge,.combatant-art.combat-enter,.combatant-art.combat-defeat,.combatant-art.combat-hide,.combat-panel.combat-impact{animation:none}.combatant-art.combat-hit::before,.combatant-art.combat-hit::after,.combatant-art.combat-dodge::after,.combatant-art.combat-enter::before,.combat-panel.combat-impact::after,.combat-float{animation:none;display:none}}
+
+
+/* Illustrated item textures and stack quantities */
+.item-texture{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 2px 3px #000b)}
+.inventory-slot-symbol{display:grid;place-items:center;width:34px;height:34px;opacity:1}
+.inventory-slot-symbol .item-texture{width:100%;height:100%}
+.inventory-stack-count{position:absolute;right:4px;bottom:3px;z-index:2;min-width:16px;padding:2px 4px;border:1px solid #9d7b4c;background:#17110c;color:#f4dfb8;font-size:9px;font-weight:800;text-align:center;box-shadow:0 1px 4px #000}
+.inspection-icon .item-texture{width:36px;height:36px}
+.buyer-inventory-heading{margin:2px 0 8px;color:#bda078;font-size:8px;font-weight:800;letter-spacing:.16em}
+.buyer-inventory-list{display:grid;gap:6px;width:100%}
+.buyer-item{display:flex;align-items:center;gap:10px;width:100%;min-height:58px;padding:7px 9px;border:1px solid #59432c;background:linear-gradient(110deg,#211910,#15110d);color:#e8d5b5;text-align:left;cursor:pointer}
+.buyer-item.is-selected{border-color:#d0a76d;background:linear-gradient(110deg,#48331e,#24190f);box-shadow:inset 0 0 0 1px #d0a76d55}
+.buyer-item>.item-texture{width:42px;height:42px;flex:none}
+.buyer-item-copy{display:grid;gap:4px;min-width:0;flex:1}
+.buyer-item-copy strong{font-size:10px}.buyer-item-copy small{color:#a9987d;font-size:8px}
+.buyer-item-price{color:#dfbd82;font-size:10px;white-space:nowrap}
+.buyer-empty{padding:16px;border:1px dashed #665039;color:#a99a85;font-size:10px;line-height:1.6}
+.buyer-selected-item{margin-top:10px;padding:12px;border:1px solid #8a6942;background:#17120e}
+.buyer-selected-item>strong{color:#f0dfc5;font-family:Georgia,serif;font-size:14px}
+.buyer-selected-item>p{margin:6px 0 10px;color:#c2ad8b;font-size:10px}
+.buyer-sell-actions{display:flex;flex-wrap:wrap;gap:8px}
+@media(max-width:520px){.buyer-sell-actions .place-action-button{flex:1}.buyer-item{min-height:56px}}
