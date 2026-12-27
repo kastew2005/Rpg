@@ -99,12 +99,20 @@ if("serviceWorker" in navigator&&location.protocol!=="file:"){window.addEventLis
 
 
 /* World map: location discovery and key-gated progression */
-const worldState={selected:"city",current:"city",forestSearched:false,keyFound:false,ruinsUnlocked:false};
+const worldState={selected:"city",current:"city",forestSearched:false,keyFound:false,ruinsUnlocked:false,keykeeperKeyFound:false};
 const worldLocations={
   city:{kicker:"ЦЕНТРАЛЬНЫЙ ГОРОД",title:"Златобор",state:"ДОСТУПНО",description:"Главный город приграничья. За каменными стенами расположились рынок, торговые ряды, кузницы и постоялые дворы. Здесь можно встретить торговцев, купцов и других жителей королевства.",details:["Рынок и лавки","Торговцы и купцы","Городские улицы"],hint:"Безопасное место, где начинается твоё путешествие.",action:"",locked:false},
   forest:{kicker:"ПЕРВАЯ ЗОНА ДЛЯ ИССЛЕДОВАНИЯ",title:"Дремучий лес",state:"ДОСТУПНО",description:"Неподалёку от Златобора начинается густая чаща. Среди деревьев скрываются гоблины и другая мелкая нечисть. В глубине леса можно отыскать старый железный ключ, оставленный прежними путниками.",details:["Слабые гоблины","Заброшенный лагерь","Поиск старого ключа"],hint:"Осмотри заброшенный лагерь в чаще. Там может найтись то, что откроет дорогу дальше.",action:"Обыскать заброшенный лагерь",locked:false},
-  ruins:{kicker:"ЗЕМЛИ ЗА ТУМАНОМ",title:"Забытые руины",state:"ЗАКРЫТО",description:"Старые руины скрыты плотным туманом. Говорят, за древними воротами остались ценные находки, но путь туда преграждает запертая каменная дверь.",details:["Более опасные противники","Редкая добыча","Древние сооружения"],hint:"Найди ключ в Дремучем лесу, чтобы открыть путь к руинам.",action:"",locked:true}
+  ruins:{kicker:"ЗЕМЛИ ЗА ТУМАНОМ",title:"Забытые руины",state:"ЗАКРЫТО",description:"Старые руины скрыты плотным туманом. Говорят, за древними воротами остались ценные находки, но путь туда преграждает запертая каменная дверь.",details:["Более опасные противники","Редкая добыча","Древние сооружения"],hint:"Найди ключ в Дремучем лесу, чтобы открыть путь к руинам.",action:"",locked:true},
+  gremlinLair:{kicker:"ЗАПЕЧАТАННОЕ ЛОГОВО",title:"Логово гремлинов",state:"ЗАКРЫТО",description:"За корнями древнего дуба скрывается узкий проход в подземное логово. Гремлины стаскивают туда всё, что удаётся украсть у путников. Говорят, вход охраняет тот самый ключник.",details:["Опасные гремлины","Тёмные подземные ходы","Неизвестные сокровища"],hint:"Найди гремлина-ключника в Дремучем лесу и забери у него ключ.",action:"",locked:true}
 };
+function unlockGremlinLair(){
+ worldState.keykeeperKeyFound=true;
+ const lair=worldLocations.gremlinLair;lair.locked=false;lair.state="ОТКРЫТО";lair.hint="Ключ гремлина подходит к потайному замку. Проход в логово открыт.";
+ const pin=document.querySelector('[data-location="gremlinLair"]');
+ if(pin){pin.disabled=false;pin.classList.remove("is-locked");pin.setAttribute("aria-label","Логово гремлинов, открыто");pin.querySelector(".pin-symbol").textContent="⚑";pin.querySelector(".pin-label").textContent="Логово гремлинов";}
+ const note=document.querySelector("#map-overlay-note");if(note)note.innerHTML="<span>✦</span> Ключник повержен — логово гремлинов открыто";
+}
 const locationButtons=[...document.querySelectorAll(".map-pin")];
 const locationAction=document.querySelector("#location-action");
 function renderLocation(key){
@@ -366,7 +374,8 @@ function collectSaveData(){
    current:worldState.current,
    forestSearched:worldState.forestSearched,
    keyFound:worldState.keyFound,
-   ruinsUnlocked:worldState.ruinsUnlocked
+   ruinsUnlocked:worldState.ruinsUnlocked,
+   keykeeperKeyFound:worldState.keykeeperKeyFound
   }
  };
 }
@@ -425,6 +434,8 @@ function restoreGame(){
  }
  refreshProgressionVitals();updateManaHud();updateHealthHud();updateGoldHud();
  const world=saved.world||{};
+ worldState.keykeeperKeyFound=world.keykeeperKeyFound===true;
+ if(worldState.keykeeperKeyFound)unlockGremlinLair();
  worldState.forestSearched=world.forestSearched===true;
  worldState.keyFound=world.keyFound===true;
  worldState.ruinsUnlocked=world.ruinsUnlocked===true||worldState.keyFound;
@@ -441,10 +452,11 @@ function restoreGame(){
   forest.details=["Слабые гоблины","Заброшенный лагерь обыскан","Найден старый железный ключ"];
   forest.hint="Ключ найден! Туман рассеивается, и путь к Забытым руинам открыт.";forest.action="";
  }
- const current=["city","forest","ruins"].includes(world.current)?world.current:"city";
- worldState.current=current==="ruins"&&!worldState.ruinsUnlocked?"city":current;
- const selected=["city","forest","ruins"].includes(world.selected)?world.selected:worldState.current;
- renderLocation(selected==="ruins"&&!worldState.ruinsUnlocked?worldState.current:selected);
+ const validLocations=["city","forest","ruins","gremlinLair"];
+ const current=validLocations.includes(world.current)?world.current:"city";
+ worldState.current=(current==="ruins"&&!worldState.ruinsUnlocked)||(current==="gremlinLair"&&!worldState.keykeeperKeyFound)?"city":current;
+ const selected=validLocations.includes(world.selected)?world.selected:worldState.current;
+ renderLocation((selected==="ruins"&&!worldState.ruinsUnlocked)||(selected==="gremlinLair"&&!worldState.keykeeperKeyFound)?worldState.current:selected);
  document.querySelector("#current-location-name").textContent=worldLocations[worldState.current].title;
  setSaveStatus("Сохранение загружено");
  return true;
@@ -742,6 +754,7 @@ function setForestFeedback(message){
  if(el)el.textContent=message;
 }
 function maybeForestEncounter(){
+ if(!worldState.keykeeperKeyFound&&Math.random()<0.10){startForestCombat("keykeeper");return true;}
  if(Math.random()<0.08){startForestCombat(Math.random()<0.62?"gremlin":"rat");return true;}
  return false;
 }
@@ -774,6 +787,7 @@ function playPanelImpact(){const panel=document.querySelector(".combat-panel");i
 function startForestCombat(kind){
  const templates={
   gremlin:{name:"Гремлин",icon:"♟",maxHp:12,damageMin:2,damageMax:4,xp:4,dropChance:.18,drop:"gremlinJunk"},
+  keykeeper:{name:"Гремлин-ключник",icon:"♜",maxHp:18,damageMin:2,damageMax:4,damageMultiplier:1.35,xp:8,dropChance:.18,drop:"gremlinJunk"},
   rat:{name:"Крыса",icon:"🐀",maxHp:3,damageMin:1,damageMax:2,xp:1,dropChance:.08,drop:"ratJunk"}
  };
  activeEnemy={...templates[kind],kind,hp:templates[kind].maxHp};
@@ -819,6 +833,10 @@ function finishCombat(victory){
    const weaponAdded=addForestItem(weaponId);
    message+=weaponAdded?" Редкая добыча гремлина: "+forestItems[weaponId].name+"!":" Гремлин оставил редкое оружие, но сумка полна — подобрать его не удалось.";
   }
+  if(activeEnemy.kind==="keykeeper"){
+   unlockGremlinLair();
+   message+=" У гремлина-ключника найден старый железный ключ. На карте открылось Логово гремлинов!";
+  }
   document.querySelector("#combat-title").textContent="Победа!";
   playCombatEffect("#enemy-art","defeat","ПОБЕДА");
   combatLog(message);
@@ -840,7 +858,8 @@ function enemyTurn(){
   playCombatEffect(".player-combatant .combatant-art","dodge","УКЛОНЕНИЕ");combatLog("Ты уходишь от удара благодаря Шагу сумрака.");return;
  }
  const raw=activeEnemy.damageMin+Math.floor(Math.random()*(activeEnemy.damageMax-activeEnemy.damageMin+1));
- const boosted=diseaseRemainingMs>0?Math.ceil(raw*1.3):raw;
+ const enemyPower=activeEnemy.damageMultiplier||1;
+ const boosted=Math.ceil(raw*enemyPower*(diseaseRemainingMs>0?1.3:1));
  const armorDefense=["helmet","chest","pants","boots"].reduce((total,slot)=>{const item=inventoryState.equipment[slot];return total+(item&&Number.isFinite(item.defense)?item.defense:0);},0);
  const damage=Math.max(1,boosted-armorDefense);
  currentHealth=Math.max(0,currentHealth-damage);
