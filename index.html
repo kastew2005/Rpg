@@ -192,10 +192,60 @@
         <p>Городские места доступны, когда ты находишься в Златоборе.</p>
       </div>
     </section>
-    <section class="game-screen future-screen" id="screen-inventory" data-screen-panel="inventory" aria-labelledby="inventory-title" hidden>
-      <div class="future-screen-icon">▣</div><p class="eyebrow">ТВОИ ВЕЩИ</p><h2 id="inventory-title">Инвентарь</h2>
-      <p>Здесь будут храниться найденные предметы, оружие, броня, расходники и экипировка персонажа.</p>
-      <span class="future-screen-note">ЭТОТ РАЗДЕЛ БУДЕТ РАЗРАБОТАН ПОЗЖЕ</span>
+    <section class="game-screen inventory-screen" id="screen-inventory" data-screen-panel="inventory" aria-labelledby="inventory-title" hidden>
+      <div class="inventory-heading">
+        <div><p class="eyebrow">СНАРЯЖЕНИЕ И ВЕЩИ</p><h2 id="inventory-title">Инвентарь</h2></div>
+        <span class="inventory-count" id="inventory-count">0 / 10</span>
+      </div>
+      <div class="inventory-upper">
+        <section class="character-display" aria-label="Внешний вид персонажа">
+          <div class="character-display-heading"><span>ПЕРСОНАЖ</span><span id="inventory-character-race">—</span></div>
+          <div class="character-stage">
+            <div class="character-aura"></div>
+            <svg class="inventory-character-art" viewBox="0 0 400 720" role="img" aria-label="Персонаж во весь рост без экипировки">
+              <defs>
+                <linearGradient id="base-trousers" x2="0" y2="1"><stop stop-color="#65513b"/><stop offset="1" stop-color="#29221b"/></linearGradient>
+                <linearGradient id="base-boots" x2="0" y2="1"><stop stop-color="#6f5132"/><stop offset="1" stop-color="#211811"/></linearGradient>
+                <linearGradient id="base-belt" x2="0" y2="1"><stop stop-color="#d0aa70"/><stop offset="1" stop-color="#654627"/></linearGradient>
+                <filter id="character-shadow"><feGaussianBlur stdDeviation="12"/></filter>
+                <clipPath id="portrait-crop"><rect x="0" y="0" width="400" height="445"/></clipPath>
+              </defs>
+              <ellipse cx="200" cy="680" rx="112" ry="20" fill="#000" opacity=".55" filter="url(#character-shadow)"/>
+              <path d="M142 390Q200 410 258 390L281 500 253 626 215 640 200 505 185 640 147 626 119 500Z" fill="url(#base-trousers)" stroke="#a88960" stroke-width="5"/>
+              <path d="M147 626l39 0 16 42-7 20h-83l8-27zM215 626l38 0 28 35 7 27h-84l-7-20z" fill="url(#base-boots)" stroke="#b18b5b" stroke-width="5"/>
+              <path d="M145 440q55 23 110 0l-7 24q-48 18-96 0z" fill="url(#base-belt)" stroke="#3b2b1d" stroke-width="4"/>
+              <rect x="186" y="443" width="28" height="24" rx="3" fill="#332419" stroke="#d4b176" stroke-width="4"/>
+              <g clip-path="url(#portrait-crop)">
+                <svg x="0" y="0" width="400" height="520" viewBox="0 0 400 520"><use id="inventory-race-art" href="./assets/races.svg#human"/></svg>
+              </g>
+              <path d="M145 452q55 18 110 0" fill="none" stroke="#d5b77e" stroke-width="4"/>
+            </svg>
+            <div class="character-stage-caption" id="inventory-character-name">Путник</div>
+          </div>
+          <p class="character-display-note">Внешний вид изменится вместе с экипировкой.</p>
+        </section>
+        <section class="equipment-section" aria-label="Слоты экипировки">
+          <div class="equipment-heading"><h3>Экипировка</h3><span>СЛОТЫ СНАРЯЖЕНИЯ</span></div>
+          <div class="equipment-grid" id="equipment-grid">
+            <button class="equipment-slot" type="button" data-equipment-slot="helmet"><span class="equipment-slot-icon">♜</span><span class="equipment-slot-copy"><strong>Шлем</strong><small>Защита головы</small></span><span class="equipment-slot-state">Пусто</span></button>
+            <button class="equipment-slot" type="button" data-equipment-slot="chest"><span class="equipment-slot-icon">♢</span><span class="equipment-slot-copy"><strong>Нагрудник</strong><small>Защита корпуса</small></span><span class="equipment-slot-state">Пусто</span></button>
+            <button class="equipment-slot" type="button" data-equipment-slot="pants"><span class="equipment-slot-icon">♧</span><span class="equipment-slot-copy"><strong>Штаны</strong><small>Защита ног</small></span><span class="equipment-slot-state">Пусто</span></button>
+            <button class="equipment-slot" type="button" data-equipment-slot="boots"><span class="equipment-slot-icon">⌑</span><span class="equipment-slot-copy"><strong>Сапоги</strong><small>Обувь и защита</small></span><span class="equipment-slot-state">Пусто</span></button>
+            <button class="equipment-slot weapon-equipment-slot" type="button" data-equipment-slot="weapon"><span class="equipment-slot-icon">⚔</span><span class="equipment-slot-copy"><strong>Оружие</strong><small id="weapon-slot-hint">Лук · посох · меч</small></span><span class="equipment-slot-state">Пусто</span></button>
+            <button class="equipment-slot" type="button" data-equipment-slot="amulet1"><span class="equipment-slot-icon">◇</span><span class="equipment-slot-copy"><strong>Амулет I</strong><small>Украшение</small></span><span class="equipment-slot-state">Пусто</span></button>
+            <button class="equipment-slot" type="button" data-equipment-slot="amulet2"><span class="equipment-slot-icon">◇</span><span class="equipment-slot-copy"><strong>Амулет II</strong><small>Украшение</small></span><span class="equipment-slot-state">Пусто</span></button>
+            <button class="equipment-slot backpack-equipment-slot" type="button" data-equipment-slot="backpack"><span class="equipment-slot-icon">▣</span><span class="equipment-slot-copy"><strong>Рюкзак</strong><small>Дополнительное место</small></span><span class="equipment-slot-state">Пусто</span></button>
+          </div>
+        </section>
+      </div>
+      <section class="backpack-inventory-section">
+        <div class="backpack-heading"><div><h3>Сумка</h3><p>Предметы, которые ты носишь с собой</p></div><span id="bag-capacity">10 ячеек</span></div>
+        <div class="inventory-slots" id="inventory-slots" aria-label="Ячейки инвентаря"></div>
+      </section>
+      <section class="item-inspection" id="item-inspection" aria-live="polite">
+        <div class="inspection-icon" id="inspection-icon">✧</div>
+        <div class="inspection-copy"><p class="eyebrow" id="inspection-kicker">ОСМОТР ПРЕДМЕТА</p><h3 id="inspection-title">Выбери ячейку</h3><p id="inspection-description">Нажми на слот экипировки или сумки, чтобы посмотреть его содержимое и свойства.</p></div>
+      </section>
     </section>
     <section class="game-screen future-screen" id="screen-character" data-screen-panel="character" aria-labelledby="character-title" hidden>
       <div class="future-screen-icon">♙</div><p class="eyebrow">ТВОЁ РАЗВИТИЕ</p><h2 id="character-title">Персонаж</h2>
