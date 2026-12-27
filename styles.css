@@ -427,3 +427,136 @@ section{margin-top:34px}.section-heading{display:flex;align-items:center;gap:13p
  .progression-card h4{font-size:14px}
 }
 @media(prefers-reduced-motion:reduce){.character-screen{animation:none}.progression-level-track span,.progression-buy-button{transition:none}}
+
+
+/* Mobile interaction, zoom and responsive layout pass */
+html{
+  min-height:100%;
+  -webkit-text-size-adjust:100%;
+  text-size-adjust:100%;
+  touch-action:pan-x pan-y pinch-zoom;
+  scroll-padding-top:16px;
+}
+body{
+  min-height:100vh;
+  min-height:100dvh;
+  width:100%;
+  overscroll-behavior-y:contain;
+  touch-action:pan-x pan-y pinch-zoom;
+  -webkit-tap-highlight-color:transparent;
+}
+button,a,[role="button"],input,select,textarea{
+  touch-action:manipulation;
+}
+button{
+  -webkit-appearance:none;
+  appearance:none;
+}
+input,select,textarea{
+  max-width:100%;
+}
+img,svg,video,canvas{
+  max-width:100%;
+}
+.game-shell,.creation-shell{
+  min-width:0;
+}
+.game-screen,.adventures-screen,.character-screen,.inventory-screen,
+.progression-section,.progression-card,.forest-adventures{
+  min-width:0;
+  overflow-wrap:anywhere;
+}
+.map-canvas{
+  max-width:100%;
+  -webkit-overflow-scrolling:touch;
+  overscroll-behavior-x:contain;
+  touch-action:pan-x pan-y pinch-zoom;
+}
+.bottom-game-nav{
+  padding-bottom:calc(7px + env(safe-area-inset-bottom));
+}
+@media(max-width:700px){
+  html,body{width:100%;overflow-x:hidden}
+  .creation-shell{width:calc(100% - 24px);max-width:480px}
+  .game-shell{width:calc(100% - 16px);padding-top:max(8px,env(safe-area-inset-top))}
+  .game-topbar{min-width:0;grid-template-columns:minmax(0,1fr) auto}
+  .hero-identity>div{min-width:0}
+  .hero-identity h1{font-size:clamp(15px,4.2vw,22px)}
+  .gold-purse{min-width:0}
+  .world-map-section,.adventures-screen,.progression-section,
+  .forest-intro-card,.forest-explore-section,.forest-progress-card{
+    min-width:0;
+  }
+  .bottom-game-nav{
+    left:0;right:0;bottom:0;width:100%;
+    padding-left:max(5px,env(safe-area-inset-left));
+    padding-right:max(5px,env(safe-area-inset-right));
+    padding-bottom:calc(5px + env(safe-area-inset-bottom));
+  }
+  .game-shell{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+  .combat-overlay{
+    padding:max(8px,env(safe-area-inset-top)) 8px max(8px,env(safe-area-inset-bottom));
+    align-items:center;
+  }
+  .combat-panel{
+    width:100%;
+    max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 16px);
+    overflow-y:auto;
+    overscroll-behavior:contain;
+    -webkit-overflow-scrolling:touch;
+  }
+}
+@media(max-width:420px){
+  .name-field input,
+  input,select,textarea{
+    font-size:16px;
+  }
+  .game-topbar{gap:8px;padding:10px}
+  .hero-identity{gap:7px}
+  .hero-avatar{flex:none}
+  .gold-purse{gap:5px;padding-left:7px}
+  .gold-purse small{font-size:7px}
+  .gold-purse strong{font-size:14px}
+  .vitals{gap:8px}
+  .vital-label{font-size:9px}
+  .map-heading{gap:8px}
+  .map-heading h2{font-size:18px}
+  .map-compass{flex:none}
+  .map-frame{border-width:4px}
+  .map-overlay-note{max-width:calc(100% - 16px);overflow:hidden;text-overflow:ellipsis}
+  .progression-heading{gap:8px}
+  .progression-xp-card>div{min-width:0}
+  .inventory-layout,.inventory-main-layout{min-width:0}
+  .equipment-grid,.gather-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .buyer-item,.city-place-card,.progression-card{min-width:0}
+  .bottom-game-nav .nav-item{min-width:0}
+}
+@media(max-width:350px){
+  .game-shell{width:calc(100% - 12px)}
+  .game-topbar{padding:8px}
+  .hero-identity .eyebrow{letter-spacing:.08em}
+  .gold-purse{padding-left:5px}
+  .coin-icon{width:26px;height:26px}
+  .nav-item span{font-size:7px}
+  .bottom-game-nav{gap:0;padding-left:2px;padding-right:2px}
+  .progression-section{padding:8px}
+  .progression-card{padding:8px}
+  .combatants{gap:4px;padding:10px 4px}
+  .combatant strong{font-size:10px}
+}
+@media(orientation:landscape) and (max-height:500px){
+  .game-shell{padding-top:8px;padding-bottom:90px}
+  .game-topbar{padding:8px 12px}
+  .world-map-section{margin-top:10px}
+  .bottom-game-nav{padding-top:3px;padding-bottom:calc(3px + env(safe-area-inset-bottom))}
+  .nav-item{min-height:44px}
+  .combat-overlay{align-items:flex-start}
+  .combat-panel{max-height:calc(100dvh - 16px);margin:auto}
+}
+@supports(height:100svh){
+  body{min-height:100svh}
+  .combat-panel{max-height:calc(100svh - 32px)}
+}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+}
