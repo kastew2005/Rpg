@@ -605,3 +605,17 @@ img,svg,video,canvas{
 @keyframes compass-turn{to{transform:rotate(360deg)}}
 @keyframes travel-progress{0%{transform:translateX(-120%)}100%{transform:translateX(360%)}}
 @media(prefers-reduced-motion:reduce){.travel-scene,.travel-fog-copy,.travel-compass,.travel-progress i,.travel-particles i,.travel-horizon,.travel-trees,.travel-trail{animation:none!important;transition:none!important}.travel-fog.is-active .travel-fog-copy{opacity:1}}
+
+
+/* In-game clock: advances only when the player performs an action */
+.game-clock{display:grid;grid-template-columns:auto auto 1fr;align-items:center;gap:3px 6px;margin-top:7px;padding:5px 7px;border:1px solid #6c5638;background:#17130f;color:#dfc18d;font-variant-numeric:tabular-nums}
+.game-clock-symbol{grid-row:span 2;color:#e5bc70;font-size:17px}
+.game-clock-time{font:600 14px Georgia,serif;color:#f0d7a8;letter-spacing:.04em}
+.game-clock-period{font-size:8px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.game-clock>small{grid-column:2/4;color:#a9977c;font-size:7px;letter-spacing:.1em}
+.game-clock[data-period="ночь"]{border-color:#52617a;background:linear-gradient(110deg,#141b28,#17130f)}
+.game-clock[data-period="ночь"] .game-clock-symbol{color:#9cb7df}
+.game-clock[data-period="рассвет"]{border-color:#8b704b}
+.game-clock[data-period="закат"]{border-color:#986343}
+@media(max-width:700px){.gold-purse{align-items:flex-start}.game-clock{min-width:100px}}
+@media(max-width:420px){.game-clock{gap:2px 4px;padding:4px 5px}.game-clock-time{font-size:12px}.game-clock-symbol{font-size:15px}}
