@@ -202,26 +202,33 @@
           <div class="character-display-heading"><span>ПЕРСОНАЖ</span><span id="inventory-character-race">—</span></div>
           <div class="character-stage">
             <div class="character-aura"></div>
-            <svg class="inventory-character-art" viewBox="0 0 400 720" role="img" aria-label="Персонаж во весь рост без экипировки">
+            <svg class="inventory-character-art" viewBox="0 0 400 720" role="img" aria-label="Персонаж во весь рост без экипировки" xmlns="http://www.w3.org/2000/svg">
               <defs>
-                <linearGradient id="base-trousers" x2="0" y2="1"><stop stop-color="#65513b"/><stop offset="1" stop-color="#29221b"/></linearGradient>
-                <linearGradient id="base-boots" x2="0" y2="1"><stop stop-color="#6f5132"/><stop offset="1" stop-color="#211811"/></linearGradient>
-                <linearGradient id="base-belt" x2="0" y2="1"><stop stop-color="#d0aa70"/><stop offset="1" stop-color="#654627"/></linearGradient>
-                <filter id="character-shadow"><feGaussianBlur stdDeviation="12"/></filter>
-                <clipPath id="portrait-crop"><rect x="0" y="0" width="400" height="445"/></clipPath>
+                <linearGradient id="paper-tunic" x2="0" y2="1"><stop stop-color="#6b5941"/><stop offset="1" stop-color="#30251b"/></linearGradient>
+                <linearGradient id="paper-trousers" x2="0" y2="1"><stop stop-color="#514332"/><stop offset="1" stop-color="#211b16"/></linearGradient>
+                <linearGradient id="paper-boots" x2="0" y2="1"><stop stop-color="#795b39"/><stop offset="1" stop-color="#241910"/></linearGradient>
+                <linearGradient id="paper-leather" x2="0" y2="1"><stop stop-color="#b18a55"/><stop offset="1" stop-color="#50351f"/></linearGradient>
+                <filter id="paper-shadow"><feGaussianBlur stdDeviation="10"/></filter>
+                <clipPath id="face-crop"><rect x="0" y="0" width="400" height="720"/></clipPath>
               </defs>
-              <ellipse cx="200" cy="680" rx="112" ry="20" fill="#000" opacity=".55" filter="url(#character-shadow)"/>
-              <path d="M142 390Q200 410 258 390L281 500 253 626 215 640 200 505 185 640 147 626 119 500Z" fill="url(#base-trousers)" stroke="#a88960" stroke-width="5"/>
-              <path d="M147 626l39 0 16 42-7 20h-83l8-27zM215 626l38 0 28 35 7 27h-84l-7-20z" fill="url(#base-boots)" stroke="#b18b5b" stroke-width="5"/>
-              <path d="M145 440q55 23 110 0l-7 24q-48 18-96 0z" fill="url(#base-belt)" stroke="#3b2b1d" stroke-width="4"/>
-              <rect x="186" y="443" width="28" height="24" rx="3" fill="#332419" stroke="#d4b176" stroke-width="4"/>
-              <g clip-path="url(#portrait-crop)">
-                <svg x="0" y="0" width="400" height="520" viewBox="0 0 400 520"><use id="inventory-race-art" href="./assets/races.svg#human"/></svg>
-              </g>
-              <path class="base-tunic" d="M112 382Q145 365 166 369L200 395 234 369Q258 365 288 382L274 500H126Z" fill="#454b3b" stroke="#a88960" stroke-width="5"/>
-              <path class="base-sleeves" d="M116 385L78 420 63 518 103 526 137 430ZM284 385L322 420 337 518 297 526 263 430Z" fill="#454b3b" stroke="#a88960" stroke-width="5"/>
-              <path d="M140 403l-12 93m132-93 12 93M200 407v85" fill="none" stroke="#c1a477" stroke-opacity=".55" stroke-width="3"/>
-              <path d="M145 452q55 18 110 0" fill="none" stroke="#d5b77e" stroke-width="4"/>
+              <ellipse cx="200" cy="680" rx="100" ry="15" fill="#000" opacity=".5" filter="url(#paper-shadow)"/>
+              <!-- Legs and boots -->
+              <path d="M143 430Q200 450 257 430L248 594 225 640 205 640 192 510 178 640 155 640 132 594Z" fill="url(#paper-trousers)" stroke="#a88960" stroke-width="5"/>
+              <path d="M155 625l24 0 12 35-5 19h-83l8-26zM205 625h23l29 28 8 26h-83l-5-19z" fill="url(#paper-boots)" stroke="#b18b5b" stroke-width="5"/>
+              <path d="M112 660h77m17 0h83" stroke="#d1ad76" stroke-width="5" stroke-linecap="round"/>
+              <!-- Torso, shoulders and arms -->
+              <path class="base-sleeves" d="M145 225Q117 231 102 264L73 390Q68 417 91 424L119 431 158 318 242 318 281 431 309 424Q332 417 327 390L298 264Q283 231 255 225Z" fill="#4a4b4a" stroke="#a88960" stroke-width="6"/>
+              <path class="base-tunic" d="M145 215Q169 226 200 226Q231 226 255 215L281 255 260 453Q200 475 140 453L119 255Z" fill="url(#paper-tunic)" stroke="#b39365" stroke-width="6"/>
+              <path d="M145 240L126 420M255 240l19 180M200 238v209" fill="none" stroke="#d0b181" stroke-opacity=".45" stroke-width="4"/>
+              <path d="M139 431Q200 453 261 431L254 462Q200 481 146 462Z" fill="url(#paper-leather)" stroke="#3b2b1d" stroke-width="4"/>
+              <rect x="185" y="438" width="30" height="26" rx="4" fill="#332419" stroke="#d4b176" stroke-width="4"/>
+              <!-- Neck and head: crop only the face, never the portrait frame or bust -->
+              <path d="M174 190h52v53q-26 20-52 0z" fill="#8a654d" stroke="#3b2a20" stroke-width="4"/>
+              <svg x="125" y="35" width="150" height="190" viewBox="80 55 240 300" preserveAspectRatio="xMidYMid meet">
+                <use id="inventory-race-art" href="./assets/races.svg#human" xlink:href="./assets/races.svg#human"/>
+              </svg>
+              <!-- Simple hands visible below the sleeves -->
+              <path d="M82 410q-12 8-11 27l8 24q9 10 18-1l9-27q-2-20-24-23zM318 410q12 8 11 27l-8 24q-9 10-18-1l-9-27q2-20 24-23z" fill="#8b654b" stroke="#3e2b20" stroke-width="4"/>
             </svg>
             <div class="character-stage-caption" id="inventory-character-name">Путник</div>
           </div>
