@@ -169,10 +169,28 @@
       </div>
       <p class="map-footnote">Неизведанные земли скрыты туманом. Чтобы открыть новые пути, придётся исследовать доступные места и находить ключевые предметы.</p>
     </section>
-    <section class="game-screen future-screen" id="screen-adventures" data-screen-panel="adventures" aria-labelledby="adventures-title" hidden>
-      <div class="future-screen-icon">⚔</div><p class="eyebrow">ПРОИСХОДЯЩЕЕ ВОКРУГ</p><h2 id="adventures-title">Приключения</h2>
-      <p>Здесь будут происходить события выбранной локации: сражения, исследование, поиск предметов и встречи с обитателями мира.</p>
-      <span class="future-screen-note">ЭТОТ РАЗДЕЛ БУДЕТ РАЗРАБОТАН ПОЗЖЕ</span>
+    <section class="game-screen adventures-screen" id="screen-adventures" data-screen-panel="adventures" aria-labelledby="adventures-title" hidden>
+      <div class="adventures-heading"><div><p class="eyebrow">ПРОИСХОДЯЩЕЕ ВОКРУГ</p><h2 id="adventures-title">Приключения</h2></div><span class="adventure-location" id="adventure-location-name">Златобор</span></div>
+      <div id="city-adventures" class="city-adventures">
+        <p class="adventures-intro">Ты находишься в Златоборе. Выбери место, которое хочешь посетить.</p>
+        <div class="city-place-grid">
+          <button class="city-place-card" type="button" data-city-place="buyer"><span class="city-place-icon">⚖</span><span class="city-place-copy"><strong>Скупщик</strong><small>Продажа ненужных вещей</small></span><span class="city-place-arrow">›</span></button>
+          <button class="city-place-card" type="button" data-city-place="merchant"><span class="city-place-icon">♙</span><span class="city-place-copy"><strong>Продавец</strong><small>Покупка предметов</small></span><span class="city-place-arrow">›</span></button>
+          <button class="city-place-card" type="button" data-city-place="tavern"><span class="city-place-icon">♨</span><span class="city-place-copy"><strong>Бар</strong><small>Отдых, слухи и задания</small></span><span class="city-place-arrow">›</span></button>
+          <button class="city-place-card" type="button" data-city-place="home"><span class="city-place-icon">⌂</span><span class="city-place-copy"><strong>Дом</strong><small>Будущее личное жилище</small></span><span class="city-place-arrow">›</span></button>
+        </div>
+        <section class="city-place-detail" id="city-place-detail" aria-live="polite" hidden>
+          <button class="place-back-button" id="place-back-button" type="button">← Все места</button>
+          <p class="eyebrow" id="place-kicker">ГОРОДСКОЕ МЕСТО</p><h3 id="place-title">Скупщик</h3>
+          <p class="city-place-description" id="place-description"></p>
+          <div class="place-actions" id="place-actions"></div>
+          <p class="place-feedback" id="place-feedback" role="status" hidden></p>
+        </section>
+      </div>
+      <div class="adventures-away" id="adventures-away" hidden>
+        <div class="future-screen-icon">⚔</div><h3>Здесь пока нет доступных мест</h3>
+        <p>Городские места доступны, когда ты находишься в Златоборе.</p>
+      </div>
     </section>
     <section class="game-screen future-screen" id="screen-inventory" data-screen-panel="inventory" aria-labelledby="inventory-title" hidden>
       <div class="future-screen-icon">▣</div><p class="eyebrow">ТВОИ ВЕЩИ</p><h2 id="inventory-title">Инвентарь</h2>
