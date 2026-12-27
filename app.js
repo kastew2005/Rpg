@@ -230,15 +230,44 @@ let currentMana=100;
 let maximumMana=100;
 let maximumEnergy=100;
 const ENERGY_ACTION_COST=5,ENERGY_COMBAT_COST=3,ENERGY_REGEN_INTERVAL=300000;
-let currentEnergy=100,energyUpdatedAt=Date.now();
-function syncEnergy(){
- const now=Date.now();if(!Number.isFinite(energyUpdatedAt)||energyUpdatedAt>now)energyUpdatedAt=now;
- if(currentEnergy>=maximumEnergy){currentEnergy=maximumEnergy;energyUpdatedAt=now;return false;}
- const restored=Math.floor(Math.max(0,now-energyUpdatedAt)/ENERGY_REGEN_INTERVAL);if(restored<=0)return false;
- const before=currentEnergy;currentEnergy=Math.min(maximumEnergy,currentEnergy+restored);
- energyUpdatedAt=currentEnergy>=maximumEnergy?now:energyUpdatedAt+restored*ENERGY_REGEN_INTERVAL;
- updateEnergyHud();scheduleSave();return currentEnergy!==before;
+let currentEnergy=100;
+let energyRegenProgressMinutes=0;
+let gameDay=1,gameTimeMinutes=8*60;
+function getTimePeriod(){
+ const hour=Math.floor(gameTimeMinutes/60);
+ if(hour>=5&&hour<6)return "Рассвет";
+ if(hour>=6&&hour<19)return "День";
+ if(hour>=19&&hour<20)return "Закат";
+ return "Ночь";
 }
+function updateGameClockHud(){
+ const time=document.querySelector("#game-clock-time"),period=document.querySelector("#game-clock-period"),day=document.querySelector("#game-clock-day"),icon=document.querySelector("#game-clock-icon");
+ const hour=Math.floor(gameTimeMinutes/60),minute=gameTimeMinutes%60;
+ if(time)time.textContent=String(hour).padStart(2,"0")+":"+String(minute).padStart(2,"0");
+ if(period)period.textContent=getTimePeriod();
+ if(day)day.textContent="День "+gameDay;
+ if(icon)icon.textContent=hour>=5&&hour<19?"☼":hour>=19&&hour<20?"◒":"☾";
+ const clock=document.querySelector(".game-clock");if(clock)clock.dataset.period=getTimePeriod().toLowerCase();
+}
+function advanceGameTime(minutes){
+ const passed=Math.max(0,Math.floor(minutes)||0);if(!passed)return;
+ const absolute=gameTimeMinutes+passed;
+ gameDay+=Math.floor(absolute/1440);
+ gameTimeMinutes=absolute%1440;
+ if(currentEnergy<maximumEnergy){
+  const total=energyRegenProgressMinutes+passed,restored=Math.floor(total/5);
+  currentEnergy=Math.min(maximumEnergy,currentEnergy+restored);
+  energyRegenProgressMinutes=currentEnergy>=maximumEnergy?0:total%5;
+  updateEnergyHud();
+ }
+ if(diseaseRemainingMs>0){
+  diseaseRemainingMs=Math.max(0,diseaseRemainingMs-passed*60000);
+  updateForestStatus();
+  if(diseaseRemainingMs===0)setForestFeedback("Недуг прошёл. Ты снова чувствуешь себя лучше.");
+ }
+ updateGameClockHud();scheduleSave();
+}
+function syncEnergy(){return false;}
 function updateEnergyHud(){
  const value=document.querySelector("#energy-value"),fill=document.querySelector(".vital-row.energy .vital-track span");
  if(value)value.textContent=currentEnergy+" / "+maximumEnergy;if(fill)fill.style.width=(currentEnergy/maximumEnergy*100)+"%";
@@ -253,9 +282,9 @@ function spendEnergy(amount,target){
   else showPlaceFeedback("Недостаточно энергии. Отдохни в баре Златобора.");
   return false;
  }
- currentEnergy-=amount;energyUpdatedAt=Date.now();updateEnergyHud();scheduleSave();return true;
+ currentEnergy-=amount;updateEnergyHud();scheduleSave();return true;
 }
-window.setInterval(()=>{syncEnergy();updateEnergyHud();},15000);
+
 function normalizeProgression(value){
  const result={skills:{},abilities:{}},raceData=raceProgression[selectedRace];
  if(value&&typeof value==="object"&&raceData){
@@ -417,7 +446,8 @@ function collectSaveData(){
   },
   mana:currentMana,
   energy:currentEnergy,
-  energyUpdatedAt,
+  energyRegenProgressMinutes,
+  gameTime:{day:gameDay,minutes:gameTimeMinutes},
   gold:currentGold,
   health:currentHealth,
   experience:experiencePoints,
@@ -483,7 +513,9 @@ function restoreGame(){
  refreshProgressionVitals();
  currentMana=Number.isFinite(saved.mana)?Math.max(0,Math.min(maximumMana,Math.floor(saved.mana))):maximumMana;
  currentEnergy=Number.isFinite(saved.energy)?Math.max(0,Math.min(maximumEnergy,Math.floor(saved.energy))):maximumEnergy;
- energyUpdatedAt=Number.isFinite(saved.energyUpdatedAt)?Math.min(Date.now(),Math.max(0,saved.energyUpdatedAt)):Date.now();
+ energyRegenProgressMinutes=Number.isFinite(saved.energyRegenProgressMinutes)?Math.max(0,Math.min(4,Math.floor(saved.energyRegenProgressMinutes))):0;
+ gameDay=Number.isFinite(saved.gameTime?.day)?Math.max(1,Math.floor(saved.gameTime.day)):1;
+ gameTimeMinutes=Number.isFinite(saved.gameTime?.minutes)?Math.max(0,Math.min(1439,Math.floor(saved.gameTime.minutes))):8*60;
  currentGold=Number.isFinite(saved.gold)?Math.max(0,Math.floor(saved.gold)):0;
  currentHealth=Number.isFinite(saved.health)?Math.max(0,Math.min(maximumHealth,Math.floor(saved.health))):maximumHealth;
  experiencePoints=Number.isFinite(saved.experience)?Math.max(0,Math.floor(saved.experience)):0;
@@ -629,7 +661,7 @@ function openCityPlace(key){
   energyButton.addEventListener("click",()=>{
    syncEnergy();if(currentEnergy>=maximumEnergy){showPlaceFeedback("Энергия уже полностью восстановлена.");return;}
    if(currentGold<10){showPlaceFeedback("Не хватает золота. Для отдыха нужно 10 монет.");return;}
-   currentGold-=10;currentEnergy=maximumEnergy;energyUpdatedAt=Date.now();updateGoldHud();updateEnergyHud();scheduleSave();
+   currentGold-=10;currentEnergy=maximumEnergy;energyRegenProgressMinutes=0;updateGoldHud();updateEnergyHud();scheduleSave();
    showPlaceFeedback("Ты отдохнул у очага и полностью восстановил энергию. Потрачено 10 золота.");
   });
   const energyNote=document.createElement("small");energyNote.id="tavern-energy-note";energyNote.className="tavern-energy-note";
