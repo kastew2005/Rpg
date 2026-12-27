@@ -577,3 +577,31 @@ img,svg,video,canvas{
 .character-level-card>p{margin:8px 0 0;color:#b9a88c;font-size:9px;line-height:1.5}
 .progression-level-gate{padding:16px;border:1px solid #8a693e;background:linear-gradient(120deg,#392b1b,#21180f);color:#e9d7b8}.progression-level-gate strong{font:500 17px Georgia,serif}.progression-level-gate p{margin:7px 0 0;color:#c1ae8d;font-size:10px;line-height:1.6}.progression-level-gate[hidden]{display:none!important}
 @media(max-width:420px){.character-level-card{padding:11px}.character-level-top{align-items:flex-start;flex-direction:column}.character-level-top>span{text-align:left}}
+
+
+/* Cinematic location travel: layered moving landscape, fog, embers and trail */
+.travel-fog{overflow:hidden;isolation:isolate;background:radial-gradient(ellipse at 50% 45%,#68746d 0%,#34423d 38%,#111816 100%);transition:opacity .42s ease,visibility .42s ease}
+.travel-fog::before,.travel-fog::after{inset:-35%;filter:blur(42px);background:radial-gradient(ellipse at 18% 52%,#e0e5d6c9 0%,transparent 38%),radial-gradient(ellipse at 78% 42%,#c2d0c6b8 0%,transparent 42%),radial-gradient(ellipse at 52% 82%,#d4c9a7a6 0%,transparent 36%);animation:fog-drift 2.2s ease-in-out infinite alternate}
+.travel-fog::after{animation-duration:3.1s}
+.travel-scene{position:absolute;inset:0;overflow:hidden;opacity:0;transform:scale(1.12);transition:opacity .5s ease,transform 2.7s ease}
+.travel-fog.is-active .travel-scene{opacity:1;transform:scale(1)}
+.travel-horizon{position:absolute;left:-15%;right:-15%;bottom:16%;height:46%;background:linear-gradient(180deg,#7e887b55,#1a2824dd);clip-path:polygon(0 70%,12% 38%,22% 58%,35% 18%,47% 54%,60% 25%,72% 58%,84% 30%,100% 66%,100% 100%,0 100%);animation:horizon-drift 7s ease-in-out infinite alternate}
+.travel-trees{position:absolute;inset:18% -10% 0;background:linear-gradient(78deg,transparent 0 8%,#101a17 8.2% 8.8%,transparent 9% 17%,#17221d 17.2% 18%,transparent 18.2% 31%,#111b17 31.2% 32%,transparent 32.2% 70%,#15201b 70.2% 71%,transparent 71.2% 83%,#101a17 83.2% 84%,transparent 84.2%),linear-gradient(180deg,transparent 45%,#0b1210 100%);opacity:.65;filter:blur(2px);animation:trees-pass 2.3s ease-in-out infinite}
+.travel-trail{position:absolute;left:50%;bottom:-15%;width:min(70vw,460px);height:60%;transform:translateX(-50%) perspective(220px) rotateX(42deg);border:2px solid transparent;border-top:0;border-bottom:0;background:linear-gradient(90deg,transparent 0 48%,#e3c18a66 49%,#e3c18a66 51%,transparent 52%);filter:drop-shadow(0 0 12px #dcb875);opacity:.6;animation:trail-pulse 1.4s ease-in-out infinite alternate}
+.travel-particles{position:absolute;inset:0;pointer-events:none}
+.travel-particles i{position:absolute;left:var(--x);top:var(--y);width:3px;height:3px;border-radius:50%;background:#f2d5a0;box-shadow:0 0 12px 3px #d8b27499;animation:travel-ember var(--duration) linear infinite;animation-delay:var(--delay)}
+.travel-particles i:nth-child(1){--x:12%;--y:76%;--duration:3.1s;--delay:-1s}.travel-particles i:nth-child(2){--x:24%;--y:43%;--duration:2.5s;--delay:-2s}.travel-particles i:nth-child(3){--x:38%;--y:83%;--duration:3.4s;--delay:-.5s}.travel-particles i:nth-child(4){--x:56%;--y:62%;--duration:2.8s;--delay:-1.7s}.travel-particles i:nth-child(5){--x:71%;--y:34%;--duration:3.2s;--delay:-2.3s}.travel-particles i:nth-child(6){--x:84%;--y:72%;--duration:2.7s;--delay:-.8s}.travel-particles i:nth-child(7){--x:92%;--y:48%;--duration:3.6s;--delay:-1.2s}.travel-particles i:nth-child(8){--x:47%;--y:28%;--duration:2.9s;--delay:-2.1s}
+.travel-fog-copy{transform:translateY(12px);opacity:0;transition:opacity .55s ease .18s,transform .7s ease .18s}
+.travel-fog.is-active .travel-fog-copy{transform:translateY(0);opacity:1}
+.travel-compass{display:inline-grid;place-items:center;width:62px;height:62px;border:1px solid #e5c28a99;border-radius:50%;box-shadow:0 0 0 8px #e5c28a16,0 0 32px #e5c28a55;animation:compass-turn 5s linear infinite}
+.travel-progress{width:min(220px,64vw);height:3px;margin:20px auto 0;background:#e8dfc033;overflow:hidden}
+.travel-progress i{display:block;width:40%;height:100%;background:#f0d19a;box-shadow:0 0 12px #f0d19a;animation:travel-progress 2.3s ease-in-out infinite}
+.travel-fog.is-arriving .travel-scene{transform:scale(1.1);opacity:.35}
+.travel-fog.is-arriving .travel-fog-copy{opacity:0;transform:translateY(-10px)}
+@keyframes horizon-drift{from{transform:translateX(-2%) scale(1)}to{transform:translateX(2%) scale(1.04)}}
+@keyframes trees-pass{0%{transform:translateX(3%) scale(1.04)}100%{transform:translateX(-3%) scale(1.1)}}
+@keyframes trail-pulse{from{opacity:.18;filter:drop-shadow(0 0 4px #dcb875)}to{opacity:.72;filter:drop-shadow(0 0 18px #dcb875)}}
+@keyframes travel-ember{0%{transform:translate3d(0,35px,0) scale(.5);opacity:0}20%{opacity:1}100%{transform:translate3d(18px,-110px,0) scale(1.5);opacity:0}}
+@keyframes compass-turn{to{transform:rotate(360deg)}}
+@keyframes travel-progress{0%{transform:translateX(-120%)}100%{transform:translateX(360%)}}
+@media(prefers-reduced-motion:reduce){.travel-scene,.travel-fog-copy,.travel-compass,.travel-progress i,.travel-particles i,.travel-horizon,.travel-trees,.travel-trail{animation:none!important;transition:none!important}.travel-fog.is-active .travel-fog-copy{opacity:1}}
