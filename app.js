@@ -9,6 +9,7 @@ const races = {
 const raceProgression={
  human:{
   skills:[
+   {id:"energy",name:"Жизненная энергия",description:"Каждый уровень увеличивает максимальный запас энергии на 10.",effect:"energy"},
    {id:"blade",name:"Фехтование",description:"Каждый уровень увеличивает урон обычных и сильных атак на 1.",effect:"damage"},
    {id:"vitality",name:"Закалка",description:"Каждый уровень увеличивает максимальное здоровье на 4.",effect:"health"},
    {id:"adaptation",name:"Быстрая адаптация",description:"Каждый уровень даёт на 5% больше опыта за победы.",effect:"xp"}
@@ -20,6 +21,7 @@ const raceProgression={
  },
  elf:{
   skills:[
+   {id:"energy",name:"Жизненная энергия",description:"Каждый уровень увеличивает максимальный запас энергии на 10.",effect:"energy"},
    {id:"precision",name:"Меткость",description:"Каждый уровень повышает шанс попадания на 4 процентных пункта.",effect:"accuracy"},
    {id:"woodcraft",name:"Зов чащи",description:"Каждый уровень повышает шанс найти дополнительный предмет в лесу на 5%.",effect:"gather"},
    {id:"mana",name:"Искра первородных",description:"Каждый уровень увеличивает максимальный запас маны на 8.",effect:"mana"}
@@ -31,6 +33,7 @@ const raceProgression={
  },
  dwarf:{
   skills:[
+   {id:"energy",name:"Жизненная энергия",description:"Каждый уровень увеличивает максимальный запас энергии на 10.",effect:"energy"},
    {id:"stonebody",name:"Каменное тело",description:"Каждый уровень увеличивает максимальное здоровье на 4.",effect:"health"},
    {id:"heavyhand",name:"Тяжёлая рука",description:"Каждый уровень увеличивает урон атак на 1.",effect:"damage"},
    {id:"appraisal",name:"Чутьё оценщика",description:"Каждый уровень повышает выручку от продажи вещей на 10%.",effect:"trade"}
@@ -42,6 +45,7 @@ const raceProgression={
  },
  orc:{
   skills:[
+   {id:"energy",name:"Жизненная энергия",description:"Каждый уровень увеличивает максимальный запас энергии на 10.",effect:"energy"},
    {id:"brutality",name:"Звериная сила",description:"Каждый уровень увеличивает урон атак на 1.",effect:"damage"},
    {id:"hardiness",name:"Закалённая плоть",description:"Каждый уровень увеличивает максимальное здоровье на 4.",effect:"health"},
    {id:"bloodrage",name:"Кровавая решимость",description:"При здоровье 30% или ниже каждый уровень добавляет 2 урона.",effect:"lowDamage"}
@@ -53,6 +57,7 @@ const raceProgression={
  },
  "dark-elf":{
   skills:[
+   {id:"energy",name:"Жизненная энергия",description:"Каждый уровень увеличивает максимальный запас энергии на 10.",effect:"energy"},
    {id:"shadowstep",name:"Шаг сумрака",description:"Каждый уровень даёт 4% шанса уклониться от атаки врага.",effect:"dodge"},
    {id:"nightblade",name:"Клинок ночи",description:"Каждый уровень увеличивает урон атак на 1.",effect:"damage"},
    {id:"shadowmana",name:"Теневая искра",description:"Каждый уровень увеличивает максимальный запас маны на 8.",effect:"mana"}
@@ -64,6 +69,7 @@ const raceProgression={
  },
  demonkin:{
   skills:[
+   {id:"energy",name:"Жизненная энергия",description:"Каждый уровень увеличивает максимальный запас энергии на 10.",effect:"energy"},
    {id:"infernal",name:"Демоническая мощь",description:"Каждый уровень увеличивает урон атак на 1.",effect:"damage"},
    {id:"ashheart",name:"Пепельное сердце",description:"Каждый уровень увеличивает максимальное здоровье на 4.",effect:"health"},
    {id:"soulharvest",name:"Пожиратель душ",description:"Каждый уровень восстанавливает 1 здоровье после победы в бою.",effect:"victoryHeal"}
@@ -212,7 +218,8 @@ function normalizeInventoryStacks(items){
 }
 let currentMana=100;
 let maximumMana=100;
-const maximumEnergy=100,ENERGY_ACTION_COST=5,ENERGY_COMBAT_COST=3,ENERGY_REGEN_INTERVAL=300000;
+let maximumEnergy=100;
+const ENERGY_ACTION_COST=5,ENERGY_COMBAT_COST=3,ENERGY_REGEN_INTERVAL=300000;
 let currentEnergy=100,energyUpdatedAt=Date.now();
 function syncEnergy(){
  const now=Date.now();if(!Number.isFinite(energyUpdatedAt)||energyUpdatedAt>now)energyUpdatedAt=now;
@@ -261,11 +268,13 @@ function getAbilityLevel(id){return Math.min(3,progressionState.abilities[id]||0
 function refreshProgressionVitals(){
  const nextHealth=100+getSkillLevel("health")*4;
  const nextMana=100+getSkillLevel("mana")*8;
- const healthGain=Math.max(0,nextHealth-maximumHealth),manaGain=Math.max(0,nextMana-maximumMana);
- maximumHealth=nextHealth;maximumMana=nextMana;
+ const nextEnergy=100+getSkillLevel("energy")*10;
+ const healthGain=Math.max(0,nextHealth-maximumHealth),manaGain=Math.max(0,nextMana-maximumMana),energyGain=Math.max(0,nextEnergy-maximumEnergy);
+ maximumHealth=nextHealth;maximumMana=nextMana;maximumEnergy=nextEnergy;
  currentHealth=Math.min(maximumHealth,currentHealth+healthGain);
  currentMana=Math.min(maximumMana,currentMana+manaGain);
- updateHealthHud();updateManaHud();
+ currentEnergy=Math.min(maximumEnergy,currentEnergy+energyGain);
+ updateHealthHud();updateManaHud();updateEnergyHud();
 }
 function renderCharacterProgression(){
  const data=raceProgression[selectedRace];if(!data)return;
