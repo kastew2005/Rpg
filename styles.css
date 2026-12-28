@@ -649,3 +649,7 @@ img,svg,video,canvas{
 .quest-objectives li>span:first-child{flex:none;color:#c49a61}
 .quest-objectives li.is-done{color:#829176;text-decoration:line-through}
 @media(max-width:520px){.quest-journal{padding:13px 11px}.quest-journal-heading h3{font-size:17px}.quest-entry{padding:10px}}
+
+/* First tavern investigation conversation. */
+.investigation-entry-note{padding:11px 12px;border:1px solid #735638;background:linear-gradient(135deg,#2c2118,#19130f);color:#cdbb9e;font-size:10px;line-height:1.65}
+.investigation-entry-note strong{display:block;margin-bottom:5px;color:#edcf9c;font:500 14px Georgia,serif}
