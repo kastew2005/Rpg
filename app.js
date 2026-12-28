@@ -1237,9 +1237,9 @@ function initInvestigationJournal(){
  const api=window.AshesInvestigation;if(!api)return;
  const root=document.querySelector("#screen-investigation");if(!root)return;
  const $=selector=>root.querySelector(selector);
- const allRecords=()=>{const s=api.getSnapshot();return [...s.rumors.map(x=>({...x,category:"rumors"})),...s.clues.map(x=>({...x,category:"clues"})),...s.sources.map(x=>({...x,category:"sources"}))];};
+ const allRecords=()=>{const s=api.getSnapshot();return [...s.rumors.map(x=>({...x,category:"rumors"})),...s.clues.map(x=>({...x,category:"clues"})),...s.documents.map(x=>({...x,category:"documents"})),...s.sources.map(x=>({...x,category:"sources"}))];};
  let category="all",status="all",activeTab="records",editingNoteId=null;
- const categoryName={rumors:"Слух",clues:"Улика",sources:"Свидетельство"};
+ const categoryName={rumors:"Слух",clues:"Улика",documents:"Документ",sources:"Свидетельство"};
  const statusName={unverified:"Не проверено",confirmed:"Подтверждено",disproved:"Опровергнуто"};
  const formatTime=t=>t?"День "+t.day+" · "+String(Math.floor(t.minutes/60)).padStart(2,"0")+":"+String(t.minutes%60).padStart(2,"0"):"Время неизвестно";
  const make=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el;};
@@ -1251,7 +1251,7 @@ function initInvestigationJournal(){
   card.append(make("small","investigation-record-meta",(source?"Источник: "+source.title+" · ":"")+formatTime(item.gameTime)));
   const controls=make("div","investigation-record-controls");const select=make("select","investigation-status-select");select.setAttribute("aria-label","Изменить статус записи");
   [["unverified","Не проверено"],["confirmed","Подтверждено"],["disproved","Опровергнуто"]].forEach(([v,l])=>{const o=make("option","",l);o.value=v;select.append(o);});select.value=item.status;
-  select.addEventListener("change",()=>{const fn=item.category==="rumors"?api.setRumorStatus:item.category==="clues"?api.setClueStatus:api.setSourceStatus;fn(item.id,select.value);});
+  select.addEventListener("change",()=>{const fn=item.category==="rumors"?api.setRumorStatus:item.category==="clues"?api.setClueStatus:item.category==="documents"?api.setDocumentStatus:api.setSourceStatus;fn(item.id,select.value);});
   controls.append(select);card.append(controls);return card;
  }
  function refresh(){
