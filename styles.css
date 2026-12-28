@@ -679,3 +679,50 @@ img,svg,video,canvas{
 .tavern-occupant-copy strong{color:#e8d5b6;font:500 11px Georgia,serif}
 .tavern-occupant-copy small{color:#a99578;font-size:8px;line-height:1.4}
 @media(max-width:520px){.tavern-interior{padding:9px}.tavern-room-art{min-height:170px;padding:10px;gap:8px}.tavern-fireplace{width:63px;height:78px}.tavern-occupants{grid-template-columns:1fr}.tavern-room-caption{max-width:100%}}
+
+/* Investigation journal */
+.investigation-screen{padding:18px 14px 28px}
+.investigation-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:17px;border:1px solid #765735;background:linear-gradient(145deg,#2b2118,#17120f)}
+.investigation-header h2{margin:4px 0;color:#f0dfc4;font:500 24px Georgia,serif}
+.investigation-intro{margin:7px 0 0;color:#b9a88e;font-size:11px;line-height:1.55}
+.investigation-unread{flex:none;padding:7px 9px;border:1px solid #8a653d;color:#e8c58e;font-size:9px}
+.investigation-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:12px 0;padding:4px;background:#100d0b;border:1px solid #493726}
+.investigation-tab{min-height:39px;padding:5px 3px;border:1px solid transparent;background:transparent;color:#a99a86;font-size:9px;font-weight:700}
+.investigation-tab.is-active{border-color:#80603d;background:linear-gradient(110deg,#604326,#342318);color:#f0d19b}
+.investigation-pane{display:grid;gap:10px}
+.investigation-pane h3,.investigation-conflicts h3,.investigation-tools h3{margin:5px 0;color:#ead8ba;font:500 17px Georgia,serif}
+.investigation-search-label,.investigation-note-form label,.investigation-link-form label{color:#c9b18a;font-size:10px}
+.investigation-search,.investigation-note-form textarea,.investigation-note-form select,.investigation-link-form select,.investigation-link-form input{width:100%;min-height:40px;padding:10px;border:1px solid #624a31;background:#15110e;color:#eadbc2;font:12px system-ui}
+.investigation-filters{display:flex;gap:6px;overflow-x:auto;padding:2px 0 5px}
+.investigation-filters button{flex:none;min-height:31px;padding:6px 9px;border:1px solid #59432e;background:#17120f;color:#b9a88e;font-size:9px}
+.investigation-filters button.is-active{border-color:#b58a54;background:#3a2a1b;color:#f0d19b}
+.investigation-record-list,.investigation-note-list,.investigation-board-list,.investigation-timeline{display:grid;gap:9px}
+.investigation-record,.investigation-note-card,.investigation-conflict,.investigation-link-card,.investigation-timeline-item{padding:12px;border:1px solid #59432e;background:linear-gradient(145deg,#211912,#15110e)}
+.investigation-record-top{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.investigation-record-category,.investigation-record-status{font-size:8px;color:#c6a575}
+.investigation-record-status{padding:4px 6px;border:1px solid #65513a}
+.investigation-record-status.status-confirmed{color:#a9c49a;border-color:#55704c}
+.investigation-record-status.status-disproved{color:#d99a8c;border-color:#84534a}
+.investigation-record h4{margin:8px 0;color:#f0dfc4;font:500 15px Georgia,serif}
+.investigation-record-description,.investigation-conflict p,.investigation-link-card p,.investigation-timeline-item p{margin:6px 0;color:#c1b19a;font-size:10px;line-height:1.6}
+.investigation-record-meta{display:block;margin-top:8px;color:#99876d;font-size:9px}
+.investigation-record-controls,.investigation-tool-buttons{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}
+.investigation-status-select{min-height:34px;padding:5px 8px;border:1px solid #665039;background:#17120f;color:#e8d5b6;font-size:10px}
+.investigation-inline-button{min-height:32px;padding:6px 9px;border:1px solid #765735;background:#2c2118;color:#e8c58e;font-size:9px}
+.investigation-empty,.investigation-help,.investigation-tools p{margin:0;padding:12px;border:1px dashed #5c4935;color:#a99a86;font-size:10px;line-height:1.6}
+.investigation-conflicts,.investigation-tools{display:grid;gap:9px;margin-top:17px;padding:13px;border:1px solid #624a31;background:#19130f}
+.investigation-conflict{margin-top:8px}.investigation-conflict b,.investigation-link-card b{color:#ead8ba;font-size:11px}
+.investigation-note-form,.investigation-link-form{display:grid;gap:8px;padding:12px;border:1px solid #624a31;background:#19130f}
+.investigation-check{display:flex;align-items:center;gap:8px;color:#b9a88e;font-size:10px}
+.investigation-check input{accent-color:#b58a54}
+.investigation-note-card>p{margin:0;color:#e1d1b6;font-size:11px;line-height:1.6;white-space:pre-wrap}
+.investigation-important{display:inline-block;margin-top:7px;color:#e8c58e;font-size:9px}
+.investigation-timeline-item{display:grid;gap:5px;border-left:3px solid #8b673e}
+.investigation-timeline-item small{color:#c49a61;font-size:9px}
+.investigation-timeline-item b{color:#ead8ba;font:500 13px Georgia,serif}
+.investigation-tools{margin-bottom:20px}
+.investigation-tool-status{min-height:15px!important;padding:0!important;border:0!important;color:#d4bd92!important}
+.investigation-toast{position:fixed;z-index:1000;left:50%;bottom:calc(82px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(92vw,420px);padding:12px 15px;border:1px solid #b58a54;background:#21180f;color:#f0d19b;text-align:center;font-size:11px;box-shadow:0 10px 30px #0009}
+.investigation-toast[hidden]{display:none}
+.investigation-nav-item svg{stroke:#d9bd91}
+@media(max-width:520px){.investigation-screen{padding:13px 9px 24px}.investigation-header{padding:13px}.investigation-header h2{font-size:21px}.investigation-tabs{gap:2px}.investigation-tab{font-size:8px}.investigation-tool-buttons>*{flex:1 1 44%}.bottom-game-nav{grid-template-columns:repeat(6,minmax(0,1fr))}}
