@@ -101,7 +101,7 @@ function selectRace(key){const race=races[key];if(!race)return;selectedRace=key;
 cards.forEach(card=>card.addEventListener("click",()=>selectRace(card.dataset.race)));
 nameInput.addEventListener("input",()=>{nameInput.value=nameInput.value.replace(/[<>]/g,"");updateStart();});
 startButton.addEventListener("click",()=>{if(!selectedRace)return;if(nameInput.value.trim().length<2){nameInput.focus();nameInput.setAttribute("aria-invalid","true");document.querySelector("#name-hint").textContent="Сначала введи имя персонажа (минимум 2 символа).";return;}nameInput.removeAttribute("aria-invalid");document.querySelector("#name-hint").textContent="От 2 до 20 символов. Имя можно будет увидеть в игровом мире.";const race=races[selectedRace];document.querySelector("#hero-display-name").textContent=nameInput.value.trim();document.querySelector("#hero-display-race").textContent=race.name;updateHeroAvatar(selectedRace);document.querySelector(".creation-shell").hidden=true;document.querySelector("#game-menu").hidden=false;saveGame();document.title="Пепел королевства — "+nameInput.value.trim();window.scrollTo({top:0,behavior:"instant"});});
-if("serviceWorker" in navigator&&location.protocol!=="file:"){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=quest-journal-26").catch(error=>console.warn("PWA cache registration failed:",error)));}
+if("serviceWorker" in navigator&&location.protocol!=="file:"){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=investigation-journal-v1").catch(error=>console.warn("PWA cache registration failed:",error)));}
 
 
 /* World map: location discovery and key-gated progression */
@@ -267,7 +267,7 @@ function advanceGameTime(minutes,options={}){
   updateForestStatus();
   if(diseaseRemainingMs===0)setForestFeedback("Недуг прошёл. Ты снова чувствуешь себя лучше.");
  }
- updateGameClockHud();scheduleSave();
+ updateGameClockHud();if(window.AshesInvestigation)window.AshesInvestigation.setGameTime(gameDay,gameTimeMinutes);scheduleSave();
 }
 function updateEnergyHud(){
  const value=document.querySelector("#energy-value"),fill=document.querySelector(".vital-row.energy .vital-track span");
@@ -616,6 +616,7 @@ function restoreGame(){
  const selected=validLocations.includes(world.selected)?world.selected:worldState.current;
  renderLocation((selected==="ruins"&&!worldState.ruinsUnlocked)||(selected==="gremlinLair"&&!worldState.keykeeperKeyFound)?worldState.current:selected);
  document.querySelector("#current-location-name").textContent=worldLocations[worldState.current].title;
+ if(window.AshesInvestigation)window.AshesInvestigation.setGameTime(gameDay,gameTimeMinutes);
  setSaveStatus("Сохранение загружено");
  return true;
 }
@@ -1229,6 +1230,79 @@ document.querySelector("#combat-finish").addEventListener("click",()=>{
  document.querySelector("#combat-overlay").hidden=true;
  document.querySelector(".game-shell").classList.remove("combat-active");
  activeEnemy=null;updateHealthHud();updateForestStatus();scheduleSave();
+});
+
+/* Investigation journal UI */
+function initInvestigationJournal(){
+ const api=window.AshesInvestigation;if(!api)return;
+ const root=document.querySelector("#screen-investigation");if(!root)return;
+ const $=selector=>root.querySelector(selector);
+ const allRecords=()=>{const s=api.getSnapshot();return [...s.rumors.map(x=>({...x,category:"rumors"})),...s.clues.map(x=>({...x,category:"clues"})),...s.sources.map(x=>({...x,category:"sources"}))];};
+ let category="all",status="all",activeTab="records",editingNoteId=null;
+ const categoryName={rumors:"Слух",clues:"Улика",sources:"Свидетельство"};
+ const statusName={unverified:"Не проверено",confirmed:"Подтверждено",disproved:"Опровергнуто"};
+ const formatTime=t=>t?"День "+t.day+" · "+String(Math.floor(t.minutes/60)).padStart(2,"0")+":"+String(t.minutes%60).padStart(2,"0"):"Время неизвестно";
+ const make=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el;};
+ function addRecordCard(item){
+  const card=make("article","investigation-record");const top=make("div","investigation-record-top");
+  top.append(make("span","investigation-record-category",categoryName[item.category]||"Запись"),make("span","investigation-record-status status-"+item.status,statusName[item.status]));
+  card.append(top,make("h4","",item.title),make("p","investigation-record-description",item.description||"Описание пока отсутствует."));
+  const source=item.sourceId?allRecords().find(x=>x.id===item.sourceId):null;
+  card.append(make("small","investigation-record-meta",(source?"Источник: "+source.title+" · ":"")+formatTime(item.gameTime)));
+  const controls=make("div","investigation-record-controls");const select=make("select","investigation-status-select");select.setAttribute("aria-label","Изменить статус записи");
+  [["unverified","Не проверено"],["confirmed","Подтверждено"],["disproved","Опровергнуто"]].forEach(([v,l])=>{const o=make("option","",l);o.value=v;select.append(o);});select.value=item.status;
+  select.addEventListener("change",()=>{const fn=item.category==="rumors"?api.setRumorStatus:item.category==="clues"?api.setClueStatus:api.setSourceStatus;fn(item.id,select.value);});
+  controls.append(select);card.append(controls);return card;
+ }
+ function refresh(){
+  const s=api.getSnapshot(),records=allRecords(),query=$("#investigation-search").value.trim().toLocaleLowerCase("ru");
+  const filtered=records.filter(x=>(category==="all"||category===x.category)&&(status==="all"||status===x.status)&&(!query||[x.title,x.description,x.sourceId].join(" ").toLocaleLowerCase("ru").includes(query))).sort((a,b)=>b.createdAt-a.createdAt);
+  const list=$("#investigation-record-list");list.replaceChildren();
+  if(!filtered.length)list.append(make("p","investigation-empty","Пока нет записей по выбранным условиям."));
+  filtered.forEach(x=>list.append(addRecordCard(x)));
+  const conflicts=$("#investigation-conflict-list");conflicts.replaceChildren();
+  if(!s.contradictions.length)conflicts.append(make("p","investigation-empty","Противоречий пока не обнаружено."));
+  s.contradictions.forEach(c=>{const first=records.find(x=>x.id===c.firstId),second=records.find(x=>x.id===c.secondId);const row=make("article","investigation-conflict");row.append(make("b","",((first&&first.title)||"Неизвестная запись")+" ↔ "+((second&&second.title)||"Неизвестная запись")),make("p","",c.description),make("small","",c.status==="resolved"?"Отмечено как разрешённое":"Не разрешено"));
+   const btn=make("button","investigation-inline-button",c.status==="resolved"?"Вернуть в открытые":"Отметить разрешённым");btn.type="button";btn.addEventListener("click",()=>api.setContradictionStatus(c.id,c.status==="resolved"?"open":"resolved"));row.append(btn);conflicts.append(row);});
+  const options=records.map(x=>({value:x.id,label:x.title}));
+  ["#investigation-note-related","#investigation-link-from","#investigation-link-to"].forEach(sel=>{const el=$(sel),previous=el.value;el.replaceChildren();if(sel.includes("note")){const op=make("option","","Без связи");op.value="";el.append(op);}options.forEach(item=>{const op=make("option","",item.label);op.value=item.value;el.append(op);});if(options.some(x=>x.value===previous))el.value=previous;});
+  const notes=$("#investigation-note-list");notes.replaceChildren();
+  if(!s.notes.length)notes.append(make("p","investigation-empty","Личных заметок пока нет."));
+  s.notes.slice().sort((a,b)=>b.updatedAt-a.updatedAt).forEach(note=>{const card=make("article","investigation-note-card");card.append(make("p","",note.text));if(note.important)card.append(make("span","investigation-important","★ Важная заметка"));const linked=records.find(x=>x.id===note.relatedId);if(linked)card.append(make("small","", "Связана с: "+linked.title));card.append(make("small","investigation-record-meta",formatTime(note.gameTime)));
+   const actions=make("div","investigation-record-controls");const edit=make("button","investigation-inline-button","Изменить");edit.type="button";edit.addEventListener("click",()=>{editingNoteId=note.id;$("#investigation-note-text").value=note.text;$("#investigation-note-related").value=note.relatedId||"";$("#investigation-note-important").checked=note.important;$("#investigation-note-form button[type=submit]").textContent="Сохранить изменения";$("#investigation-note-text").focus();});
+   const del=make("button","investigation-inline-button","Удалить");del.type="button";del.addEventListener("click",()=>{if(window.confirm("Удалить эту личную заметку?"))api.deleteNote(note.id);});actions.append(edit,del);card.append(actions);notes.append(card);});
+  const board=$("#investigation-board-list");board.replaceChildren();
+  if(!s.links.length)board.append(make("p","investigation-empty","Пока нет собственных связей. Выбери две записи выше, чтобы соединить их."));
+  s.links.forEach(link=>{const a=records.find(x=>x.id===link.fromId),b=records.find(x=>x.id===link.toId);const card=make("article","investigation-link-card");card.append(make("b","",(a&&a.title||"Запись")+" ↔ "+(b&&b.title||"Запись")),make("p","",link.label||"Связь без пояснения"));board.append(card);});
+  const timeline=$("#investigation-timeline");timeline.replaceChildren();
+  if(!s.events.length)timeline.append(make("p","investigation-empty","История расследования начнётся с первой зацепки."));
+  s.events.slice().sort((a,b)=>(a.gameTime.day-b.gameTime.day)||(a.gameTime.minutes-b.gameTime.minutes)||(a.createdAt-b.createdAt)).forEach(item=>{const row=make("article","investigation-timeline-item");row.append(make("small","",formatTime(item.gameTime)),make("b","",item.title),make("p","",item.description));timeline.append(row);});
+  const unread=$("#investigation-unread");unread.hidden=!s.unreadCount;unread.querySelector("b").textContent=String(s.unreadCount);
+  ["records","conflicts","changes"].forEach((key,i)=>{$("#investigation-notify-"+(i===0?"records":i===1?"conflicts":"changes")).checked=s.notificationPrefs[key==="records"?"newRecords":key==="conflicts"?"conflicts":"changes"];});
+  const nav=document.querySelector('.nav-item[data-screen="investigation"]');if(nav)nav.hidden=records.length===0;
+ }
+ function switchTab(tab){activeTab=tab;root.querySelectorAll("[data-investigation-tab]").forEach(b=>{const on=b.dataset.investigationTab===tab;b.classList.toggle("is-active",on);b.setAttribute("aria-pressed",String(on));});root.querySelectorAll("[data-investigation-pane]").forEach(p=>p.hidden=p.dataset.investigationPane!==tab);}
+ root.querySelectorAll("[data-investigation-tab]").forEach(b=>b.addEventListener("click",()=>switchTab(b.dataset.investigationTab)));
+ root.querySelectorAll("[data-category]").forEach(b=>b.addEventListener("click",()=>{category=b.dataset.category;root.querySelectorAll("[data-category]").forEach(x=>x.classList.toggle("is-active",x===b));refresh();}));
+ root.querySelectorAll("[data-status]").forEach(b=>b.addEventListener("click",()=>{status=b.dataset.status;root.querySelectorAll("[data-status]").forEach(x=>x.classList.toggle("is-active",x===b));refresh();}));
+ $("#investigation-search").addEventListener("input",refresh);
+ $("#investigation-note-form").addEventListener("submit",e=>{e.preventDefault();const text=$("#investigation-note-text").value;const relatedId=$("#investigation-note-related").value;const important=$("#investigation-note-important").checked;if(editingNoteId)api.updateNote(editingNoteId,{text,relatedId,important});else api.addNote(text,relatedId,important);editingNoteId=null;$("#investigation-note-form").reset();$("#investigation-note-form button[type=submit]").textContent="Сохранить заметку";refresh();});
+ $("#investigation-link-form").addEventListener("submit",e=>{e.preventDefault();const id=api.addLink($("#investigation-link-from").value,$("#investigation-link-to").value,$("#investigation-link-label").value);if(!id){$("#investigation-tool-status").textContent="Не удалось создать связь. Выбери две разные записи.";return;}$("#investigation-link-label").value="";refresh();});
+ $("#investigation-backup").addEventListener("click",()=>{$("#investigation-tool-status").textContent=api.createBackup()?"Резервная копия сохранена на этом устройстве.":"Не удалось создать копию. Проверь свободное место в хранилище.";});
+ $("#investigation-restore-backup").addEventListener("click",()=>{if(!window.confirm("Заменить текущий журнал последней резервной копией? Сначала будет создана копия текущего состояния."))return;api.createBackup();const ok=api.restoreBackup();$("#investigation-tool-status").textContent=ok?"Резервная копия восстановлена.":"Резервная копия не найдена или повреждена.";});
+ $("#investigation-export").addEventListener("click",()=>{try{const blob=new Blob([api.exportData()],{type:"application/json"}),url=URL.createObjectURL(blob),a=make("a");a.href=url;a.download="ashes-kingdom-investigation.json";document.body.append(a);a.click();a.remove();window.setTimeout(()=>URL.revokeObjectURL(url),1500);$("#investigation-tool-status").textContent="Файл экспорта подготовлен."; }catch(error){$("#investigation-tool-status").textContent="Экспорт не удался.";console.warn(error);}});
+ $("#investigation-import-trigger").addEventListener("click",()=>$("#investigation-import-file").click());
+ $("#investigation-import-file").addEventListener("change",async e=>{const file=e.target.files&&e.target.files[0];if(!file)return;try{const raw=await file.text();if(!window.confirm("Импорт заменит текущий журнал. Перед заменой будет создана резервная копия. Продолжить?"))return;const ok=api.importData(raw);$("#investigation-tool-status").textContent=ok?"Журнал импортирован.":"Файл не распознан или повреждён.";refresh();}catch(error){$("#investigation-tool-status").textContent="Не удалось прочитать файл.";console.warn(error);}finally{e.target.value="";}});
+ [["records","newRecords"],["conflicts","conflicts"],["changes","changes"]].forEach(([id,key])=>$("#investigation-notify-"+id).addEventListener("change",()=>{const snapshot=api.getSnapshot();snapshot.notificationPrefs[key]= $("#investigation-notify-"+id).checked;api.setNotificationPrefs(snapshot.notificationPrefs);}));
+ $("#investigation-unread").addEventListener("click",()=>api.markRead());
+ refresh();
+}
+window.addEventListener("load",()=>{
+ initInvestigationJournal();
+ window.addEventListener("ashes-investigation-updated",()=>{if(window.AshesInvestigation){const screen=document.querySelector("#screen-investigation");if(screen)screen.dispatchEvent(new CustomEvent("refresh"));}});
+ window.addEventListener("ashes-investigation-notice",event=>{const detail=event.detail;if(!detail)return;const toast=document.querySelector("#investigation-toast");if(toast){toast.textContent=detail.title;toast.hidden=false;window.clearTimeout(toast._hideTimer);toast._hideTimer=window.setTimeout(()=>{toast.hidden=true;},3200);}});
+ const screen=document.querySelector("#screen-investigation");if(screen)screen.addEventListener("refresh",()=>{const search=document.querySelector("#investigation-search");if(search)search.dispatchEvent(new Event("input"));});
+ const api=window.AshesInvestigation;if(api){const snapshot=api.getSnapshot();api.setGameTime(gameDay,gameTimeMinutes);const nav=document.querySelector('.nav-item[data-screen="investigation"]');if(nav)nav.hidden=!(snapshot.rumors.length||snapshot.clues.length||snapshot.sources.length);}
 });
 
 /* Main navigation: screen switching and subtle synthesized UI feedback. */
