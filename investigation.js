@@ -54,6 +54,7 @@
       notes,
       links,
       contradictions,
+      dialogueFlags:source.dialogueFlags&&typeof source.dialogueFlags==="object"?Object.fromEntries(Object.entries(source.dialogueFlags).filter(([key,value])=>/^[a-z0-9_]{1,80}$/i.test(key)&&typeof value==="boolean").slice(0,200)): {},
       updatedAt:Number.isFinite(source.updatedAt)?source.updatedAt:Date.now()
     };
   }
@@ -128,6 +129,12 @@
     save:persist,
     getSnapshot,
     setCaseStatus,
+    hasFlag:key=>state.dialogueFlags[cleanText(key,80)]===true,
+    setFlag:(key,value=true)=>{
+      key=cleanText(key,80);
+      if(!/^[a-z0-9_]{1,80}$/i.test(key))return false;
+      state.dialogueFlags[key]=value===true;persist();return true;
+    },
     addRumor:data=>addRecord("rumors","rumor",data),
     addClue:data=>addRecord("clues","clue",data),
     addSource:data=>addRecord("sources","source",data),
