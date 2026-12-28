@@ -975,7 +975,7 @@ function finishCombat(victory){
  }
  renderCombatVitals();updateHealthHud();updateForestStatus();scheduleSave();
 }
-function enemyTurn(){
+function enemyTurn(damageScale=1,forceHit=false){
  if(hiddenTurns>0){
   hiddenTurns--;
   const healed=Math.min(2,maximumHealth-currentHealth);
@@ -983,12 +983,12 @@ function enemyTurn(){
   combatLog("Ты остаёшься незамеченным. Враг теряет тебя из виду, ты восстанавливаешь "+healed+" HP. Безопасных ходов осталось: "+hiddenTurns+".");
   renderCombatVitals();updateHealthHud();return;
  }
- if(Math.random()<Math.min(.5,getSkillLevel("dodge")*.04)){
+ if(!forceHit&&Math.random()<Math.min(.5,getSkillLevel("dodge")*.04)){
   playCombatEffect(".player-combatant .combatant-art","dodge","УКЛОНЕНИЕ");combatLog("Ты уходишь от удара благодаря Шагу сумрака.");return;
  }
  const raw=activeEnemy.damageMin+Math.floor(Math.random()*(activeEnemy.damageMax-activeEnemy.damageMin+1));
  const enemyPower=activeEnemy.damageMultiplier||1;
- const boosted=Math.ceil(raw*enemyPower*(diseaseRemainingMs>0?1.3:1));
+ const boosted=Math.ceil(raw*damageScale*enemyPower*(diseaseRemainingMs>0?1.3:1));
  const armorDefense=["helmet","chest","pants","boots"].reduce((total,slot)=>{const item=inventoryState.equipment[slot];return total+(item&&Number.isFinite(item.defense)?item.defense:0);},0);
  const damage=Math.max(1,boosted-armorDefense);
  currentHealth=Math.max(0,currentHealth-damage);
@@ -1008,11 +1008,21 @@ function playerCombatAction(action){
  if(!spendEnergy(ENERGY_COMBAT_COST,"combat"))return;
  advanceGameTime(1);
  if(action==="hide"){
+  const caught=Math.random()<.5;
+  let hideMessage="";
+  if(caught){
+   const reducedDamageScale=.35+Math.random()*.35;
+   enemyTurn(reducedDamageScale,true);
+   if(currentHealth<=0||combatFinished)return;
+   hideMessage="Противник заметил тебя и задел при попытке скрыться. ";
+  }else{
+   hideMessage="Тебе удалось скрыться без ответного удара. ";
+  }
   hiddenTurns=2;
   playCombatEffect(".player-combatant .combatant-art","hide","СКРЫТНОСТЬ");
   const healed=Math.min(2,maximumHealth-currentHealth);
   currentHealth+=healed;
-  combatLog("Ты скрываешься в зарослях на два хода и восстанавливаешь "+healed+" HP.");
+  combatLog(hideMessage+"Ты скрываешься в зарослях на два хода и восстанавливаешь "+healed+" HP. Противник не сможет атаковать, пока ты скрыт.");
   combatRound++;document.querySelector("#combat-round").textContent="ХОД "+combatRound;
   renderCombatVitals();updateHealthHud();scheduleSave();return;
  }
