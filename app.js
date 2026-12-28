@@ -1056,12 +1056,12 @@ function maybeForestEncounter(){
 function gatherForest(itemKey){
  if(worldState.current!=="forest"||document.querySelector("#combat-overlay").hidden===false)return;
  if(currentEnergy<ENERGY_ACTION_COST){spendEnergy(ENERGY_ACTION_COST,"forest");return;}
- if(maybeForestEncounter()){spendEnergy(ENERGY_ACTION_COST,"forest");advanceGameTime(10);return;}
  const amount=1+(Math.random()<Math.min(.7,.24+getSkillLevel("gather")*.05)?1:0);
  const added=addForestItem(itemKey,amount);
  if(!added){setForestFeedback("В сумке нет свободного места. Освободи ячейку, прежде чем собирать находки.");return;}
  if(!spendEnergy(ENERGY_ACTION_COST,"forest"))return;
  advanceGameTime(10);
+ if(maybeForestEncounter())return;
  const message="Ты нашёл: "+forestItems[itemKey].name+(added>1?" × "+added:"")+".";
  setForestFeedback(message);scheduleSave();
 }
@@ -1197,8 +1197,8 @@ function playerCombatAction(action){
   combatRound++;document.querySelector("#combat-round").textContent="ХОД "+combatRound;
   renderCombatVitals();updateHealthHud();scheduleSave();return;
  }
- const chance=action==="normal" ? 0.70 : 0.30;
- const hit=Math.random()<chance;
+ const chance=(action==="normal" ? 0.70 : 0.30)+getSkillLevel("accuracy")*.04;
+ const hit=Math.random()<Math.min(.95,chance);
  let message;
  if(hit){
   const base=action==="normal"?2+Math.floor(Math.random()*3):5+Math.floor(Math.random()*3);
