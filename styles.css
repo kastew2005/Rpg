@@ -649,3 +649,33 @@ img,svg,video,canvas{
 .quest-objectives li>span:first-child{flex:none;color:#c49a61}
 .quest-objectives li.is-done{color:#829176;text-decoration:line-through}
 @media(max-width:520px){.quest-journal{padding:13px 11px}.quest-journal-heading h3{font-size:17px}.quest-entry{padding:10px}}
+
+/* First tavern investigation conversation. */
+.investigation-entry-note{padding:11px 12px;border:1px solid #735638;background:linear-gradient(135deg,#2c2118,#19130f);color:#cdbb9e;font-size:10px;line-height:1.65}
+.investigation-entry-note strong{display:block;margin-bottom:5px;color:#edcf9c;font:500 14px Georgia,serif}
+
+.investigation-witnesses{display:grid;gap:8px}
+.investigation-witnesses .place-action-button{width:100%;text-align:left}
+.investigation-witnesses .place-action-button:disabled{opacity:.55;cursor:default}
+
+/* Tavern location: a dedicated room scene, separate from its interaction controls. */
+.tavern-interior{display:grid;gap:10px;margin-top:15px;padding:12px;border:1px solid #80603d;background:linear-gradient(145deg,#241a13,#120e0b);box-shadow:inset 0 0 28px #0008}
+.tavern-interior-heading{display:grid;gap:4px}
+.tavern-interior-heading>span{color:#e8c58e;font:600 10px Cinzel,Georgia,serif;letter-spacing:.16em}
+.tavern-interior-heading small{color:#a99578;font-size:9px;line-height:1.5}
+.tavern-room-art{position:relative;isolation:isolate;display:grid;grid-template-columns:1fr 1fr;align-items:end;gap:12px;min-height:190px;overflow:hidden;padding:15px;background:radial-gradient(ellipse at 70% 70%,#7d4827 0%,transparent 34%),linear-gradient(180deg,#30251d 0%,#1d1712 58%,#100d0b 100%);border:1px solid #6c4a2d}
+.tavern-room-art:before{content:"";position:absolute;inset:0;z-index:-1;background:repeating-linear-gradient(90deg,transparent 0 48px,#a77b4a12 49px 51px),linear-gradient(180deg,transparent 0 65%,#0a0807aa 100%)}
+.tavern-window-light{position:absolute;right:13%;top:12%;width:24%;height:43%;border:5px solid #503722;background:linear-gradient(145deg,#27333a,#59605a 48%,#b07b43);box-shadow:0 0 28px #d29a5833,inset 0 0 0 2px #b58a5b}
+.tavern-window-light:after{content:"";position:absolute;left:48%;top:0;bottom:0;border-left:2px solid #493421}
+.tavern-fireplace{position:relative;z-index:1;display:grid;place-items:center;width:78px;height:91px;border:7px solid #4b3829;border-bottom-width:12px;background:radial-gradient(ellipse at 50% 90%,#e6a14a 0 12%,#9b4524 28%,#21140e 62%);box-shadow:0 0 22px #e58b3c55;color:#ffc77a;font-size:27px}
+.tavern-counter{position:relative;z-index:1;justify-self:end;width:100%;height:42px;border:2px solid #80572f;background:linear-gradient(180deg,#9a6939,#4a2e1b 35%,#24170f);box-shadow:0 9px 0 #120c08}
+.tavern-counter:before{content:"";position:absolute;left:8%;right:8%;top:-10px;height:9px;background:#b17d46;border:1px solid #d0a16a}
+.tavern-table{position:absolute;left:38%;bottom:18px;width:78px;height:15px;border-radius:50%;background:#8c5c32;box-shadow:0 7px 0 -3px #402615,0 13px 0 -5px #24170f}
+.tavern-room-caption{grid-column:1/-1;position:relative;z-index:1;max-width:90%;color:#c6ad89;font-size:9px;line-height:1.55;text-shadow:0 2px 4px #000}
+.tavern-occupants{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.tavern-occupant{display:flex;align-items:center;gap:8px;min-width:0;padding:8px;border:1px solid #59412a;background:#17120e}
+.tavern-occupant-mark{display:grid;place-items:center;flex:none;width:29px;height:29px;border:1px solid #8a6740;color:#e5bd7c;background:#2c2016;font-size:15px}
+.tavern-occupant-copy{display:grid;gap:3px;min-width:0}
+.tavern-occupant-copy strong{color:#e8d5b6;font:500 11px Georgia,serif}
+.tavern-occupant-copy small{color:#a99578;font-size:8px;line-height:1.4}
+@media(max-width:520px){.tavern-interior{padding:9px}.tavern-room-art{min-height:170px;padding:10px;gap:8px}.tavern-fireplace{width:63px;height:78px}.tavern-occupants{grid-template-columns:1fr}.tavern-room-caption{max-width:100%}}
