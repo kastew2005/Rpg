@@ -771,6 +771,30 @@ function renderTavernWitnessButtons(actions){
  });
  actions.append(panel);
 }
+function createTavernInterior(){
+ const scene=document.createElement("section");scene.className="tavern-interior";scene.setAttribute("aria-label","Зал таверны");
+ const header=document.createElement("div");header.className="tavern-interior-heading";
+ const label=document.createElement("span");label.textContent="ЗАЛ ТАВЕРНЫ";
+ const mood=document.createElement("small");mood.textContent="Треск очага · гул голосов · запах древесного дыма";header.append(label,mood);
+ const room=document.createElement("div");room.className="tavern-room-art";room.setAttribute("role","img");room.setAttribute("aria-label","Тёплый деревянный зал таверны с каменным очагом, стойкой и столами");
+ const windowLight=document.createElement("div");windowLight.className="tavern-window-light";
+ const fireplace=document.createElement("div");fireplace.className="tavern-fireplace";fireplace.textContent="🔥";
+ const counter=document.createElement("div");counter.className="tavern-counter";
+ const table=document.createElement("div");table.className="tavern-table";
+ const roomCaption=document.createElement("div");roomCaption.className="tavern-room-caption";roomCaption.textContent="У очага можно согреться и перевести дух. За соседними столами обсуждают новости Златобора.";
+ room.append(windowLight,fireplace,counter,table,roomCaption);
+ const occupants=document.createElement("div");occupants.className="tavern-occupants";
+ const people=[["♨","Хозяин таверны","За стойкой · знает городские истории"],["◉","Старожил","У очага · помнит прежний Златобор"],["⌁","Бывший работник","У дальнего стола · не любит лишних вопросов"],["✧","Путешественник","У окна · собирает дорожные байки"]];
+ people.forEach(([symbol,name,detail])=>{
+  const card=document.createElement("div");card.className="tavern-occupant";
+  const mark=document.createElement("span");mark.className="tavern-occupant-mark";mark.textContent=symbol;
+  const copy=document.createElement("span");copy.className="tavern-occupant-copy";
+  const title=document.createElement("strong");title.textContent=name;
+  const note=document.createElement("small");note.textContent=detail;
+  copy.append(title,note);card.append(mark,copy);occupants.append(card);
+ });
+ scene.append(header,room,occupants);return scene;
+}
 function openCityPlace(key){
  const place=cityPlaces[key];if(!place)return;
  placeGrid.closest(".city-place-grid").hidden=true;
@@ -780,6 +804,8 @@ function openCityPlace(key){
  document.querySelector("#place-description").textContent=place.description;
  placeFeedback.hidden=true;placeFeedback.textContent="";
  const actions=document.querySelector("#place-actions");actions.replaceChildren();
+ const previousTavernScene=placeDetail.querySelector(".tavern-interior");if(previousTavernScene)previousTavernScene.remove();
+ if(key==="tavern")actions.before(createTavernInterior());
  if(key==="buyer"){buyerSelectedIndex=-1;renderBuyerInventory();return;}
  if(key==="home"){
   const note=document.createElement("small");note.className="tavern-energy-note";note.textContent="Сон на полу · 8 игровых часов";
