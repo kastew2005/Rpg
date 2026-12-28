@@ -726,7 +726,7 @@ function renderTavernInvestigationSummary(actions){
   snapshot.rumors.forEach(rumor=>{
    const title=document.createElement("b");title.textContent=rumor.title;
    const description=document.createElement("p");description.textContent=rumor.description;
-   const status=document.createElement("small");status.textContent=rumor.status==="confirmed"?"Подтверждено":rumor.status==="disproved"?"Опровергнуто":"Не подтверждено";
+   const status=document.createElement("small");status.textContent=rumor.status==="confirmed"?"Подтверждено":rumor.status==="disproved"?"Опровергнуто":"Не проверено";
    panel.append(title,description,status);
   });
  }
