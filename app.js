@@ -754,10 +754,27 @@ function openCityPlace(key){
    currentMana=maximumMana;updateManaHud();scheduleSave();showPlaceFeedback("Ты отдохнул у очага. Запас маны полностью восстановлен.");
   });
   const rumorButton=document.createElement("button");
-  rumorButton.type="button";rumorButton.className="place-action-button secondary";rumorButton.textContent="Послушать слухи";
+  rumorButton.type="button";rumorButton.className="place-action-button secondary";
+  rumorButton.textContent="Поговорить с хозяином таверны";
   rumorButton.addEventListener("click",()=>{
-   if(Math.random()<0.05)showPlaceFeedback("Тебе удалось уловить интересный слух. Подробные городские слухи появятся в будущих обновлениях.");
-   else showPlaceFeedback("Ты прислушался к разговорам, но ничего полезного не услышал. Шанс узнать слух — 5%.");
+   const investigation=window.AshesInvestigation;
+   if(!investigation){showPlaceFeedback("Сейчас не удаётся открыть записи расследования. Попробуй позже.");return;}
+   const flags=investigation.getSnapshot().dialogueFlags||{};
+   if(!flags.tavern_keeper_greeted){
+    investigation.setFlag("tavern_keeper_greeted",true);
+    investigation.addSource({id:"source-tavern-keeper",title:"Хозяин таверны",description:"Давно живёт в Златоборе, знает городские истории и собирает рассказы старожилов. Его сведения требуют проверки."});
+    showPlaceFeedback("Хозяин вытирает кружку и приветливо кивает. «Добро пожаловать в Златобор. Дорога нынче неспокойная. Если задержишься, у моего очага услышишь немало городских историй». За разговором он вскользь упоминает старое поместье на окраине.");
+    rumorButton.textContent="Расспросить о старом поместье";
+    return;
+   }
+   if(!flags.tavern_estate_first_question){
+    investigation.setFlag("tavern_estate_first_question",true);
+    investigation.addRumor({id:"rumor-estate-prominent-family",title:"Прежняя влиятельная семья",description:"По словам хозяина таверны, когда-то в старом поместье жила влиятельная семья, имевшая вес в делах Златобора. Почему дом опустел, хозяин пока не знает. Сведения основаны на городских рассказах и не подтверждены.",sourceId:"source-tavern-keeper",status:"unverified"});
+    showPlaceFeedback("«Поместье? Да, прежде там жила влиятельная семья. Не простые люди — к их слову прислушивались в городе. А потом дом опустел. Что именно случилось, я тебе сейчас не скажу: одни говорят одно, другие — совсем другое». В журнале расследования появилась первая неподтверждённая запись.");
+    rumorButton.textContent="Продолжить разговор";
+    return;
+   }
+   showPlaceFeedback("Хозяин пожимает плечами: «Я рассказал всё, что знаю наверняка. За подробностями лучше поговорить со старожилами и заглянуть в городской архив. Да и на рынке иной раз слышно занятное». Похоже, стоит проверить его слова в других местах.");
   });
   const questButton=document.createElement("button");
   questButton.type="button";questButton.className="place-action-button secondary";questButton.textContent="Взять задание";
