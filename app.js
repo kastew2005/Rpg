@@ -1279,7 +1279,7 @@ function initInvestigationJournal(){
   s.events.slice().sort((a,b)=>(a.gameTime.day-b.gameTime.day)||(a.gameTime.minutes-b.gameTime.minutes)||(a.createdAt-b.createdAt)).forEach(item=>{const row=make("article","investigation-timeline-item");row.append(make("small","",formatTime(item.gameTime)),make("b","",item.title),make("p","",item.description));timeline.append(row);});
   const unread=$("#investigation-unread");unread.hidden=!s.unreadCount;unread.querySelector("b").textContent=String(s.unreadCount);
   ["records","conflicts","changes"].forEach((key,i)=>{$("#investigation-notify-"+(i===0?"records":i===1?"conflicts":"changes")).checked=s.notificationPrefs[key==="records"?"newRecords":key==="conflicts"?"conflicts":"changes"];});
-  const nav=document.querySelector('.nav-item[data-screen="investigation"]');if(nav)nav.hidden=records.length===0;
+  const nav=document.querySelector('.nav-item[data-screen="investigation"]');if(nav)nav.hidden=!(s.rumors.length||s.clues.length||s.documents.length);
  }
  function switchTab(tab){activeTab=tab;root.querySelectorAll("[data-investigation-tab]").forEach(b=>{const on=b.dataset.investigationTab===tab;b.classList.toggle("is-active",on);b.setAttribute("aria-pressed",String(on));});root.querySelectorAll("[data-investigation-pane]").forEach(p=>p.hidden=p.dataset.investigationPane!==tab);}
  root.querySelectorAll("[data-investigation-tab]").forEach(b=>b.addEventListener("click",()=>switchTab(b.dataset.investigationTab)));
@@ -1302,7 +1302,7 @@ window.addEventListener("load",()=>{
  window.addEventListener("ashes-investigation-updated",()=>{if(window.AshesInvestigation){const screen=document.querySelector("#screen-investigation");if(screen)screen.dispatchEvent(new CustomEvent("refresh"));}});
  window.addEventListener("ashes-investigation-notice",event=>{const detail=event.detail;if(!detail)return;const toast=document.querySelector("#investigation-toast");if(toast){toast.textContent=detail.title;toast.hidden=false;window.clearTimeout(toast._hideTimer);toast._hideTimer=window.setTimeout(()=>{toast.hidden=true;},3200);}});
  const screen=document.querySelector("#screen-investigation");if(screen)screen.addEventListener("refresh",()=>{const search=document.querySelector("#investigation-search");if(search)search.dispatchEvent(new Event("input"));});
- const api=window.AshesInvestigation;if(api){const snapshot=api.getSnapshot();api.setGameTime(gameDay,gameTimeMinutes);const nav=document.querySelector('.nav-item[data-screen="investigation"]');if(nav)nav.hidden=!(snapshot.rumors.length||snapshot.clues.length||snapshot.sources.length);}
+ const api=window.AshesInvestigation;if(api){const snapshot=api.getSnapshot();api.setGameTime(gameDay,gameTimeMinutes);const nav=document.querySelector('.nav-item[data-screen="investigation"]');if(nav)nav.hidden=!(snapshot.rumors.length||snapshot.clues.length||snapshot.documents.length);}
 });
 
 /* Main navigation: screen switching and subtle synthesized UI feedback. */
