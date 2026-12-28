@@ -77,13 +77,13 @@
  function deleteNote(id){const index=state.notes.findIndex(item=>item.id===id);if(index<0)return false;state.notes.splice(index,1);event("change","Удалена личная заметка","Одна из записей героя удалена.");persist();return true;}
  function addLink(fromId,toId,label){
   fromId=cleanText(fromId,100);toId=cleanText(toId,100);if(!fromId||!toId||fromId===toId)return null;
-  const known=new Set([...state.rumors,...state.clues,...state.sources].map(item=>item.id));if(!known.has(fromId)||!known.has(toId))return null;
+  const known=new Set([...state.rumors,...state.clues,...state.documents,...state.sources].map(item=>item.id));if(!known.has(fromId)||!known.has(toId))return null;
   if(state.links.some(item=>(item.fromId===fromId&&item.toId===toId)||(item.fromId===toId&&item.toId===fromId)))return null;
   const link={id:makeId("link"),fromId,toId,label:cleanText(label,240),createdAt:Date.now()};state.links.push(link);event("record","Создана связь между записями",link.label||"Игрок связал два свидетельства.");persist();return link.id;
  }
  function addContradiction(firstId,secondId,description){
   firstId=cleanText(firstId,100);secondId=cleanText(secondId,100);if(!firstId||!secondId||firstId===secondId)return null;
-  const known=new Set([...state.rumors,...state.clues,...state.sources].map(item=>item.id));if(!known.has(firstId)||!known.has(secondId))return null;
+  const known=new Set([...state.rumors,...state.clues,...state.documents,...state.sources].map(item=>item.id));if(!known.has(firstId)||!known.has(secondId))return null;
   const exists=state.contradictions.find(item=>(item.firstId===firstId&&item.secondId===secondId)||(item.firstId===secondId&&item.secondId===firstId));if(exists)return exists.id;
   const item={id:makeId("conflict"),firstId,secondId,description:cleanText(description,1000),status:"open",createdAt:Date.now(),updatedAt:Date.now()};state.contradictions.push(item);
   event("conflict","Обнаружено противоречие",item.description||"Две записи содержат несовпадающие версии.");persist();return item.id;
