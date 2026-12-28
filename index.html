@@ -320,6 +320,49 @@
         <div class="progression-list" id="character-abilities"></div>
       </section>
     </section>
+
+    <section class="game-screen investigation-screen" id="screen-investigation" data-screen-panel="investigation" aria-labelledby="investigation-title" hidden>
+      <header class="investigation-header">
+        <div><p class="eyebrow">ДЕЛО № 001 · ИСТОРИЯ ПОМЕСТЬЯ</p><h2 id="investigation-title">Журнал расследования</h2><p class="investigation-intro">Собирай сведения, сопоставляй версии и самостоятельно решай, чему верить.</p></div>
+        <span class="investigation-unread" id="investigation-unread" hidden>Новые записи: <b>0</b></span>
+      </header>
+      <div class="investigation-tabs" role="tablist" aria-label="Разделы расследования">
+        <button type="button" class="investigation-tab is-active" data-investigation-tab="records" aria-pressed="true">Улики и слухи</button>
+        <button type="button" class="investigation-tab" data-investigation-tab="notes" aria-pressed="false">Мои заметки</button>
+        <button type="button" class="investigation-tab" data-investigation-tab="board" aria-pressed="false">Доска связей</button>
+        <button type="button" class="investigation-tab" data-investigation-tab="timeline" aria-pressed="false">Хронология</button>
+      </div>
+      <section class="investigation-pane" data-investigation-pane="records">
+        <label class="investigation-search-label" for="investigation-search">Поиск по записям</label><input id="investigation-search" class="investigation-search" type="search" placeholder="Название, содержание или источник…">
+        <div class="investigation-filters" id="investigation-category-filters">
+          <button type="button" class="is-active" data-category="all">Все</button><button type="button" data-category="rumors">Слухи</button><button type="button" data-category="clues">Улики</button><button type="button" data-category="documents">Документы</button><button type="button" data-category="sources">Свидетельства</button>
+        </div>
+        <div class="investigation-filters status-filters" id="investigation-status-filters"><button type="button" class="is-active" data-status="all">Любой статус</button><button type="button" data-status="unverified">Не проверено</button><button type="button" data-status="confirmed">Подтверждено</button><button type="button" data-status="disproved">Опровергнуто</button></div>
+        <div class="investigation-record-list" id="investigation-record-list"></div>
+        <section class="investigation-conflicts"><h3>Противоречия</h3><div id="investigation-conflict-list"></div></section>
+      </section>
+      <section class="investigation-pane" data-investigation-pane="notes" hidden>
+        <h3>Личные записи героя</h3><p class="investigation-help">Заметки отражают твои мысли и предположения, а не установленные факты.</p>
+        <form id="investigation-note-form" class="investigation-note-form"><textarea id="investigation-note-text" maxlength="2000" rows="4" placeholder="Запиши наблюдение, догадку или собственную версию…" required></textarea>
+          <label for="investigation-note-related">Связать с записью (необязательно)</label><select id="investigation-note-related"><option value="">Без связи</option></select>
+          <label class="investigation-check"><input id="investigation-note-important" type="checkbox"> Отметить как важную</label><button type="submit" class="place-action-button">Сохранить заметку</button>
+        </form><div id="investigation-note-list" class="investigation-note-list"></div>
+      </section>
+      <section class="investigation-pane" data-investigation-pane="board" hidden>
+        <h3>Доска расследования</h3><p class="investigation-help">Соединяй записи, которые, по твоему мнению, связаны. Игра не навязывает единственную верную версию.</p>
+        <form id="investigation-link-form" class="investigation-link-form"><label for="investigation-link-from">Первая запись</label><select id="investigation-link-from" required></select><label for="investigation-link-to">Связанная запись</label><select id="investigation-link-to" required></select><label for="investigation-link-label">Почему они связаны?</label><input id="investigation-link-label" maxlength="240" placeholder="Твоё объяснение"><button type="submit" class="place-action-button">Соединить записи</button></form>
+        <div id="investigation-board-list" class="investigation-board-list"></div>
+      </section>
+      <section class="investigation-pane" data-investigation-pane="timeline" hidden>
+        <h3>История расследования</h3><p class="investigation-help">События упорядочены по игровому времени. Реальная дата сохранена отдельно.</p><div id="investigation-timeline" class="investigation-timeline"></div>
+      </section>
+      <section class="investigation-tools"><h3>Резервная копия и перенос</h3><p>Журнал хранится отдельно от сохранения героя. Экспортируй его, чтобы перенести расследование на другое устройство.</p>
+        <div class="investigation-tool-buttons"><button type="button" id="investigation-backup" class="place-action-button secondary">Создать резервную копию</button><button type="button" id="investigation-restore-backup" class="place-action-button secondary">Восстановить копию</button><button type="button" id="investigation-export" class="place-action-button secondary">Экспортировать журнал</button><button type="button" id="investigation-import-trigger" class="place-action-button secondary">Импортировать журнал</button><input id="investigation-import-file" type="file" accept="application/json,.json" hidden></div>
+        <p id="investigation-tool-status" class="investigation-tool-status" role="status"></p>
+        <label class="investigation-check"><input type="checkbox" id="investigation-notify-records" checked> Уведомлять о новых записях</label><label class="investigation-check"><input type="checkbox" id="investigation-notify-conflicts" checked> Уведомлять о противоречиях</label><label class="investigation-check"><input type="checkbox" id="investigation-notify-changes" checked> Уведомлять об изменениях</label>
+      </section>
+    </section>
+
     <section class="game-screen future-screen" id="screen-settings" data-screen-panel="settings" aria-labelledby="settings-title" hidden>
       <div class="future-screen-icon">⚙</div><p class="eyebrow">ПАРАМЕТРЫ ИГРЫ</p><h2 id="settings-title">Настройки</h2>
       <p>Здесь появятся настройки звука, графики, управления, интерфейса и игрового процесса.</p>
@@ -338,10 +381,16 @@
       <button class="nav-item" type="button" data-screen="character" aria-label="Персонаж">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21a8 8 0 0 1 16 0z"/></svg><span>Персонаж</span>
       </button>
+
+      <button class="nav-item investigation-nav-item" type="button" data-screen="investigation" aria-label="Расследование" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5M8 10.8h5.6M10.8 8v5.6"/></svg><span>Расслед.</span>
+      </button>
+
       <button class="nav-item" type="button" data-screen="settings" aria-label="Настройки">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/><path d="m19.4 15 .1.1 1.4 1.1-1.5 2.6-1.7-.7a8 8 0 0 1-1.6.9l-.3 1.8h-3l-.3-1.8a8 8 0 0 1-1.6-.9l-1.7.7-1.5-2.6 1.4-1.1a7 7 0 0 1 0-1.9l-1.4-1.1 1.5-2.6 1.7.7a8 8 0 0 1 1.6-.9l.3-1.8h3l.3 1.8a8 8 0 0 1 1.6.9l1.7-.7 1.5 2.6-1.4 1.1a7 7 0 0 1 0 1.9Z"/></svg><span>Настройки</span>
       </button>
     </nav>
+  <div id="investigation-toast" class="investigation-toast" role="status" aria-live="polite" hidden></div>
   </main>
   <section class="combat-overlay" id="combat-overlay" hidden aria-modal="true" role="dialog" aria-labelledby="combat-title">
     <div class="combat-panel">
@@ -363,7 +412,7 @@
     </div>
   </section>
   <div class="travel-fog" id="travel-fog" aria-hidden="true"><div class="travel-scene"><div class="travel-horizon"></div><div class="travel-trees"></div><div class="travel-trail"></div><div class="travel-particles"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div><div class="travel-fog-copy"><span class="travel-compass">✦</span><p>Путь сквозь туман</p><small id="travel-destination">Королевство меняется вокруг тебя…</small><div class="travel-progress"><i></i></div></div></div>
-  <script src="./app.js?v=investigation-tavern-room-2" defer></script>
+  <script src="./app.js?v=investigation-journal-v1" defer></script>
   <script src="./investigation.js?v=1" defer></script>
 </body>
 </html>
