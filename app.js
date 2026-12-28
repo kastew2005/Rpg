@@ -713,6 +713,8 @@ function sellBuyerItem(all){
 function renderTavernInvestigationSummary(actions){
  const investigation=window.AshesInvestigation;
  if(!investigation)return;
+ const previous=actions.querySelector(".investigation-entry-note");
+ if(previous)previous.remove();
  const snapshot=investigation.getSnapshot();
  const panel=document.createElement("section");panel.className="investigation-entry-note";
  const heading=document.createElement("strong");heading.textContent="Записи о поместье";
@@ -727,6 +729,46 @@ function renderTavernInvestigationSummary(actions){
    panel.append(title,description,status);
   });
  }
+ actions.append(panel);
+}
+function renderTavernWitnessButtons(actions){
+ const investigation=window.AshesInvestigation;
+ if(!investigation)return;
+ const previous=actions.querySelector(".investigation-witnesses");
+ if(previous)previous.remove();
+ const snapshot=investigation.getSnapshot();
+ if(!snapshot.dialogueFlags.tavern_estate_first_question)return;
+ const panel=document.createElement("section");panel.className="investigation-witnesses investigation-entry-note";
+ const heading=document.createElement("strong");heading.textContent="Посетители со своими историями";
+ panel.append(heading);
+ const witnesses=[
+  {key:"old_timer",sourceId:"source-tavern-old-timer",rumorId:"rumor-family-left-voluntarily",name:"Старожил",source:"Старожил Златобора",sourceDescription:"Давно живёт в городе и помнит поместье жилым.",rumorTitle:"Семья покинула поместье добровольно",rumorDescription:"Старожил утверждает, что прежняя семья сама решила покинуть поместье и уехать из Златобора. Он не знает, куда именно они отправились.",dialogue:"«Я помню те времена. Дом не был заброшен — там горели окна, приезжали гости. А потом семья собралась и уехала. Насколько я знаю, никто их не выгонял. По крайней мере, так тогда говорили»."},
+  {key:"former_worker",sourceId:"source-tavern-former-worker",rumorId:"rumor-family-forced-out",name:"Бывший работник",source:"Бывший работник поместья",sourceDescription:"Когда-то работал при прежних владельцах, но рассказывает неохотно.",rumorTitle:"Семью вынудили покинуть поместье",rumorDescription:"Бывший работник считает, что прежние владельцы не уехали по собственной воле. Он намекает на давление со стороны неизвестных людей, но пока не приводит доказательств.",dialogue:"«Добровольно? Не знаю, кто тебе это сказал. В последние месяцы в доме все ходили как в воду опущенные. Хозяева получали письма, после которых запирались в кабинете. А однажды нам велели больше не приходить. Я не стану утверждать, что их выгнали, но всё выглядело именно так»."},
+  {key:"traveler",sourceId:"source-tavern-traveler",rumorId:"rumor-sealed-crates",name:"Путешественник",source:"Проезжий путешественник",sourceDescription:"Недавно прибыл в Златобор и собирает необычные истории о местах, через которые проходит.",rumorTitle:"История о запечатанных ящиках",rumorDescription:"Путешественник слышал, будто перед тем, как поместье опустело, оттуда ночью вывозили запечатанные ящики. Он не видел этого сам и не может назвать свидетеля.",dialogue:"«Я сам в Златоборе впервые, но на тракте слышал занятную историю. Будто перед отъездом из поместья ночью вывозили какие-то ящики, все запечатанные. Кто их грузил и что было внутри — никто толком не знает. Может, просто дорожная байка»."}
+ ];
+ witnesses.forEach(witness=>{
+  const button=document.createElement("button");
+  button.type="button";button.className="place-action-button secondary";
+  const heard=snapshot.dialogueFlags["tavern_witness_"+witness.key]===true;
+  button.textContent=heard?witness.name+" — уже поговорили":"Поговорить: "+witness.name;
+  button.disabled=heard;
+  button.addEventListener("click",()=>{
+   const current=investigation.getSnapshot();
+   if(current.dialogueFlags["tavern_witness_"+witness.key])return;
+   investigation.setFlag("tavern_witness_"+witness.key,true);
+   investigation.addSource({id:witness.sourceId,title:witness.source,description:witness.sourceDescription});
+   investigation.addRumor({id:witness.rumorId,title:witness.rumorTitle,description:witness.rumorDescription,sourceId:witness.sourceId,status:"unverified"});
+   const oldRumor=current.rumors.find(item=>item.id==="rumor-family-left-voluntarily");
+   const workerRumor=current.rumors.find(item=>item.id==="rumor-family-forced-out");
+   const hasOld=witness.rumorId==="rumor-family-left-voluntarily"||!!oldRumor;
+   const hasWorker=witness.rumorId==="rumor-family-forced-out"||!!workerRumor;
+   if(hasOld&&hasWorker)investigation.addContradiction("rumor-family-left-voluntarily","rumor-family-forced-out","Два свидетеля по-разному описывают отъезд прежней семьи: добровольный отъезд или вынужденное изгнание.");
+   renderTavernInvestigationSummary(actions);
+   renderTavernWitnessButtons(actions);
+   showPlaceFeedback(witness.dialogue+" Запись добавлена в расследование как неподтверждённое свидетельство.");
+  });
+  panel.append(button);
+ });
  actions.append(panel);
 }
 function openCityPlace(key){
@@ -789,7 +831,7 @@ function openCityPlace(key){
    if(!flags.tavern_estate_first_question){
     investigation.setFlag("tavern_estate_first_question",true);
     investigation.addRumor({id:"rumor-estate-prominent-family",title:"Прежняя влиятельная семья",description:"По словам хозяина таверны, когда-то в старом поместье жила влиятельная семья, имевшая вес в делах Златобора. Почему дом опустел, хозяин пока не знает. Сведения основаны на городских рассказах и не подтверждены.",sourceId:"source-tavern-keeper",status:"unverified"});
-    renderTavernInvestigationSummary(actions);showPlaceFeedback("«Поместье? Да, прежде там жила влиятельная семья. Не простые люди — к их слову прислушивались в городе. А потом дом опустел. Что именно случилось, я тебе сейчас не скажу: одни говорят одно, другие — совсем другое». Сведения записаны для дальнейшей проверки.");
+    renderTavernInvestigationSummary(actions);renderTavernWitnessButtons(actions);showPlaceFeedback("«Поместье? Да, прежде там жила влиятельная семья. Не простые люди — к их слову прислушивались в городе. А потом дом опустел. Что именно случилось, я тебе сейчас не скажу: одни говорят одно, другие — совсем другое». Сведения записаны для дальнейшей проверки.");
     rumorButton.textContent="Продолжить разговор";
     return;
    }
@@ -800,6 +842,7 @@ function openCityPlace(key){
   questButton.addEventListener("click",()=>showPlaceFeedback("Система заданий ещё разрабатывается. Здесь появятся поручения: поиск трав, охота на существ и помощь жителям."));
   actions.append(energyButton,energyNote,manaButton,rumorButton,questButton);
   renderTavernInvestigationSummary(actions);
+  renderTavernWitnessButtons(actions);
   updateEnergyHud();
  }
 }
