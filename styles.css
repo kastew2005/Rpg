@@ -619,3 +619,33 @@ img,svg,video,canvas{
 .game-clock[data-period="закат"]{border-color:#986343}
 @media(max-width:700px){.gold-purse{align-items:flex-start}.game-clock{min-width:100px}}
 @media(max-width:420px){.game-clock{gap:2px 4px;padding:4px 5px}.game-clock-time{font-size:12px}.game-clock-symbol{font-size:15px}}
+
+/* Quest journal: active tasks and permanent history. */
+.quest-journal{margin:18px 0 22px;padding:16px;border:1px solid #705438;background:linear-gradient(145deg,#2a2018,#17120f);box-shadow:0 12px 30px #0004}
+.quest-journal-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.quest-journal-heading .eyebrow{margin:0 0 5px;font-size:8px}
+.quest-journal-heading h3{margin:0;color:#efdfc5;font:500 19px Georgia,serif}
+.quest-count{flex:none;padding:6px 9px;border:1px solid #6c5134;color:#c7ae88;font-size:9px}
+.quest-count b{color:#f0d19b;font-size:12px}
+.quest-journal-tabs{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:14px 0 12px;padding:4px;background:#100d0b;border:1px solid #493726}
+.quest-tab{min-height:36px;border:1px solid transparent;background:transparent;color:#a99a86;font:600 10px Manrope,system-ui,sans-serif;cursor:pointer}
+.quest-tab.is-active{border-color:#80603d;background:linear-gradient(110deg,#604326,#342318);color:#f0d19b}
+.quest-list{display:grid;gap:9px}
+.quest-empty-state{display:grid;justify-items:center;gap:7px;padding:20px 12px;text-align:center;border:1px dashed #5c4935;background:#17120f88}
+.quest-empty-mark{color:#c49a61;font-size:23px}
+.quest-empty-state strong{color:#e8d5b6;font:500 13px Georgia,serif}
+.quest-empty-state p{max-width:330px;margin:0;color:#a99a86;font-size:10px;line-height:1.6}
+.quest-entry{padding:12px;border:1px solid #59432e;background:#17120f}
+.quest-entry-top{display:flex;align-items:flex-start;justify-content:space-between;gap:9px}
+.quest-entry h4{margin:0;color:#ead8ba;font:500 14px Georgia,serif}
+.quest-status{flex:none;padding:4px 6px;border:1px solid #6d593d;color:#d9bd91;font-size:8px}
+.quest-status.completed{border-color:#55704c;color:#a9c49a}
+.quest-status.failed{border-color:#84534a;color:#d99a8c}
+.quest-status.abandoned{border-color:#625c52;color:#aaa092}
+.quest-entry-description,.quest-entry-outcome{margin:9px 0;color:#b9aa96;font-size:10px;line-height:1.6}
+.quest-entry-giver{display:block;margin-top:8px;color:#c39a61;font-size:9px}
+.quest-objectives{display:grid;gap:7px;margin:11px 0 0;padding:0;list-style:none}
+.quest-objectives li{display:flex;gap:8px;color:#c4b59f;font-size:10px;line-height:1.5}
+.quest-objectives li>span:first-child{flex:none;color:#c49a61}
+.quest-objectives li.is-done{color:#829176;text-decoration:line-through}
+@media(max-width:520px){.quest-journal{padding:13px 11px}.quest-journal-heading h3{font-size:17px}.quest-entry{padding:10px}}
