@@ -653,3 +653,7 @@ img,svg,video,canvas{
 /* First tavern investigation conversation. */
 .investigation-entry-note{padding:11px 12px;border:1px solid #735638;background:linear-gradient(135deg,#2c2118,#19130f);color:#cdbb9e;font-size:10px;line-height:1.65}
 .investigation-entry-note strong{display:block;margin-bottom:5px;color:#edcf9c;font:500 14px Georgia,serif}
+
+.investigation-witnesses{display:grid;gap:8px}
+.investigation-witnesses .place-action-button{width:100%;text-align:left}
+.investigation-witnesses .place-action-button:disabled{opacity:.55;cursor:default}
