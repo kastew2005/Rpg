@@ -101,7 +101,7 @@ function selectRace(key){const race=races[key];if(!race)return;selectedRace=key;
 cards.forEach(card=>card.addEventListener("click",()=>selectRace(card.dataset.race)));
 nameInput.addEventListener("input",()=>{nameInput.value=nameInput.value.replace(/[<>]/g,"");updateStart();});
 startButton.addEventListener("click",()=>{if(!selectedRace)return;if(nameInput.value.trim().length<2){nameInput.focus();nameInput.setAttribute("aria-invalid","true");document.querySelector("#name-hint").textContent="Сначала введи имя персонажа (минимум 2 символа).";return;}nameInput.removeAttribute("aria-invalid");document.querySelector("#name-hint").textContent="От 2 до 20 символов. Имя можно будет увидеть в игровом мире.";const race=races[selectedRace];document.querySelector("#hero-display-name").textContent=nameInput.value.trim();document.querySelector("#hero-display-race").textContent=race.name;updateHeroAvatar(selectedRace);document.querySelector(".creation-shell").hidden=true;document.querySelector("#game-menu").hidden=false;saveGame();document.title="Пепел королевства — "+nameInput.value.trim();window.scrollTo({top:0,behavior:"instant"});});
-if("serviceWorker" in navigator&&location.protocol!=="file:"){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=character-progression-18").catch(error=>console.warn("PWA cache registration failed:",error)));}
+if("serviceWorker" in navigator&&location.protocol!=="file:"){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=quest-journal-26").catch(error=>console.warn("PWA cache registration failed:",error)));}
 
 
 /* World map: location discovery and key-gated progression */
@@ -464,7 +464,8 @@ function collectSaveData(){
    keyFound:worldState.keyFound,
    ruinsUnlocked:worldState.ruinsUnlocked,
    keykeeperKeyFound:worldState.keykeeperKeyFound
-  }
+  },
+  quests:questState
  };
 }
 function setSaveStatus(message,isError=false){
@@ -519,6 +520,7 @@ function restoreGame(){
  gameDay=Number.isFinite(saved.gameTime?.day)?Math.max(1,Math.floor(saved.gameTime.day)):1;
  gameTimeMinutes=Number.isFinite(saved.gameTime?.minutes)?Math.max(0,Math.min(1439,Math.floor(saved.gameTime.minutes))):8*60;
  currentGold=Number.isFinite(saved.gold)?Math.max(0,Math.floor(saved.gold)):0;
+ questState=normalizeQuestState(saved.quests);
  currentHealth=Number.isFinite(saved.health)?Math.max(0,Math.min(maximumHealth,Math.floor(saved.health))):maximumHealth;
  experiencePoints=Number.isFinite(saved.experience)?Math.max(0,Math.floor(saved.experience)):0;
  updateLevelDisplay();
@@ -586,6 +588,66 @@ if(locationDetailsToggle&&locationDetailsPanel){
   locationDetailsToggle.querySelector("span:nth-child(2)").textContent=expanded?"Подробнее о месте":"Скрыть описание";
  });
 }
+
+
+/* Persistent quest journal: active tasks and completed history. */
+let questState={active:[],history:[]};
+let questJournalView="active";
+function normalizeQuestState(data){
+ const clean=q=>{
+  if(!q||typeof q.id!=="string"||typeof q.title!=="string")return null;
+  return {id:q.id,title:q.title,description:typeof q.description==="string"?q.description:"",giver:typeof q.giver==="string"?q.giver:"",objectives:Array.isArray(q.objectives)?q.objectives.filter(o=>o&&typeof o.text==="string").map((o,i)=>({id:typeof o.id==="string"?o.id:"objective-"+i,text:o.text,done:o.done===true})):[],status:typeof q.status==="string"?q.status:"active",acceptedDay:Number.isFinite(q.acceptedDay)?q.acceptedDay:1,finishedDay:Number.isFinite(q.finishedDay)?q.finishedDay:null,outcome:typeof q.outcome==="string"?q.outcome:""};
+ };
+ return {active:Array.isArray(data?.active)?data.active.map(clean).filter(q=>q&&q.status==="active"):[],history:Array.isArray(data?.history)?data.history.map(clean).filter(q=>q&&q.status!=="active"):[]};
+}
+function renderQuestJournal(){
+ const list=document.querySelector("#quest-list"),count=document.querySelector("#quest-active-count");
+ const activeButton=document.querySelector("#quest-tab-active"),historyButton=document.querySelector("#quest-tab-history");
+ if(!list||!count||!activeButton||!historyButton)return;
+ const history=questJournalView==="history",items=history?questState.history:questState.active;
+ count.textContent=String(questState.active.length);
+ activeButton.classList.toggle("is-active",!history);historyButton.classList.toggle("is-active",history);
+ activeButton.setAttribute("aria-pressed",String(!history));historyButton.setAttribute("aria-pressed",String(history));
+ list.replaceChildren();
+ if(!items.length){
+  const empty=document.createElement("div");empty.className="quest-empty-state";
+  const mark=document.createElement("span");mark.className="quest-empty-mark";mark.textContent=history?"📜":"✦";
+  const title=document.createElement("strong");title.textContent=history?"Записей пока нет":"Пока нет активных заданий";
+  const copy=document.createElement("p");copy.textContent=history?"Здесь будут храниться выполненные, проваленные и оставленные задания.":"Новые поручения и сюжетные задания появятся по мере знакомства с жителями королевства.";
+  empty.append(mark,title,copy);list.append(empty);return;
+ }
+ items.forEach(q=>{
+  const card=document.createElement("article");card.className="quest-entry";
+  const top=document.createElement("div");top.className="quest-entry-top";
+  const title=document.createElement("h4");title.textContent=q.title;
+  const status=document.createElement("span");status.className="quest-status "+q.status;
+  status.textContent=q.status==="completed"?"Выполнено":q.status==="failed"?"Провалено":q.status==="abandoned"?"Оставлено":"Активно";
+  top.append(title,status);card.append(top);
+  if(q.description){const p=document.createElement("p");p.className="quest-entry-description";p.textContent=q.description;card.append(p);}
+  if(q.giver){const giver=document.createElement("small");giver.className="quest-entry-giver";giver.textContent="Заказчик: "+q.giver;card.append(giver);}
+  if(q.objectives.length){const ul=document.createElement("ul");ul.className="quest-objectives";q.objectives.forEach(o=>{const li=document.createElement("li");if(o.done)li.className="is-done";const mark=document.createElement("span");mark.textContent=o.done?"✓":"◇";const text=document.createElement("span");text.textContent=o.text;li.append(mark,text);ul.append(li);});card.append(ul);}
+  if(q.outcome){const p=document.createElement("p");p.className="quest-entry-outcome";p.textContent=q.outcome;card.append(p);}
+  list.append(card);
+ });
+}
+function startQuest(quest){
+ if(!quest||typeof quest.id!=="string"||typeof quest.title!=="string"||questState.active.some(q=>q.id===quest.id)||questState.history.some(q=>q.id===quest.id))return false;
+ const normalized=normalizeQuestState({active:[{...quest,status:"active",acceptedDay:gameDay}],history:[]}).active[0];
+ if(!normalized)return false;questState.active.push(normalized);scheduleSave();renderQuestJournal();return true;
+}
+function updateQuestObjective(questId,objectiveId,done=true){
+ const q=questState.active.find(item=>item.id===questId);if(!q)return false;
+ const o=q.objectives.find(item=>item.id===objectiveId);if(!o)return false;
+ o.done=done===true;scheduleSave();renderQuestJournal();return true;
+}
+function finishQuest(questId,status="completed",outcome=""){
+ const index=questState.active.findIndex(q=>q.id===questId);if(index<0)return false;
+ const q=questState.active.splice(index,1)[0];q.status=["completed","failed","abandoned"].includes(status)?status:"completed";q.finishedDay=gameDay;q.outcome=outcome;
+ questState.history.push(q);scheduleSave();renderQuestJournal();return true;
+}
+document.querySelector("#quest-tab-active").addEventListener("click",()=>{questJournalView="active";renderQuestJournal();});
+document.querySelector("#quest-tab-history").addEventListener("click",()=>{questJournalView="history";renderQuestJournal();});
+renderQuestJournal();
 
 /* City destinations and tavern actions. */
 const cityPlaces={
