@@ -710,6 +710,25 @@ function sellBuyerItem(all){
  updateGoldHud();scheduleSave();renderBuyerInventory();renderInventory();
  showPlaceFeedback("Продано: "+item.name+" × "+count+". Получено "+earned+" золота.");
 }
+function renderTavernInvestigationSummary(actions){
+ const investigation=window.AshesInvestigation;
+ if(!investigation)return;
+ const snapshot=investigation.getSnapshot();
+ const panel=document.createElement("section");panel.className="investigation-entry-note";
+ const heading=document.createElement("strong");heading.textContent="Записи о поместье";
+ panel.append(heading);
+ if(!snapshot.rumors.length){
+  const empty=document.createElement("p");empty.textContent="Пока нет записанных сведений. Поговори с хозяином таверны.";panel.append(empty);
+ }else{
+  snapshot.rumors.forEach(rumor=>{
+   const title=document.createElement("b");title.textContent=rumor.title;
+   const description=document.createElement("p");description.textContent=rumor.description;
+   const status=document.createElement("small");status.textContent=rumor.status==="confirmed"?"Подтверждено":rumor.status==="disproved"?"Опровергнуто":"Не подтверждено";
+   panel.append(title,description,status);
+  });
+ }
+ actions.append(panel);
+}
 function openCityPlace(key){
  const place=cityPlaces[key];if(!place)return;
  placeGrid.closest(".city-place-grid").hidden=true;
@@ -770,7 +789,7 @@ function openCityPlace(key){
    if(!flags.tavern_estate_first_question){
     investigation.setFlag("tavern_estate_first_question",true);
     investigation.addRumor({id:"rumor-estate-prominent-family",title:"Прежняя влиятельная семья",description:"По словам хозяина таверны, когда-то в старом поместье жила влиятельная семья, имевшая вес в делах Златобора. Почему дом опустел, хозяин пока не знает. Сведения основаны на городских рассказах и не подтверждены.",sourceId:"source-tavern-keeper",status:"unverified"});
-    showPlaceFeedback("«Поместье? Да, прежде там жила влиятельная семья. Не простые люди — к их слову прислушивались в городе. А потом дом опустел. Что именно случилось, я тебе сейчас не скажу: одни говорят одно, другие — совсем другое». В журнале расследования появилась первая неподтверждённая запись.");
+    renderTavernInvestigationSummary(actions);showPlaceFeedback("«Поместье? Да, прежде там жила влиятельная семья. Не простые люди — к их слову прислушивались в городе. А потом дом опустел. Что именно случилось, я тебе сейчас не скажу: одни говорят одно, другие — совсем другое». Сведения записаны для дальнейшей проверки.");
     rumorButton.textContent="Продолжить разговор";
     return;
    }
@@ -780,6 +799,7 @@ function openCityPlace(key){
   questButton.type="button";questButton.className="place-action-button secondary";questButton.textContent="Взять задание";
   questButton.addEventListener("click",()=>showPlaceFeedback("Система заданий ещё разрабатывается. Здесь появятся поручения: поиск трав, охота на существ и помощь жителям."));
   actions.append(energyButton,energyNote,manaButton,rumorButton,questButton);
+  renderTavernInvestigationSummary(actions);
   updateEnergyHud();
  }
 }
