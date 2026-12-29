@@ -788,12 +788,12 @@ img,svg,video,canvas{
 .gather-button::before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(135deg,#d9e0b20b,transparent 55%)}
 .gather-button:hover{border-color:#b2b783;background:linear-gradient(145deg,#3a4630,#20281e)}
 @media(max-width:700px){
- .map-frame{max-height:none;min-height:0;overflow-x:auto;overflow-y:hidden;touch-action:pan-x pan-y;scroll-snap-type:x proximity}
- .map-canvas{width:720px;min-width:720px;scroll-snap-align:start}
- .kingdom-map{width:720px;max-width:none;min-height:0;height:auto}
+ .map-frame{max-height:none;min-height:0;overflow:hidden;touch-action:pan-y;scroll-snap-type:none}
+ .map-canvas{width:100%;min-width:0}
+ .kingdom-map{display:block;width:100%;max-width:100%;min-width:0;height:auto;min-height:0}
  .map-overlay-note{position:absolute;left:50%;margin:0;transform:translateX(-50%);bottom:10px}
  .forest-intro-card{padding:0 12px 13px}
  .forest-intro-card>.location-art{width:calc(100% + 24px);margin:0 -12px 13px}
 }
-@media(max-width:380px){.map-canvas{width:680px;min-width:680px}.kingdom-map{width:680px}}
+@media(max-width:380px){.map-canvas{width:100%;min-width:0}.kingdom-map{width:100%;max-width:100%}}
 @media(prefers-reduced-motion:reduce){.gather-button,.map-pin,.pin-symbol{transition:none}}
