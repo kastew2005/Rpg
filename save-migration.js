@@ -251,7 +251,7 @@
       for (let index = 0; index < storage.length; index += 1) {
         const key = storage.key(index);
         if (!key || !heroPrefix || key.indexOf(heroPrefix) !== 0 ||
-            key.slice(-3) !== "-v1" || key.slice(-11) === "-backup-v1") continue;
+            key.slice(-3) !== "-v1" || key.slice(-10) === "-backup-v1") continue;
         const characterId = key.slice(heroPrefix.length, -3);
         if (!characterId) continue;
         heroKeys.push(characterId);
