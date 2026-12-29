@@ -57,9 +57,11 @@ self.addEventListener("fetch",event=>{
   try{
    const response=await fetch(request);
    if(response&&response.ok){
-    event.waitUntil(cache.put(request,response.clone()).catch(error=>{
-     console.warn("Runtime cache write failed:",error);
-    }));
+    try{
+     await cache.put(request,response.clone());
+    }catch(cacheError){
+     console.warn("Runtime cache write failed:",cacheError);
+    }
    }
    return response;
   }catch(error){
