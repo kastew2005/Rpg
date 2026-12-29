@@ -1,12 +1,15 @@
-const CACHE_NAME="ashes-kingdom-v33";
+const CACHE_NAME="ashes-kingdom-v34";
 const APP_SHELL=[
  "./",
  "./index.html",
- "./styles.css?v=graphics-pass-1",
- "./app.js?v=graphics-pass-1",
+ "./styles.css?v=world-art-pass-1",
+ "./app.js?v=world-art-pass-1",
  "./investigation.js?v=2",
  "./manifest.webmanifest",
  "./assets/races.svg",
+ "./assets/zlatobor-scene.svg",
+ "./assets/forest-scene.svg",
+ "./assets/kingdom-map.svg",
  "./assets/creatures.svg",
  "./assets/items.svg",
  "./assets/app-icon.svg"
