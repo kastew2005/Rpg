@@ -768,3 +768,32 @@ img,svg,video,canvas{
 @keyframes item-hover{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-3px) rotate(1deg)}}
 @media(max-width:420px){.combatants{min-height:166px;padding:12px 5px}.combatant-art{width:76px;height:76px}.combatant strong{font-size:11px}.combat-vs{width:25px;height:25px}}
 @media(prefers-reduced-motion:reduce){.combatant-art.combat-enter .combat-portrait-svg,.combatant-art.combat-hit .combat-portrait-svg,.combatant-art.combat-defeat .combat-portrait-svg,.inventory-slot.has-item:hover .item-texture{animation:none}}
+
+/* World art pass 01 — detailed hand-illustrated regions, lightweight SVG scenes. */
+.world-map-section{background:linear-gradient(145deg,#211e17f5,#131510f7);border-color:#806947;box-shadow:0 18px 48px #0006,inset 0 1px #e8d6b522}
+.map-frame{overflow:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:#806442 #1b1711;border:7px solid #392d20;background:#273832;box-shadow:inset 0 0 0 2px #c7a875,0 12px 30px #0008}
+.map-canvas{position:relative;width:100%;min-width:0}
+.kingdom-map{display:block;width:100%;height:auto;max-height:none;min-height:0;object-fit:contain;aspect-ratio:1200/760}
+.map-overlay-note{z-index:3;position:absolute;left:50%;bottom:14px;margin:0;transform:translateX(-50%);white-space:nowrap}
+.map-pin{gap:5px}
+.pin-symbol{backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);box-shadow:0 0 0 3px #241a1277,0 5px 15px #000b}
+.pin-label{background:#1b1712ed;border-color:#a98a5c;text-shadow:0 1px 2px #000}
+.forest-intro-card{position:relative;overflow:hidden;padding:0 16px 16px;background:linear-gradient(150deg,#20271e,#111610);border-color:#68724f}
+.forest-intro-card>.location-art{margin:0 -16px 15px;width:calc(100% + 32px);max-width:none}
+.location-art{display:block;width:100%;height:auto;aspect-ratio:1280/560;object-fit:cover;background:#202b24}
+.forest-intro-card>.eyebrow{margin-top:0}
+.city-adventures .location-art{margin:8px 0 15px;border:1px solid #766344;box-shadow:0 8px 24px #0007}
+.forest-danger{background:linear-gradient(110deg,#3b3d27,#24291d);border-color:#7c7950}
+.gather-button{position:relative;overflow:hidden;background:linear-gradient(145deg,#303a29,#171e17);border-color:#65714d;box-shadow:inset 0 1px #e5dfbd12,0 4px 12px #0004}
+.gather-button::before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(135deg,#d9e0b20b,transparent 55%)}
+.gather-button:hover{border-color:#b2b783;background:linear-gradient(145deg,#3a4630,#20281e)}
+@media(max-width:700px){
+ .map-frame{max-height:58vh;min-height:0;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity}
+ .map-canvas{width:720px;min-width:720px;scroll-snap-align:start}
+ .kingdom-map{width:720px;max-width:none;min-height:0;height:auto}
+ .map-overlay-note{position:absolute;left:50%;margin:0;transform:translateX(-50%);bottom:10px}
+ .forest-intro-card{padding:0 12px 13px}
+ .forest-intro-card>.location-art{width:calc(100% + 24px);margin:0 -12px 13px}
+}
+@media(max-width:380px){.map-canvas{width:680px;min-width:680px}.kingdom-map{width:680px}}
+@media(prefers-reduced-motion:reduce){.gather-button,.map-pin,.pin-symbol{transition:none}}
