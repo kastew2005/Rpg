@@ -415,13 +415,21 @@
   }
 
   function readJournal() {
+    let raw;
     try {
-      const raw = window.localStorage.getItem(JOURNAL_KEY);
-      if (raw === null) return { status: "missing" };
-      const data = JSON.parse(raw);
-      return object(data) && data.format === "ashes-kingdom-migration-journal" ?
-        { status: "ok", data: data } : { status: "corrupt" };
-    } catch (error) { return { status: "unavailable" }; }
+      raw = window.localStorage.getItem(JOURNAL_KEY);
+    } catch (error) {
+      return { status: "unavailable" };
+    }
+    if (raw === null) return { status: "missing" };
+    let data;
+    try {
+      data = JSON.parse(raw);
+    } catch (error) {
+      return { status: "corrupt" };
+    }
+    return object(data) && data.format === "ashes-kingdom-migration-journal" ?
+      { status: "ok", data: data } : { status: "corrupt" };
   }
 
   function makeSnapshot(sources) {
