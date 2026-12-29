@@ -124,4 +124,19 @@ function backup(data) { return JSON.stringify({ backupVersion: 1, createdAt: 2, 
   assert.ok(h.values.has(BACKUP_KEY), "verified backup should be retained after failed import");
 }
 
-process.stdout.write("Investigation backup restore tests: 6 passed.\\n");
+// 7. Structurally incomplete imports are rejected before backup or mutation.
+{
+  const current = JSON.stringify(state("must-survive"));
+  const malformed = JSON.stringify({
+    format: "ashes-kingdom-investigation",
+    exportVersion: 1,
+    data: { version: 2, rumors: [] }
+  });
+  const h = createHarness({ [STORAGE_KEY]: current });
+  assert.equal(h.api.importData(malformed), false);
+  assert.equal(h.values.get(STORAGE_KEY), current);
+  assert.equal(h.values.has(BACKUP_KEY), false);
+  assert.equal(h.api.getSnapshot().rumors[0].title, "must-survive");
+}
+
+process.stdout.write("Investigation backup restore tests: 7 passed.\\n");
