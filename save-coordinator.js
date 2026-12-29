@@ -1,7 +1,6 @@
 /* SaveCoordinator is intentionally disabled.
  *
- * The previous v2 loader concatenated remote script fragments using synchronous
- * XMLHttpRequest and eval. The referenced fragments were incomplete/missing,
+ * The previous v2 loader concatenated remote script fragments using a synchronous network loader and dynamic code execution. The referenced fragments were incomplete/missing,
  * so this file must never execute dynamically loaded code.
  *
  * The legacy save system remains active until a complete, tested coordinator
