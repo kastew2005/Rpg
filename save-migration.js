@@ -1,0 +1,344 @@
+/* Legacy save migration v1
+ * Deliberately not connected to boot. Keeps all legacy keys intact.
+ */
+(function () {
+  "use strict";
+
+  const SAVE_KEY = "ashes-kingdom-save-v1";
+  const INVESTIGATION_KEY = "ashes-kingdom-investigation-v1";
+  const INVESTIGATION_BACKUP_KEY = "ashes-kingdom-investigation-backup-v1";
+  const ARCHIVE_PREFIX = "ashes-orphan-investigation-v1-";
+  const JOURNAL_KEY = "ashes-migration-journal-v1";
+  const LOCK_NAME = "ashes-kingdom-save-migration-v1";
+
+  function object(value) {
+    return value !== null && typeof value === "object" && !Array.isArray(value);
+  }
+
+  function parse(raw) {
+    if (raw === null) return { status: "missing", raw: null, data: null };
+    try {
+      return { status: "ok", raw: raw, data: JSON.parse(raw) };
+    } catch (error) {
+      return { status: "corrupt", raw: raw, error: error };
+    }
+  }
+
+  function clone(value) {
+    try { return JSON.parse(JSON.stringify(value)); }
+    catch (error) { return null; }
+  }
+
+  function readLegacySources() {
+    let storage;
+    try { storage = window.localStorage; }
+    catch (error) { return { status: "unavailable", reason: "local-storage-unavailable" }; }
+
+    try {
+      return {
+        status: "ok",
+        gameplay: parse(storage.getItem(SAVE_KEY)),
+        investigation: parse(storage.getItem(INVESTIGATION_KEY)),
+        investigationBackup: parse(storage.getItem(INVESTIGATION_BACKUP_KEY))
+      };
+    } catch (error) {
+      return { status: "unavailable", reason: "legacy-read-failed", error: error };
+    }
+  }
+
+  function normalizeInvestigation(source, now) {
+    if (!object(source) || ![1, 2].includes(source.version)) {
+      return { ok: false, reason: "legacy-investigation-invalid" };
+    }
+    const result = clone(source);
+    if (!result) return { ok: false, reason: "legacy-investigation-not-json-safe" };
+
+    // Preserve every existing record and unknown field. Only fill the canonical
+    // envelope fields required by Hero-Document v1; do not silently filter data.
+    result.version = 2;
+    ["rumors", "clues", "documents", "sources", "notes", "links", "contradictions", "events"]
+      .forEach(function (key) {
+        if (result[key] === undefined) result[key] = [];
+        if (!Array.isArray(result[key])) result[key] = null;
+      });
+    if (Object.keys(result).some(function (key) {
+      return ["rumors", "clues", "documents", "sources", "notes", "links", "contradictions", "events"].includes(key) && result[key] === null;
+    })) return { ok: false, reason: "legacy-investigation-collection-invalid" };
+
+    result.dialogueFlags = object(result.dialogueFlags) ? result.dialogueFlags : {};
+    result.notificationPrefs = object(result.notificationPrefs) ? result.notificationPrefs : {
+      newRecords: true, conflicts: true, changes: true
+    };
+    if (!["not_started", "investigating", "ready_for_handoff"].includes(result.caseStatus)) {
+      result.caseStatus = "not_started";
+    }
+    if (!Number.isFinite(result.updatedAt)) result.updatedAt = now;
+    if (!Number.isFinite(result.unreadCount)) result.unreadCount = 0;
+    return { ok: true, data: result };
+  }
+
+  function selectInvestigation(sources, now) {
+    const primary = sources.investigation;
+    if (primary.status === "ok") {
+      const normalized = normalizeInvestigation(primary.data, now);
+      if (normalized.ok) return { ok: true, source: "primary", data: normalized.data };
+    }
+
+    const backup = sources.investigationBackup;
+    if (backup.status === "ok" && object(backup.data) &&
+        backup.data.backupVersion === 1 && object(backup.data.data)) {
+      const normalizedBackup = normalizeInvestigation(backup.data.data, now);
+      if (normalizedBackup.ok) {
+        return { ok: true, source: "backup", data: normalizedBackup.data };
+      }
+    }
+
+    if (primary.status === "missing" && backup.status === "missing") {
+      return { ok: true, source: "empty", data: null };
+    }
+    return {
+      ok: false,
+      reason: primary.status === "corrupt" ? "primary-and-backup-unusable" : "investigation-data-unusable",
+      primaryStatus: primary.status,
+      backupStatus: backup.status
+    };
+  }
+
+  function inspect() {
+    const coordinator = window.AshesSaveCoordinator;
+    if (!coordinator) return { status: "blocked", reason: "save-coordinator-not-loaded" };
+
+    const sources = readLegacySources();
+    if (sources.status !== "ok") return { status: "blocked", reason: sources.reason };
+
+    const meta = coordinator.readMeta();
+    if (!["missing", "ok"].includes(meta.status)) {
+      return { status: "blocked", reason: "meta-" + meta.status, detail: meta.reason };
+    }
+
+    const now = Date.now();
+    const investigation = selectInvestigation(sources, now);
+    if (sources.gameplay.status === "missing") {
+      if (sources.investigation.status === "missing" &&
+          sources.investigationBackup.status === "missing") {
+        return { status: "nothing-to-migrate", metaStatus: meta.status };
+      }
+      if (!investigation.ok) {
+        return { status: "blocked", reason: investigation.reason,
+          primaryStatus: investigation.primaryStatus, backupStatus: investigation.backupStatus };
+      }
+      return {
+        status: "orphan-investigation",
+        policy: "archive-without-hero",
+        investigationSource: investigation.source,
+        legacyKeysPreserved: true
+      };
+    }
+
+    if (sources.gameplay.status !== "ok" || !object(sources.gameplay.data)) {
+      return { status: "blocked", reason: "legacy-gameplay-" + sources.gameplay.status };
+    }
+    const gameplay = clone(sources.gameplay.data);
+    const raceKeys = Array.isArray(window.AshesLegacyRaceKeys) ? window.AshesLegacyRaceKeys : null;
+    if (gameplay.version !== 1 || !object(gameplay.character) ||
+        typeof gameplay.character.name !== "string" ||
+        gameplay.character.name.trim().length < 2 ||
+        typeof gameplay.character.race !== "string" ||
+        (raceKeys && !raceKeys.includes(gameplay.character.race)) ||
+        !object(gameplay.gameTime) || !Number.isFinite(gameplay.gameTime.day) ||
+        !Number.isFinite(gameplay.gameTime.minutes) ||
+        !object(gameplay.progression) || !object(gameplay.inventory) ||
+        !Array.isArray(gameplay.inventory.items) || !object(gameplay.inventory.equipment) ||
+        !object(gameplay.world) || !object(gameplay.quests)) {
+      return { status: "blocked", reason: "legacy-gameplay-validation-failed" };
+    }
+    if (!investigation.ok) {
+      return { status: "blocked", reason: investigation.reason,
+        primaryStatus: investigation.primaryStatus, backupStatus: investigation.backupStatus };
+    }
+
+    gameplay.character.name = gameplay.character.name.trim();
+    return {
+      status: "ready",
+      metaStatus: meta.status,
+      gameplay: gameplay,
+      investigation: investigation.data || coordinator.createEmptyInvestigation(now),
+      investigationSource: investigation.source,
+      legacyKeysPreserved: true
+    };
+  }
+
+  function writeVerified(key, value) {
+    let storage;
+    try {
+      storage = window.localStorage;
+      const serialized = JSON.stringify(value);
+      storage.setItem(key, serialized);
+      const readBack = storage.getItem(key);
+      if (readBack !== serialized) return { ok: false, reason: "readback-mismatch" };
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, reason: "storage-write-failed", error: error };
+    }
+  }
+
+  function readJournal() {
+    try {
+      const raw = window.localStorage.getItem(JOURNAL_KEY);
+      if (!raw) return { status: "missing" };
+      const data = JSON.parse(raw);
+      return object(data) && data.format === "ashes-kingdom-migration-journal" ?
+        { status: "ok", data: data } : { status: "corrupt" };
+    } catch (error) { return { status: "unavailable" }; }
+  }
+
+  function makeSnapshot(sources) {
+    return {
+      format: "ashes-kingdom-legacy-snapshot",
+      version: 1,
+      capturedAt: Date.now(),
+      sources: {
+        gameplay: sources.gameplay.raw,
+        investigation: sources.investigation.raw,
+        investigationBackup: sources.investigationBackup.raw
+      }
+    };
+  }
+
+  async function migrateUnlocked() {
+    const coordinator = window.AshesSaveCoordinator;
+    const plan = inspect();
+    if (plan.status === "nothing-to-migrate") return { ok: true, status: plan.status };
+    if (plan.status === "blocked") return { ok: false, status: "blocked", reason: plan.reason, detail: plan.detail };
+
+    const sources = readLegacySources();
+    if (sources.status !== "ok") return { ok: false, status: "blocked", reason: sources.reason };
+    const snapshot = makeSnapshot(sources);
+    const existingJournal = readJournal();
+    if (existingJournal.status === "corrupt" || existingJournal.status === "unavailable") {
+      return { ok: false, status: "blocked", reason: "migration-journal-" + existingJournal.status };
+    }
+
+    if (plan.status === "orphan-investigation") {
+      const archiveId = Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10);
+      const archiveKey = ARCHIVE_PREFIX + archiveId;
+      const archive = {
+        format: "ashes-kingdom-orphan-investigation",
+        archiveVersion: 1,
+        archivedAt: Date.now(),
+        reason: "legacy-investigation-without-gameplay-save",
+        selectedSource: plan.investigationSource,
+        legacySnapshot: snapshot
+      };
+      const archiveWrite = writeVerified(archiveKey, archive);
+      if (!archiveWrite.ok) return { ok: false, status: "write-failed", reason: archiveWrite.reason };
+      const verified = JSON.parse(window.localStorage.getItem(archiveKey));
+      if (!verified || verified.format !== archive.format ||
+          !verified.legacySnapshot || verified.legacySnapshot.sources.investigation !== sources.investigation.raw ||
+          verified.legacySnapshot.sources.investigationBackup !== sources.investigationBackup.raw) {
+        return { ok: false, status: "verification-failed", reason: "orphan-archive-verification-failed" };
+      }
+      return { ok: true, status: "orphan-archived", archiveKey: archiveKey,
+        heroCreated: false, rosterChanged: false, legacyKeysPreserved: true };
+    }
+
+    let journal = existingJournal.status === "ok" ? existingJournal.data : null;
+    if (journal && journal.phase !== "completed") {
+      return { ok: false, status: "recovery-required", reason: "unfinished-migration-journal", journal: journal };
+    }
+
+    const metaResult = coordinator.readMeta();
+    if (!["missing", "ok"].includes(metaResult.status)) {
+      return { ok: false, status: "blocked", reason: "meta-" + metaResult.status };
+    }
+
+    const idResult = coordinator.createCharacterId();
+    if (typeof idResult !== "string") {
+      return { ok: false, status: "failed", reason: idResult.reason || "character-id-generation-failed" };
+    }
+    const now = Date.now();
+    const gameplay = plan.gameplay;
+    const heroResult = coordinator.createHeroDocument({
+      characterId: idResult,
+      createdAt: Number.isFinite(gameplay.savedAt) ? gameplay.savedAt : now,
+      identity: { name: gameplay.character.name, race: gameplay.character.race },
+      gameplay: gameplay,
+      investigation: plan.investigation
+    });
+    if (!heroResult.ok) return { ok: false, status: "blocked", reason: heroResult.reason };
+
+    const prepared = {
+      format: "ashes-kingdom-migration-journal",
+      version: 1,
+      phase: "prepared",
+      characterId: idResult,
+      startedAt: now,
+      snapshot: snapshot,
+      metaRevision: metaResult.status === "ok" ? metaResult.data.revision : null
+    };
+    const journalWrite = writeVerified(JOURNAL_KEY, prepared);
+    if (!journalWrite.ok) return { ok: false, status: "write-failed", reason: "migration-journal-write-failed" };
+
+    const heroWrite = coordinator.writeHero(heroResult.data, { expectedRevision: null });
+    if (!heroWrite.ok) return { ok: false, status: heroWrite.status, reason: heroWrite.reason, recoveryRequired: true };
+    prepared.phase = "hero-written";
+    if (!writeVerified(JOURNAL_KEY, prepared).ok) {
+      return { ok: false, status: "recovery-required", reason: "journal-update-after-hero-failed", characterId: idResult };
+    }
+
+    const latestMeta = coordinator.readMeta();
+    if (!["missing", "ok"].includes(latestMeta.status)) {
+      return { ok: false, status: "recovery-required", reason: "meta-became-" + latestMeta.status, characterId: idResult };
+    }
+    const baseMeta = latestMeta.status === "ok" ? latestMeta.data : coordinator.createEmptyMeta();
+    if (baseMeta.roster.some(function (entry) { return entry.characterId === idResult; })) {
+      return { ok: false, status: "recovery-required", reason: "character-already-in-roster", characterId: idResult };
+    }
+    baseMeta.roster.push({
+      characterId: idResult,
+      name: heroWrite.data.identity.name,
+      race: heroWrite.data.identity.race,
+      createdAt: heroWrite.data.createdAt,
+      updatedAt: heroWrite.data.updatedAt
+    });
+    if (baseMeta.activeCharacterId === null) baseMeta.activeCharacterId = idResult;
+    const metaWrite = coordinator.writeMeta(baseMeta, {
+      expectedRevision: latestMeta.status === "ok" ? latestMeta.data.revision : null
+    });
+    if (!metaWrite.ok) {
+      return { ok: false, status: "recovery-required", reason: metaWrite.reason, characterId: idResult };
+    }
+
+    prepared.phase = "completed";
+    prepared.completedAt = Date.now();
+    if (!writeVerified(JOURNAL_KEY, prepared).ok) {
+      return { ok: false, status: "completed-with-journal-warning", characterId: idResult };
+    }
+    return { ok: true, status: "migrated", characterId: idResult,
+      legacyKeysPreserved: true, heroWritten: true, metaWritten: true };
+  }
+
+  async function migrate() {
+    if (!navigator.locks || typeof navigator.locks.request !== "function") {
+      return { ok: false, status: "blocked", reason: "cross-tab-lock-unavailable" };
+    }
+    try {
+      return await navigator.locks.request(LOCK_NAME, { mode: "exclusive" }, migrateUnlocked);
+    } catch (error) {
+      return { ok: false, status: "failed", reason: "migration-lock-failed", error: error };
+    }
+  }
+
+  window.AshesSaveMigration = Object.freeze({
+    version: 1,
+    keys: Object.freeze({
+      gameplay: SAVE_KEY,
+      investigation: INVESTIGATION_KEY,
+      investigationBackup: INVESTIGATION_BACKUP_KEY,
+      journal: JOURNAL_KEY,
+      orphanArchivePrefix: ARCHIVE_PREFIX
+    }),
+    inspect: inspect,
+    migrate: migrate
+  });
+})();
