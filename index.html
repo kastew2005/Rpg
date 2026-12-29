@@ -9,7 +9,7 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="./assets/app-icon.svg">
   <link rel="apple-touch-icon" href="./assets/app-icon.svg">
-  <link rel="stylesheet" href="./styles.css?v=graphics-pass-1">
+  <link rel="stylesheet" href="./styles.css?v=world-art-pass-1">
 </head>
 <body>
   <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
@@ -107,54 +107,7 @@
       </div>
       <div class="map-frame" id="map-frame">
        <div class="map-canvas">
-        <svg class="kingdom-map" viewBox="0 0 1200 760" role="img" aria-label="Подробная старинная карта: город Златобор, Дремучий лес, горные хребты, река и закрытые земли">
-          <defs>
-            <linearGradient id="parchment" x2=".8" y2="1"><stop stop-color="#c5a978"/><stop offset=".48" stop-color="#a88a5b"/><stop offset="1" stop-color="#806746"/></linearGradient>
-            <linearGradient id="water" x2="0" y2="1"><stop stop-color="#597777"/><stop offset="1" stop-color="#293f40"/></linearGradient>
-            <linearGradient id="fog" x2="0" y2="1"><stop stop-color="#29302d" stop-opacity=".94"/><stop offset="1" stop-color="#111a19" stop-opacity=".97"/></linearGradient>
-            <pattern id="contours" width="72" height="58" patternUnits="userSpaceOnUse"><path d="M-12 30Q15 4 42 30T96 30M-12 42Q15 16 42 42T96 42" fill="none" stroke="#ead2a4" stroke-opacity=".16" stroke-width="1"/></pattern>
-            <filter id="paper-noise"><feTurbulence type="fractalNoise" baseFrequency=".62" numOctaves="3" seed="17"/><feColorMatrix values="0 0 0 0 .28 0 0 0 0 .22 0 0 0 0 .13 0 0 0 .18 0"/></filter>
-            <g id="pine"><path d="M0 0l-19 31h12l-19 28h52L7 31h12z" fill="#354a37" stroke="#6e7651" stroke-width="2"/><path d="M0 56v10" stroke="#493b28" stroke-width="5"/></g>
-            <g id="mountain"><path d="M0 72L43 0l34 49 24-28 48 51z" fill="#77715b" stroke="#d0b88a" stroke-width="3"/><path d="M29 24l14-24 17 25-16-8zM85 42l16-21 17 23-18-8z" fill="#e1d3b5"/><path d="M15 72l28-28 25 28" fill="none" stroke="#514b3c" stroke-width="4"/></g>
-            <g id="house"><path d="M0 19L23 0l24 19v31H0z" fill="#745039" stroke="#d2b27b" stroke-width="2"/><path d="M-4 20L23-4l28 24" fill="none" stroke="#473324" stroke-width="7"/><rect x="18" y="29" width="11" height="21" fill="#2a2119"/><rect x="5" y="26" width="8" height="8" fill="#e0bd79"/></g>
-          </defs>
-          <rect width="1200" height="760" fill="url(#parchment)"/>
-          <path d="M0 0H1200V760H0Z" fill="url(#contours)"/>
-          <path d="M0 0H1200V112Q1090 140 1000 112T820 132T620 108T400 130T200 104T0 130Z" fill="#344b4b"/>
-          <path d="M0 0H1200V75Q1040 105 920 72T680 94T430 70T210 94T0 65Z" fill="#59706a" opacity=".55"/>
-          <path d="M0 640Q120 600 245 644T470 638T690 656T930 620T1200 650V760H0Z" fill="#304749"/>
-          <path d="M0 682Q130 644 260 681T500 676T760 690T1000 662T1200 684" fill="none" stroke="#91aaa0" stroke-width="3" opacity=".55"/>
-          <path d="M70 168Q150 134 245 174T430 175Q535 146 615 192T795 171Q930 136 1040 181T1160 170L1150 620Q1040 594 940 628T740 606Q620 644 510 604T310 625Q205 600 80 630Z" fill="#b39a69" opacity=".6"/>
-          <path d="M120 405Q245 340 350 380T560 395Q660 360 760 420T960 410Q1060 370 1140 410" fill="none" stroke="#527b78" stroke-width="25" opacity=".75"/>
-          <path d="M120 405Q245 340 350 380T560 395Q660 360 760 420T960 410Q1060 370 1140 410" fill="none" stroke="#a8c1a8" stroke-width="4" opacity=".7"/>
-          <path d="M400 390Q430 470 390 560M760 420Q820 500 780 590" fill="none" stroke="#668b83" stroke-width="9" opacity=".7"/>
-          <g opacity=".95">
-            <use href="#mountain" x="735" y="180"/><use href="#mountain" x="825" y="145"/><use href="#mountain" x="925" y="175"/><use href="#mountain" x="1015" y="145"/><use href="#mountain" x="890" y="250"/><use href="#mountain" x="985" y="245"/>
-            <use href="#mountain" x="760" y="520"/><use href="#mountain" x="850" y="550"/><use href="#mountain" x="950" y="520"/>
-          </g>
-          <g opacity=".98">
-            <use href="#pine" x="145" y="270"/><use href="#pine" x="195" y="245"/><use href="#pine" x="245" y="278"/><use href="#pine" x="295" y="235"/><use href="#pine" x="345" y="275"/><use href="#pine" x="390" y="240"/><use href="#pine" x="440" y="290"/>
-            <use href="#pine" x="165" y="340"/><use href="#pine" x="220" y="330"/><use href="#pine" x="275" y="355"/><use href="#pine" x="330" y="325"/><use href="#pine" x="385" y="355"/><use href="#pine" x="445" y="340"/>
-            <use href="#pine" x="200" y="420"/><use href="#pine" x="255" y="435"/><use href="#pine" x="315" y="420"/><use href="#pine" x="375" y="445"/><use href="#pine" x="430" y="410"/>
-          </g>
-          <g opacity=".8" fill="none" stroke="#806d49" stroke-width="3"><path d="M500 210q70-35 140 0t130 0M520 225q70-35 140 0t130 0M500 570q70-35 140 0t130 0M530 588q70-35 140 0t130 0"/></g>
-          <g transform="translate(550 340)">
-            <circle r="102" fill="#6c5134" opacity=".22"/><circle r="78" fill="#c6a36e" stroke="#6b4c2f" stroke-width="7"/><circle r="68" fill="#8d6945" stroke="#e0c18c" stroke-width="3"/>
-            <path d="M-72-4L-40-28-15-20 8-46 39-30 70-6 55 38 20 61-28 58-62 32z" fill="#a88a60" stroke="#4d3a29" stroke-width="4"/>
-            <path d="M-45-5l25-18 25 18-25 18zM18-32l24 16-6 29-27-5zM-12 30l25-12 20 20-30 18z" fill="#c8a477" stroke="#59432e" stroke-width="3"/>
-            <g><use href="#house" x="-54" y="-65"/><use href="#house" x="20" y="-70"/><use href="#house" x="-80" y="25"/><use href="#house" x="60" y="30"/><use href="#house" x="-12" y="65"/></g>
-            <path d="M-22-8h44v42h-44z" fill="#483222" stroke="#e3c18c" stroke-width="4"/><path d="M-29-8L0-39 29-8z" fill="#9a543b" stroke="#e3c18c" stroke-width="3"/>
-            <path d="M-8 10h16v24H-8z" fill="#d2b47f"/>
-          </g>
-          <g fill="#4a3825" font-family="Georgia,serif" font-style="italic" letter-spacing="3">
-            <text x="475" y="205" font-size="27">ЗЛАТОБОР</text><text x="190" y="190" font-size="23">ДРЕМУЧИЙ ЛЕС</text><text x="840" y="120" font-size="20">СЕРЫЙ ХРЕБЕТ</text><text x="870" y="610" font-size="19">ЗАБЫТЫЕ ЗЕМЛИ</text>
-          </g>
-          <g fill="#3c3022" font-family="Georgia,serif" font-size="14" font-style="italic"><text x="475" y="225">столица приграничья</text><text x="165" y="490">чаща гоблинов</text><text x="830" y="645">дороги нет на старых картах</text></g>
-          <g fill="none" stroke="#d8bd8c" stroke-width="4" stroke-dasharray="9 12" opacity=".85"><path d="M550 340Q455 330 340 365T245 390"/><path d="M550 340Q680 300 825 300T990 355"/></g>
-          <g transform="translate(1090 95)" fill="none" stroke="#e5c994" stroke-width="3"><circle r="43"/><path d="M0-37L9 0 0 37-9 0zM-37 0L0-9 37 0 0 9z"/><path d="M0-50v-12M0 50v12M-50 0h-12M50 0h12"/></g><text x="1090" y="27" text-anchor="middle" fill="#e8d2a7" font-family="Georgia,serif" font-size="17">N</text>
-          <rect width="1200" height="760" filter="url(#paper-noise)" opacity=".23"/>
-          <g class="fog-zone fog-ruins" id="fog-ruins"><path d="M690 460Q810 390 950 445T1170 490L1200 760H650Q700 640 690 460Z" fill="url(#fog)"/><path d="M720 520Q850 455 980 510T1180 555" fill="none" stroke="#66736a" stroke-width="3" stroke-dasharray="5 13" opacity=".55"/><text x="900" y="560" fill="#c2c0a7" font-family="Georgia,serif" font-size="24" letter-spacing="4">НЕИЗВЕДАННО</text><text x="900" y="590" fill="#a3a99b" font-family="Georgia,serif" font-size="13">туман скрывает путь</text></g>
-        </svg>
+        <img class="kingdom-map" src="./assets/kingdom-map.svg" width="1200" height="760" alt="Старинная иллюстрированная карта приграничных земель: Златобор, Дремучий лес, Серый хребет и забытые руины" decoding="async" fetchpriority="high">
         <button class="map-pin city-pin is-selected" type="button" data-location="city" style="--x:46%;--y:45%" aria-label="Златобор, доступно"><span class="pin-symbol">⌂</span><span class="pin-label">Златобор</span></button>
         <button class="map-pin forest-pin" type="button" data-location="forest" style="--x:23%;--y:49%" aria-label="Дремучий лес, доступно"><span class="pin-symbol">♣</span><span class="pin-label">Дремучий лес</span></button>
         <button class="map-pin ruins-pin is-locked" type="button" data-location="ruins" style="--x:77%;--y:73%" aria-label="Забытые руины, закрыто" disabled><span class="pin-symbol">?</span><span class="pin-label">Неизведанные земли</span></button>
@@ -184,6 +137,7 @@
       </section>
       <div id="city-adventures" class="city-adventures">
         <p class="adventures-intro">Ты находишься в Златоборе. Выбери место, которое хочешь посетить.</p>
+        <img class="location-art city-location-art" src="./assets/zlatobor-scene.svg" width="1280" height="560" alt="Каменные стены, башни и крыши приграничного города Златобор" loading="lazy" decoding="async">
         <div class="city-place-grid">
           <button class="city-place-card" type="button" data-city-place="buyer"><span class="city-place-icon">⚖</span><span class="city-place-copy"><strong>Скупщик</strong><small>Продажа ненужных вещей</small></span><span class="city-place-arrow">›</span></button>
           <button class="city-place-card" type="button" data-city-place="merchant"><span class="city-place-icon">♙</span><span class="city-place-copy"><strong>Продавец</strong><small>Покупка предметов</small></span><span class="city-place-arrow">›</span></button>
@@ -200,6 +154,7 @@
       </div>
       <div class="forest-adventures" id="forest-adventures" hidden>
         <section class="forest-intro-card">
+          <img class="location-art forest-location-art" src="./assets/forest-scene.svg" width="1280" height="560" alt="Старая лесная дорога уходит в туман между древними хвойными деревьями" loading="lazy" decoding="async">
           <p class="eyebrow">ПЕРВАЯ ЗОНА ПРИКЛЮЧЕНИЙ</p>
           <h3>Дремучий лес</h3>
           <p>Старая чаща тянется вдоль дороги к Златобору. Здесь водятся мелкие и пока не слишком опасные существа. Осматривай полянки, собирай простые припасы и будь настороже.</p>
@@ -413,7 +368,7 @@
     </div>
   </section>
   <div class="travel-fog" id="travel-fog" aria-hidden="true"><div class="travel-scene"><div class="travel-horizon"></div><div class="travel-trees"></div><div class="travel-trail"></div><div class="travel-particles"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div><div class="travel-fog-copy"><span class="travel-compass">✦</span><p>Путь сквозь туман</p><small id="travel-destination">Королевство меняется вокруг тебя…</small><div class="travel-progress"><i></i></div></div></div>
-  <script src="./app.js?v=graphics-pass-1" defer></script>
+  <script src="./app.js?v=world-art-pass-1" defer></script>
   <script src="./investigation.js?v=2" defer></script>
 </body>
 </html>
