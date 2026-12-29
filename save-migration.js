@@ -305,10 +305,38 @@
     if (existingJournal.status === "corrupt" || existingJournal.status === "unavailable") {
       return { ok: false, status: "blocked", reason: "migration-journal-" + existingJournal.status };
     }
+    if (existingJournal.status === "ok" && existingJournal.data.phase === "completed") {
+      return {
+        ok: true,
+        status: existingJournal.data.type === "orphan" ? "already-archived" : "already-migrated",
+        characterId: existingJournal.data.characterId || null,
+        archiveKey: existingJournal.data.archiveKey || null,
+        legacyKeysPreserved: true
+      };
+    }
 
     if (plan.status === "orphan-investigation") {
+      let archiveKey = null;
+      try {
+        const storage = window.localStorage;
+        for (let index = 0; index < storage.length; index += 1) {
+          const key = storage.key(index);
+          if (!key || key.indexOf(ARCHIVE_PREFIX) !== 0) continue;
+          const existing = parse(storage.getItem(key));
+          const savedSources = existing.status === "ok" ? existing.data.legacySnapshot && existing.data.legacySnapshot.sources : null;
+          if (object(savedSources) &&
+              savedSources.investigation === sources.investigation.raw &&
+              savedSources.investigationBackup === sources.investigationBackup.raw &&
+              savedSources.gameplay === sources.gameplay.raw) {
+            archiveKey = key;
+            break;
+          }
+        }
+      } catch (error) {
+        return { ok: false, status: "blocked", reason: "orphan-archive-scan-failed" };
+      }
       const archiveId = Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10);
-      const archiveKey = ARCHIVE_PREFIX + archiveId;
+      archiveKey = archiveKey || (ARCHIVE_PREFIX + archiveId);
       const archive = {
         format: "ashes-kingdom-orphan-investigation",
         archiveVersion: 1,
@@ -325,8 +353,18 @@
           verified.legacySnapshot.sources.investigationBackup !== sources.investigationBackup.raw) {
         return { ok: false, status: "verification-failed", reason: "orphan-archive-verification-failed" };
       }
-      return { ok: true, status: "orphan-archived", archiveKey: archiveKey,
-        heroCreated: false, rosterChanged: false, legacyKeysPreserved: true };
+      const orphanJournal = {
+        format: "ashes-kingdom-migration-journal",
+        version: 1,
+        type: "orphan",
+        phase: "completed",
+        archiveKey: archiveKey,
+        completedAt: Date.now(),
+        snapshot: snapshot
+      };
+      const journalSaved = writeVerified(JOURNAL_KEY, orphanJournal);
+      return { ok: true, status: journalSaved.ok ? "orphan-archived" : "orphan-archived-journal-warning",
+        archiveKey: archiveKey, heroCreated: false, rosterChanged: false, legacyKeysPreserved: true };
     }
 
     let journal = existingJournal.status === "ok" ? existingJournal.data : null;
