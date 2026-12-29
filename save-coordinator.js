@@ -7,6 +7,7 @@
 
   const META_KEY = "ashes-meta-v1";
   const HERO_PREFIX = "ashes-hero-";
+  const BACKUP_PREFIX = "ashes-backup-hero-";
   const BACKUP_SUFFIX = "-backup-v1";
   const META_FORMAT = "ashes-kingdom-meta";
   const HERO_FORMAT = "ashes-kingdom-hero";
@@ -50,6 +51,10 @@
   }
 
   function backupKey(characterId) {
+    return BACKUP_PREFIX + characterId + "-v1";
+  }
+
+  function legacyBackupKey(characterId) {
     return HERO_PREFIX + characterId + BACKUP_SUFFIX;
   }
 
@@ -474,6 +479,7 @@
     let raw;
     try {
       raw = storage.getItem(backupKey(characterId));
+      if (raw === null) raw = storage.getItem(legacyBackupKey(characterId));
     } catch (error) {
       return { status: "unavailable", reason: "backup-read-failed", error: error };
     }
@@ -574,11 +580,13 @@
         callback({ type: "meta", key: event.key, newValue: event.newValue });
         return;
       }
-      if (typeof event.key !== "string" || event.key.indexOf(HERO_PREFIX) !== 0) return;
-      if (event.key.slice(-BACKUP_SUFFIX.length) === BACKUP_SUFFIX) {
+      if (typeof event.key !== "string") return;
+      if (event.key.indexOf(BACKUP_PREFIX) === 0 ||
+          (event.key.indexOf(HERO_PREFIX) === 0 && event.key.slice(-BACKUP_SUFFIX.length) === BACKUP_SUFFIX)) {
         callback({ type: "backup", key: event.key, newValue: event.newValue });
         return;
       }
+      if (event.key.indexOf(HERO_PREFIX) !== 0) return;
       if (/-v1$/.test(event.key)) {
         callback({ type: "hero", key: event.key, newValue: event.newValue });
       }
@@ -615,6 +623,7 @@
     keys: Object.freeze({
       meta: META_KEY,
       heroPrefix: HERO_PREFIX,
+      backupPrefix: BACKUP_PREFIX,
       backupSuffix: BACKUP_SUFFIX
     }),
     createCharacterId: createCharacterId,
