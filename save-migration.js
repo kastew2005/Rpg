@@ -138,6 +138,70 @@
     return { ok: true, data: gameplay };
   }
 
+  function inspectCompletedJournal(journal) {
+    if (!object(journal) || journal.phase !== "completed") {
+      return { status: "recovery-required", reason: "completed-journal-invalid" };
+    }
+    if (journal.type === "orphan") {
+      if (typeof journal.archiveKey !== "string" ||
+          journal.archiveKey.indexOf(ARCHIVE_PREFIX) !== 0 ||
+          !object(journal.snapshot) || !object(journal.snapshot.sources)) {
+        return { status: "blocked", reason: "completed-orphan-journal-invalid" };
+      }
+      let raw;
+      try { raw = window.localStorage.getItem(journal.archiveKey); }
+      catch (error) { return { status: "recovery-required", reason: "orphan-archive-read-failed" }; }
+      if (raw === null) return { status: "recovery-required", reason: "orphan-archive-missing",
+        archiveKey: journal.archiveKey };
+      const parsed = parse(raw);
+      const archive = parsed.status === "ok" ? parsed.data : null;
+      const saved = object(archive) && archive.format === "ashes-kingdom-orphan-investigation" &&
+        archive.archiveVersion === 1 && object(archive.legacySnapshot) ?
+        archive.legacySnapshot.sources : null;
+      const expected = journal.snapshot.sources;
+      if (!object(saved) || saved.gameplay !== expected.gameplay ||
+          saved.investigation !== expected.investigation ||
+          saved.investigationBackup !== expected.investigationBackup) {
+        return { status: "recovery-required", reason: "orphan-archive-corrupt-or-mismatched",
+          archiveKey: journal.archiveKey };
+      }
+      return { status: "already-archived", archiveKey: journal.archiveKey,
+        heroCreated: false, rosterChanged: false, legacyKeysPreserved: true };
+    }
+
+    if (typeof journal.characterId !== "string" || !journal.characterId) {
+      return { status: "blocked", reason: "completed-character-journal-invalid" };
+    }
+    const coordinator = window.AshesSaveCoordinator;
+    const hero = coordinator.readHero(journal.characterId);
+    if (hero.status !== "ok") {
+      return { status: "recovery-required", reason: "completed-hero-" + hero.status,
+        detail: hero.reason };
+    }
+    const expectedGameplay = readJournalGameplay(journal);
+    if (!expectedGameplay.ok) {
+      return { status: "blocked", reason: expectedGameplay.reason };
+    }
+    if (hero.data.identity.name !== expectedGameplay.data.character.name ||
+        hero.data.identity.race !== expectedGameplay.data.character.race) {
+      return { status: "blocked", reason: "completed-hero-snapshot-identity-mismatch" };
+    }
+    const meta = coordinator.readMeta();
+    if (meta.status !== "ok") {
+      return { status: "recovery-required", reason: "completed-meta-" + meta.status,
+        detail: meta.reason };
+    }
+    const entry = meta.data.roster.find(function (item) {
+      return item.characterId === journal.characterId;
+    });
+    if (!entry) return { status: "recovery-required", reason: "completed-roster-entry-missing" };
+    if (entry.name !== hero.data.identity.name || entry.race !== hero.data.identity.race) {
+      return { status: "blocked", reason: "completed-roster-hero-mismatch" };
+    }
+    return { status: "already-migrated", characterId: journal.characterId,
+      legacyKeysPreserved: true };
+  }
+
   function inspect() {
     const coordinator = window.AshesSaveCoordinator;
     if (!coordinator) return { status: "blocked", reason: "save-coordinator-not-loaded" };
@@ -147,12 +211,7 @@
       return { status: "blocked", reason: "migration-journal-" + journal.status };
     }
     if (journal.status === "ok" && journal.data.phase === "completed") {
-      return {
-        status: journal.data.type === "orphan" ? "already-archived" : "already-migrated",
-        characterId: journal.data.characterId || null,
-        archiveKey: journal.data.archiveKey || null,
-        legacyKeysPreserved: true
-      };
+      return inspectCompletedJournal(journal.data);
     }
 
     const sources = readLegacySources();
