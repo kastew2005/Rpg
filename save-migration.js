@@ -221,13 +221,128 @@
       legacyKeysPreserved: true };
   }
 
+  function diagnoseCorruptJournal() {
+    let storage;
+    let raw;
+    try {
+      storage = window.localStorage;
+      raw = storage.getItem(JOURNAL_KEY);
+    } catch (error) {
+      return { status: "blocked", reason: "migration-journal-unavailable" };
+    }
+    if (raw === null) return { status: "blocked", reason: "migration-journal-no-longer-present" };
+
+    const coordinator = window.AshesSaveCoordinator;
+    const meta = coordinator.readMeta();
+    const metaRoster = meta.status === "ok" ? meta.data.roster : [];
+    const rosterIds = new Set(metaRoster.map(function (entry) { return entry.characterId; }));
+    const sources = readLegacySources();
+    const gameplay = sources.status === "ok" && sources.gameplay.status === "ok" ?
+      normalizeLegacyGameplay(sources.gameplay.data,
+        Array.isArray(window.AshesLegacyRaceKeys) ? window.AshesLegacyRaceKeys : LEGACY_RACE_KEYS) :
+      { ok: false };
+    const expectedGameplay = gameplay.ok ? gameplay.data : null;
+
+    const heroPrefix = coordinator.keys && coordinator.keys.heroPrefix;
+    const heroCandidates = [];
+    const unreadableHeroKeys = [];
+    const heroKeys = [];
+    try {
+      for (let index = 0; index < storage.length; index += 1) {
+        const key = storage.key(index);
+        if (!key || !heroPrefix || key.indexOf(heroPrefix) !== 0 ||
+            key.slice(-3) !== "-v1" || key.slice(-11) === "-backup-v1") continue;
+        const characterId = key.slice(heroPrefix.length, -3);
+        if (!characterId) continue;
+        heroKeys.push(characterId);
+      }
+    } catch (error) {
+      return { status: "blocked", reason: "migration-journal-forensic-scan-failed" };
+    }
+
+    heroKeys.forEach(function (characterId) {
+      const hero = coordinator.readHero(characterId);
+      if (hero.status !== "ok") {
+        unreadableHeroKeys.push({ characterId: characterId, status: hero.status, reason: hero.reason || null });
+        return;
+      }
+      const identityMatches = !!expectedGameplay &&
+        hero.data.identity.name === expectedGameplay.character.name &&
+        hero.data.identity.race === expectedGameplay.character.race;
+      const gameplayMatches = !!expectedGameplay &&
+        JSON.stringify(hero.data.gameplay) === JSON.stringify(expectedGameplay);
+      heroCandidates.push({
+        characterId: characterId,
+        inRoster: rosterIds.has(characterId),
+        identityMatches: identityMatches,
+        gameplayMatches: gameplayMatches,
+        createdAtMatchesLegacySave: !!sources.gameplay &&
+          Number.isFinite(sources.gameplay.data && sources.gameplay.data.savedAt) &&
+          hero.data.createdAt === sources.gameplay.data.savedAt,
+        revision: hero.data.revision
+      });
+    });
+
+    const matchingArchives = [];
+    const otherArchives = [];
+    try {
+      for (let index = 0; index < storage.length; index += 1) {
+        const key = storage.key(index);
+        if (!key || key.indexOf(ARCHIVE_PREFIX) !== 0) continue;
+        const parsed = parse(storage.getItem(key));
+        const saved = parsed.status === "ok" && object(parsed.data) &&
+          parsed.data.format === "ashes-kingdom-orphan-investigation" &&
+          parsed.data.archiveVersion === 1 && object(parsed.data.legacySnapshot) ?
+          parsed.data.legacySnapshot.sources : null;
+        const matches = !!(saved && sources.status === "ok" &&
+          saved.gameplay === sources.gameplay.raw &&
+          saved.investigation === sources.investigation.raw &&
+          saved.investigationBackup === sources.investigationBackup.raw);
+        (matches ? matchingArchives : otherArchives).push({
+          key: key,
+          status: saved ? (matches ? "matches-current-legacy" : "different-snapshot") : "invalid"
+        });
+      }
+    } catch (error) {
+      return { status: "blocked", reason: "migration-journal-forensic-scan-failed" };
+    }
+
+    const exactHeroMatches = heroCandidates.filter(function (candidate) {
+      return candidate.gameplayMatches;
+    }).length;
+    const unrosteredCandidates = heroCandidates.filter(function (candidate) {
+      return !candidate.inRoster;
+    }).length;
+
+    return {
+      status: "recovery-required",
+      reason: "migration-journal-corrupt",
+      mutationPerformed: false,
+      evidence: {
+        corruptJournalBytes: raw.length,
+        legacySourcesStatus: sources.status,
+        legacyGameplayStatus: sources.status === "ok" ? sources.gameplay.status : "unavailable",
+        legacyGameplayValid: !!expectedGameplay,
+        metaStatus: meta.status,
+        rosterCount: metaRoster.length,
+        heroCandidates: heroCandidates,
+        unreadableHeroKeys: unreadableHeroKeys,
+        exactHeroMatchCount: exactHeroMatches,
+        unrosteredHeroCount: unrosteredCandidates,
+        matchingOrphanArchives: matchingArchives,
+        otherOrphanArchives: otherArchives
+      }
+    };
+  }
+
   function inspect() {
     const coordinator = window.AshesSaveCoordinator;
     if (!coordinator) return { status: "blocked", reason: "save-coordinator-not-loaded" };
 
     const journal = readJournal();
-    if (journal.status === "corrupt" || journal.status === "unavailable") {
-      return { status: "blocked", reason: "migration-journal-" + journal.status };
+    if (journal.status === "corrupt") return diagnoseCorruptJournal();
+    if (journal.status === "unavailable") {
+      return { status: "blocked", reason: "migration-journal-unavailable" };
     }
     if (journal.status === "ok" && journal.data.phase === "completed") {
       return inspectCompletedJournal(journal.data);
@@ -302,7 +417,7 @@
   function readJournal() {
     try {
       const raw = window.localStorage.getItem(JOURNAL_KEY);
-      if (!raw) return { status: "missing" };
+      if (raw === null) return { status: "missing" };
       const data = JSON.parse(raw);
       return object(data) && data.format === "ashes-kingdom-migration-journal" ?
         { status: "ok", data: data } : { status: "corrupt" };
@@ -516,8 +631,13 @@
     // inspecting mutable legacy keys: they may have changed or disappeared
     // after the Hero-Document was written but before Meta was committed.
     const existingJournal = readJournal();
-    if (existingJournal.status === "corrupt" || existingJournal.status === "unavailable") {
-      return { ok: false, status: "blocked", reason: "migration-journal-" + existingJournal.status };
+    if (existingJournal.status === "corrupt") {
+      const diagnosis = diagnoseCorruptJournal();
+      return { ok: false, status: diagnosis.status, reason: diagnosis.reason,
+        evidence: diagnosis.evidence, mutationPerformed: false };
+    }
+    if (existingJournal.status === "unavailable") {
+      return { ok: false, status: "blocked", reason: "migration-journal-unavailable" };
     }
     if (existingJournal.status === "ok" && existingJournal.data.phase !== "completed") {
       return finishJournal(existingJournal.data);
@@ -682,6 +802,7 @@
       orphanArchivePrefix: ARCHIVE_PREFIX
     }),
     inspect: inspect,
+    diagnoseCorruptJournal: diagnoseCorruptJournal,
     migrate: migrate,
     recover: migrate
   });
