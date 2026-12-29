@@ -93,10 +93,17 @@
  function setGameTime(day,minutes){gameTime={day:Math.max(1,Math.floor(Number(day)||1)),minutes:Math.max(0,Math.min(1439,Math.floor(Number(minutes)||0)))};}
  function setNotificationPrefs(prefs){if(!prefs||typeof prefs!=="object")return false;state.notificationPrefs={newRecords:prefs.newRecords!==false,conflicts:prefs.conflicts!==false,changes:prefs.changes!==false};persist();return true;}
  function markRead(){state.unreadCount=0;persist();}
- function createBackup(){try{localStorage.setItem(BACKUP_KEY,JSON.stringify({backupVersion:1,createdAt:Date.now(),data:state}));return true;}catch(error){console.warn("Investigation backup failed:",error);return false;}}
+ function createBackup(){
+  try{
+   const serialized=JSON.stringify({backupVersion:1,createdAt:Date.now(),data:state});
+   localStorage.setItem(BACKUP_KEY,serialized);
+   if(localStorage.getItem(BACKUP_KEY)!==serialized)return false;
+   return true;
+  }catch(error){console.warn("Investigation backup failed:",error);return false;}
+ }
  function restoreBackup(){try{const raw=localStorage.getItem(BACKUP_KEY);if(!raw)return false;const backup=JSON.parse(raw);if(!backup||!backup.data)return false;state=normalizeState(backup.data);return persist();}catch(error){console.warn("Investigation backup restore failed:",error);return false;}}
  function exportData(){return JSON.stringify({format:"ashes-kingdom-investigation",exportVersion:1,exportedAt:Date.now(),data:state},null,2);}
- function importData(raw){try{const parsed=typeof raw==="string"?JSON.parse(raw):raw;if(!parsed||parsed.format!=="ashes-kingdom-investigation"||![1,2].includes(parsed.data?.version))return false;const incoming=normalizeState(parsed.data);createBackup();state=incoming;return persist();}catch(error){console.warn("Investigation import failed:",error);return false;}}
+ function importData(raw){try{const parsed=typeof raw==="string"?JSON.parse(raw):raw;if(!parsed||parsed.format!=="ashes-kingdom-investigation"||![1,2].includes(parsed.data?.version))return false;const incoming=normalizeState(parsed.data);if(!createBackup())return false;state=incoming;return persist();}catch(error){console.warn("Investigation import failed:",error);return false;}}
  function getSnapshot(){return JSON.parse(JSON.stringify(state));}
  load();
  window.AshesInvestigation=Object.freeze({storageKey:STORAGE_KEY,backupKey:BACKUP_KEY,load,save:persist,getSnapshot,setGameTime,markRead,createBackup,restoreBackup,exportData,importData,setCaseStatus,hasFlag:key=>state.dialogueFlags[cleanText(key,80)]===true,setFlag:(key,value=true)=>{key=cleanText(key,80);if(!/^[a-z0-9_]{1,80}$/i.test(key))return false;const changed=state.dialogueFlags[key]!== (value===true);state.dialogueFlags[key]=value===true;if(changed&&value===true)event("record","Новая зацепка","Герой получил новую информацию.");persist();return true;},addRumor:data=>addRecord("rumors","rumor",data),addClue:data=>addRecord("clues","clue",data),addDocument:data=>addRecord("documents","document",data),addSource:data=>addRecord("sources","source",data),setRumorStatus:(id,status)=>setStatus("rumors",id,status),setClueStatus:(id,status)=>setStatus("clues",id,status),setDocumentStatus:(id,status)=>setStatus("documents",id,status),setNotificationPrefs,setSourceStatus:(id,status)=>setStatus("sources",id,status),addNote,updateNote,deleteNote,addLink,addContradiction,setContradictionStatus});
