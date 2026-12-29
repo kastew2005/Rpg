@@ -101,7 +101,7 @@ function selectRace(key){const race=races[key];if(!race)return;selectedRace=key;
 cards.forEach(card=>card.addEventListener("click",()=>selectRace(card.dataset.race)));
 nameInput.addEventListener("input",()=>{nameInput.value=nameInput.value.replace(/[<>]/g,"");updateStart();});
 startButton.addEventListener("click",()=>{if(saveBlocked){setSaveStatus("Нельзя создать героя поверх повреждённого сохранения. Сначала восстанови или экспортируй исходные данные.",true);return;}if(!selectedRace)return;if(nameInput.value.trim().length<2){nameInput.focus();nameInput.setAttribute("aria-invalid","true");document.querySelector("#name-hint").textContent="Сначала введи имя персонажа (минимум 2 символа).";return;}nameInput.removeAttribute("aria-invalid");document.querySelector("#name-hint").textContent="От 2 до 20 символов. Имя можно будет увидеть в игровом мире.";const race=races[selectedRace];document.querySelector("#hero-display-name").textContent=nameInput.value.trim();document.querySelector("#hero-display-race").textContent=race.name;updateHeroAvatar(selectedRace);document.querySelector(".creation-shell").hidden=true;document.querySelector("#game-menu").hidden=false;saveGame();document.title="Пепел королевства — "+nameInput.value.trim();window.scrollTo({top:0,behavior:"instant"});});
-if("serviceWorker" in navigator&&location.protocol!=="file:"){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=forest-events-2").catch(error=>console.warn("PWA cache registration failed:",error)));}
+if("serviceWorker" in navigator&&location.protocol!=="file:"){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=graphics-pass-1").catch(error=>console.warn("PWA cache registration failed:",error)));}
 
 
 /* World map: location discovery and key-gated progression */
@@ -1030,6 +1030,20 @@ function createItemTexture(itemId){
  use.setAttribute("href","./assets/items.svg#"+(Object.prototype.hasOwnProperty.call(itemStackLimits,itemId)?itemId:"scrap"));
  svg.append(use);return svg;
 }
+function createCombatSvg(source,symbol,viewBox="0 0 64 64"){
+ const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
+ svg.setAttribute("viewBox",viewBox);svg.setAttribute("class","combat-portrait-svg");svg.setAttribute("aria-hidden","true");
+ const use=document.createElementNS("http://www.w3.org/2000/svg","use");
+ use.setAttribute("href",source+"#"+symbol);svg.append(use);return svg;
+}
+function createCreatureTexture(kind){
+ const allowed=["gremlin","keykeeper","thornStalker","rat"];
+ return createCombatSvg("./assets/creatures.svg",allowed.includes(kind)?kind:"gremlin");
+}
+function createHeroCombatPortrait(){
+ const raceKey=Object.prototype.hasOwnProperty.call(races,selectedRace)?selectedRace:"human";
+ return createCombatSvg("./assets/races.svg",raceKey,"0 0 400 520");
+}
 let activeEnemy=null;
 let combatRound=1;
 let hiddenTurns=0;
@@ -1146,7 +1160,9 @@ function startForestCombat(kind){
  document.querySelector("#combat-title").textContent="На тебя напали!";
  playCombatEffect("#enemy-art","enter");
  document.querySelector("#enemy-name").textContent=activeEnemy.name;
- document.querySelector("#enemy-art").textContent=activeEnemy.icon;
+ document.querySelector("#enemy-art").replaceChildren(createCreatureTexture(kind));
+ const playerArt=document.querySelector(".player-combatant .combatant-art");
+ if(playerArt)playerArt.replaceChildren(createHeroCombatPortrait());
  document.querySelector("#combat-player-name").textContent=document.querySelector("#hero-display-name").textContent||"Путник";
  document.querySelector("#combat-log").textContent=activeEnemy.name+" выскакивает из зарослей и нападает!";
  document.querySelector("#combat-actions").hidden=false;
