@@ -100,7 +100,7 @@ function selectRace(key){const race=races[key];if(!race)return;selectedRace=key;
   },420);}
 cards.forEach(card=>card.addEventListener("click",()=>selectRace(card.dataset.race)));
 nameInput.addEventListener("input",()=>{nameInput.value=nameInput.value.replace(/[<>]/g,"");updateStart();});
-startButton.addEventListener("click",()=>{if(!selectedRace)return;if(nameInput.value.trim().length<2){nameInput.focus();nameInput.setAttribute("aria-invalid","true");document.querySelector("#name-hint").textContent="Сначала введи имя персонажа (минимум 2 символа).";return;}nameInput.removeAttribute("aria-invalid");document.querySelector("#name-hint").textContent="От 2 до 20 символов. Имя можно будет увидеть в игровом мире.";const race=races[selectedRace];document.querySelector("#hero-display-name").textContent=nameInput.value.trim();document.querySelector("#hero-display-race").textContent=race.name;updateHeroAvatar(selectedRace);document.querySelector(".creation-shell").hidden=true;document.querySelector("#game-menu").hidden=false;saveGame();document.title="Пепел королевства — "+nameInput.value.trim();window.scrollTo({top:0,behavior:"instant"});});
+startButton.addEventListener("click",()=>{if(saveBlocked){setSaveStatus("Нельзя создать героя поверх повреждённого сохранения. Сначала восстанови или экспортируй исходные данные.",true);return;}if(!selectedRace)return;if(nameInput.value.trim().length<2){nameInput.focus();nameInput.setAttribute("aria-invalid","true");document.querySelector("#name-hint").textContent="Сначала введи имя персонажа (минимум 2 символа).";return;}nameInput.removeAttribute("aria-invalid");document.querySelector("#name-hint").textContent="От 2 до 20 символов. Имя можно будет увидеть в игровом мире.";const race=races[selectedRace];document.querySelector("#hero-display-name").textContent=nameInput.value.trim();document.querySelector("#hero-display-race").textContent=race.name;updateHeroAvatar(selectedRace);document.querySelector(".creation-shell").hidden=true;document.querySelector("#game-menu").hidden=false;saveGame();document.title="Пепел королевства — "+nameInput.value.trim();window.scrollTo({top:0,behavior:"instant"});});
 if("serviceWorker" in navigator&&location.protocol!=="file:"){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=investigation-journal-v1").catch(error=>console.warn("PWA cache registration failed:",error)));}
 
 
@@ -496,6 +496,7 @@ renderQuestJournal();
 
 
 let saveAvailable=true;
+let saveBlocked=false;
 let saveTimer=0;
 function collectSaveData(){
  return {
@@ -533,6 +534,10 @@ function setSaveStatus(message,isError=false){
  if(el){el.textContent=(isError?"! ":"● ")+message;el.classList.toggle("save-error",isError);}
 }
 function saveGame(){
+ if(saveBlocked){
+  setSaveStatus("Сохранение повреждено или недоступно — запись заблокирована для защиты данных",true);
+  return;
+ }
  try{
   localStorage.setItem(SAVE_KEY,JSON.stringify(collectSaveData()));
   saveAvailable=true;
@@ -550,14 +555,24 @@ function restoreGame(){
  let saved;
  try{
   const raw=localStorage.getItem(SAVE_KEY);
-  if(!raw)return false;
+  if(!raw){saveBlocked=false;return false;}
   saved=JSON.parse(raw);
-  if(!saved||saved.version!==1||!saved.character||typeof saved.character.name!=="string"||!races[saved.character.race])return false;
+  if(!saved||saved.version!==1||!saved.character||typeof saved.character.name!=="string"||!races[saved.character.race]){
+   saveBlocked=true;
+   setSaveStatus("Сохранение повреждено или имеет неизвестную версию — исходные данные защищены",true);
+   return false;
+  }
  }catch(error){
+  saveBlocked=true;
+  setSaveStatus("Не удалось прочитать сохранение — запись заблокирована",true);
   console.warn("Game save could not be read:",error);return false;
  }
  const name=saved.character.name.trim();
- if(name.length<2)return false;
+ if(name.length<2){
+  saveBlocked=true;
+  setSaveStatus("Сохранение содержит некорректное имя — запись заблокирована",true);
+  return false;
+ }
  selectedRace=saved.character.race;
  nameInput.value=name;
  cards.forEach(card=>card.setAttribute("aria-pressed",String(card.dataset.race===selectedRace)));
