@@ -307,6 +307,18 @@
 
   async function migrateUnlocked() {
     const coordinator = window.AshesSaveCoordinator;
+
+    // An unfinished character migration owns recovery priority. Do this before
+    // inspecting mutable legacy keys: they may have changed or disappeared
+    // after the Hero-Document was written but before Meta was committed.
+    const existingJournal = readJournal();
+    if (existingJournal.status === "corrupt" || existingJournal.status === "unavailable") {
+      return { ok: false, status: "blocked", reason: "migration-journal-" + existingJournal.status };
+    }
+    if (existingJournal.status === "ok" && existingJournal.data.phase !== "completed") {
+      return finishJournal(existingJournal.data);
+    }
+
     const plan = inspect();
     if (plan.status === "nothing-to-migrate") return { ok: true, status: plan.status };
     if (plan.status === "blocked") return { ok: false, status: "blocked", reason: plan.reason, detail: plan.detail };
@@ -314,10 +326,6 @@
     const sources = readLegacySources();
     if (sources.status !== "ok") return { ok: false, status: "blocked", reason: sources.reason };
     const snapshot = makeSnapshot(sources);
-    const existingJournal = readJournal();
-    if (existingJournal.status === "corrupt" || existingJournal.status === "unavailable") {
-      return { ok: false, status: "blocked", reason: "migration-journal-" + existingJournal.status };
-    }
     if (existingJournal.status === "ok" && existingJournal.data.phase === "completed") {
       return {
         ok: true,
