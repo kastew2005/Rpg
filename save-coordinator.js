@@ -1,18 +1,17 @@
-/* SaveCoordinator v2 loader — parts concatenated at load time. Not wired into boot. */
-(function () {
-  function loadSync(url) {
-    var xhr = new XMLHttpRequest();
-    xhr.open("GET", url, false);
-    xhr.send(null);
-    if (xhr.status !== 200 && xhr.status !== 0) {
-      throw new Error("Failed to load " + url + " status " + xhr.status);
-    }
-    return xhr.responseText;
-  }
-  try {
-    var code = loadSync("./save-coordinator-part1.js") + loadSync("./save-coordinator-part2.js");
-    (0, eval)(code);
-  } catch (error) {
-    console.error("SaveCoordinator v2 failed to load", error);
-  }
-})();
+/* SaveCoordinator is intentionally disabled.
+ *
+ * The previous v2 loader concatenated remote script fragments using synchronous
+ * XMLHttpRequest and eval. The referenced fragments were incomplete/missing,
+ * so this file must never execute dynamically loaded code.
+ *
+ * The legacy save system remains active until a complete, tested coordinator
+ * implementation is committed and explicitly wired into the application boot.
+ */
+(function (root) {
+  "use strict";
+  root.AshesSaveCoordinatorStatus = Object.freeze({
+    available: false,
+    reason: "coordinator-not-integrated",
+    legacyStoragePreserved: true
+  });
+})(typeof window !== "undefined" ? window : this);
