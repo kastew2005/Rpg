@@ -32,13 +32,16 @@ jobs:
       - name: Check JavaScript syntax
         run: |
           set -eu
-          for file in app.js investigation.js save-migration.js sw.js; do
+          for file in app.js investigation.js save-coordinator.js save-migration.js sw.js; do
             test -s "$file"
             node --check "$file"
           done
 
       - name: Run investigation backup regression tests
         run: node tests/investigation-backup.test.cjs
+
+      - name: Run SaveCoordinator safety checks
+        run: node tests/save-coordinator-safety.test.cjs
 
       - name: Validate web app manifest
         run: |
