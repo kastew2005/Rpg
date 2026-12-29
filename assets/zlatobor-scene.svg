@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="560" viewBox="0 0 1280 560">
+<title>Златобор</title><desc>Каменный приграничный город с башнями, деревянными домами, рынком и тёплым светом окон.</desc>
+<defs>
+ <linearGradient id="dawn" x2="0" y2="1"><stop stop-color="#8c826d"/><stop offset=".48" stop-color="#596453"/><stop offset="1" stop-color="#2a352d"/></linearGradient>
+ <linearGradient id="wall" x2="0" y2="1"><stop stop-color="#b4a07b"/><stop offset="1" stop-color="#5d5847"/></linearGradient>
+ <linearGradient id="roof" x2="0" y2="1"><stop stop-color="#9d6043"/><stop offset="1" stop-color="#49322a"/></linearGradient>
+ <linearGradient id="street" x2="0" y2="1"><stop stop-color="#9a8665"/><stop offset="1" stop-color="#332c24"/></linearGradient>
+ <radialGradient id="sun"><stop stop-color="#edca89" stop-opacity=".65"/><stop offset="1" stop-color="#edca89" stop-opacity="0"/></radialGradient>
+ <g id="townhouse"><path d="M0 54L50 5 100 54V140H0Z" fill="#76604a" stroke="#d1b68a" stroke-width="4"/><path d="M-7 56L50-3 107 56" fill="none" stroke="#49352c" stroke-width="13"/><path d="M14 75h20v26H14zM65 75h20v26H65z" fill="#e6bd77"/><path d="M40 95h22v45H40z" fill="#29241f"/><path d="M7 140h87" stroke="#302820" stroke-width="6"/></g>
+</defs>
+<rect width="1280" height="560" fill="url(#dawn)"/>
+<circle cx="970" cy="115" r="190" fill="url(#sun)"/>
+<path d="M0 320L120 250 220 300 360 220 500 300 650 235 810 300 980 230 1130 300 1280 240V560H0Z" fill="#3c4b3b" opacity=".65"/>
+<!-- distant roofs -->
+<g opacity=".6"><use href="#townhouse" transform="translate(120 195) scale(.7)"/><use href="#townhouse" transform="translate(285 165) scale(.62)"/><use href="#townhouse" transform="translate(870 185) scale(.7)"/><use href="#townhouse" transform="translate(1060 195) scale(.64)"/></g>
+<!-- city wall -->
+<path d="M0 350Q160 285 310 325T640 310T960 330T1280 300V480H0Z" fill="url(#wall)" stroke="#39372f" stroke-width="10"/>
+<path d="M0 355Q160 300 310 340T640 325T960 345T1280 315" fill="none" stroke="#e0c99b" stroke-opacity=".55" stroke-width="5"/>
+<g fill="#756c58" stroke="#d0bc93" stroke-width="4"><path d="M80 300h82v180H80zM60 285h122v26H60zM570 270h105v220H570zM550 250h145v30H550zM1080 285h100v195h-100zM1060 265h140v28h-140z"/></g>
+<g fill="#2d3029"><path d="M103 360h35v58h-35zM600 330h42v68h-42zM1110 345h38v65h-38z"/></g>
+<!-- roofs and inner houses -->
+<g><use href="#townhouse" transform="translate(175 300) scale(.85)"/><use href="#townhouse" transform="translate(350 285) scale(.78)"/><use href="#townhouse" transform="translate(760 300) scale(.86)"/><use href="#townhouse" transform="translate(930 290) scale(.82)"/></g>
+<!-- keep and banner -->
+<path d="M525 480V220L640 130 755 220V480Z" fill="#877c63" stroke="#e0cba1" stroke-width="7"/><path d="M500 226L640 110 780 226" fill="none" stroke="#40362d" stroke-width="17"/><path d="M610 480V345Q640 290 670 345V480Z" fill="#282722"/><path d="M565 270h42v55h-42zM675 270h42v55h-42z" fill="#f1c97e"/><path d="M640 110V40" stroke="#4b3929" stroke-width="6"/><path d="M643 48h80l-18 34h-62z" fill="#a34e3b" stroke="#e3c28b" stroke-width="3"/>
+<!-- foreground market lane -->
+<path d="M430 560Q500 450 590 425Q650 405 710 425Q800 460 870 560Z" fill="url(#street)"/>
+<path d="M640 430Q645 480 640 560" stroke="#cbb48a" stroke-opacity=".45" stroke-width="4" fill="none"/>
+<g fill="#9a6848" stroke="#d8bd8d" stroke-width="3"><path d="M90 410h130v78H90zM70 400h170v18H70zM104 385l52-40 55 40z"/><path d="M950 420h130v70H950zM930 410h170v18H930zM965 395l52-40 55 40z"/></g>
+<g stroke="#46382a" stroke-width="6"><path d="M120 400v88m70-88v88m795-78v78m75-78v78"/></g>
+<g fill="#f1c984" opacity=".8"><rect x="125" y="432" width="13" height="19"/><rect x="170" y="432" width="13" height="19"/><rect x="985" y="445" width="13" height="18"/><rect x="1030" y="445" width="13" height="18"/></g>
+<path d="M0 515Q160 480 310 520T640 510T970 520T1280 500V560H0Z" fill="#292a23" opacity=".5"/>
+<g fill="#d5c4a0" opacity=".35"><circle cx="290" cy="470" r="3"/><circle cx="330" cy="500" r="2"/><circle cx="870" cy="485" r="3"/><circle cx="900" cy="510" r="2"/></g>
+</svg>
