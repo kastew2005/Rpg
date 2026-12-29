@@ -892,6 +892,10 @@ document.querySelector("#place-back-button").addEventListener("click",()=>{
 
 const equipmentLabels={helmet:"Шлем",chest:"Нагрудник",pants:"Штаны",boots:"Сапоги",weapon:"Оружие",amulet1:"Амулет I",amulet2:"Амулет II",backpack:"Рюкзак"};
 const raceWeaponHints={human:"Меч · лук",elf:"Лук · посох",dwarf:"Молот · топор",orc:"Топор · меч","dark-elf":"Клинки · посох",demonkin:"Клинок · посох"};
+function getInventoryCapacity(){
+ const backpack=inventoryState.equipment.backpack;
+ return backpack&&Number.isInteger(backpack.capacity)?Math.max(10,Math.min(50,backpack.capacity)):10;
+}
 function renderInventory(){
  const raceKey=Object.prototype.hasOwnProperty.call(races,selectedRace)?selectedRace:"human";
  const race=races[raceKey];
@@ -899,8 +903,7 @@ function renderInventory(){
  document.querySelector("#screen-inventory").dataset.race=raceKey;
  document.querySelector("#inventory-character-name").textContent=document.querySelector("#hero-display-name").textContent||"Путник";
  document.querySelector("#weapon-slot-hint").textContent=raceWeaponHints[raceKey]||"Оружие этой расы";
- const backpack=inventoryState.equipment.backpack;
- const capacity=backpack&&Number.isInteger(backpack.capacity)?Math.max(10,Math.min(50,backpack.capacity)):10;
+ const capacity=getInventoryCapacity();
  const slots=document.querySelector("#inventory-slots");
  slots.replaceChildren();
  for(let index=0;index<capacity;index++){
@@ -917,7 +920,7 @@ function renderInventory(){
   button.addEventListener("click",()=>inspectInventorySlot("bag:"+index));
   slots.append(button);
  }
- document.querySelector("#inventory-count").textContent=inventoryState.items.filter(Boolean).length+" / "+capacity;
+ document.querySelector("#inventory-count").textContent=inventoryState.items.slice(0,capacity).filter(Boolean).length+" / "+capacity;
  document.querySelector("#bag-capacity").textContent=capacity+" ячеек";
  document.querySelectorAll("[data-equipment-slot]").forEach(button=>{
   const key=button.dataset.equipmentSlot;
@@ -1017,15 +1020,19 @@ let combatFinished=false;
 function addForestItem(itemKey,amount=1){
  const item=forestItems[itemKey];if(!item)return 0;
  const max=itemStackLimits[itemKey]||item.maxStack||1;
+ const capacity=getInventoryCapacity();
  let remaining=Math.max(0,Math.floor(amount)),added=0;
- for(const stack of inventoryState.items){
-  if(!remaining)break;
+ for(let index=0;index<capacity&&remaining;index++){
+  const stack=inventoryState.items[index];
   if(stack&&stack.id===itemKey&&stack.quantity<max){
    const count=Math.min(remaining,max-stack.quantity);stack.quantity+=count;remaining-=count;added+=count;
   }
  }
  while(remaining>0){
-  const index=inventoryState.items.findIndex(slot=>!slot);
+  let index=-1;
+  for(let candidate=0;candidate<capacity;candidate++){
+   if(!inventoryState.items[candidate]){index=candidate;break;}
+  }
   if(index<0)break;
   const count=Math.min(remaining,max);
   inventoryState.items[index]={...item,id:itemKey,quantity:count,maxStack:max};
