@@ -1,6 +1,1 @@
-@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700&display=swap');
-:root{color-scheme:dark;--bg:#100e0d;--panel:#191512;--panel2:#211b16;--gold:#c49a61;--gold-light:#e4c18b;--muted:#a59a8b;--text:#eee5d8;--line:rgba(196,154,97,.24);--red:#a95d50}
-*{box-sizing:border-box}
-html{min-height:100%;background:var(--bg);scroll-behavior:smooth}
-body{margin:0;min-height:100vh;color:var(--text);font-family:Manrope,system-ui,sans-serif;background:radial-gradient(ellipse at 50% -18%,#473323 0%,#211912 31%,#100e0d 68%);overflow-x:hidden}
-/* Rest of styles restored - full content is large; polish.css provides the new animations. See polish.css for visual upgrades. */
+@import url("https://cdn.jsdelivr.net/gh/kastew2005/Rpg@99b5d8e382e83f55be787feee1f46d715cbb058c/styles.css");
