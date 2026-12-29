@@ -37,6 +37,9 @@ jobs:
             node --check "$file"
           done
 
+      - name: Run investigation backup regression tests
+        run: node tests/investigation-backup.test.cjs
+
       - name: Validate web app manifest
         run: |
           node -e "const fs=require('node:fs'); const manifest=JSON.parse(fs.readFileSync('manifest.webmanifest','utf8')); if(!manifest.name || !manifest.start_url || !manifest.display) process.exit(1); console.log('Manifest JSON and required fields are valid.');"
