@@ -286,6 +286,9 @@
       hero = { status: "ok", data: written.data };
     } else if (hero.status !== "ok") {
       return { ok: false, status: "blocked", reason: "recovery-hero-" + hero.status };
+    } else if (hero.data.identity.name !== gameplay.character.name ||
+        hero.data.identity.race !== gameplay.character.race) {
+      return { ok: false, status: "blocked", reason: "recovery-hero-snapshot-identity-mismatch" };
     }
 
     const meta = coordinator.readMeta();
@@ -320,6 +323,20 @@
     const journalWrite = writeVerified(JOURNAL_KEY, journal);
     if (!journalWrite.ok) return { ok: false, status: "completed-with-journal-warning", characterId: journal.characterId };
     return { ok: true, status: "recovered", characterId: journal.characterId, legacyKeysPreserved: true };
+  }
+
+  function readJournalGameplay(journal) {
+    if (!object(journal) || !object(journal.snapshot) ||
+        !object(journal.snapshot.sources)) {
+      return { ok: false, reason: "migration-journal-snapshot-missing" };
+    }
+    const parsed = parse(journal.snapshot.sources.gameplay);
+    if (parsed.status !== "ok") {
+      return { ok: false, reason: "migration-journal-gameplay-snapshot-invalid" };
+    }
+    const raceKeys = Array.isArray(window.AshesLegacyRaceKeys) ?
+      window.AshesLegacyRaceKeys : LEGACY_RACE_KEYS;
+    return normalizeLegacyGameplay(parsed.data, raceKeys);
   }
 
   function verifyCompletedOrphanJournal(journal) {
@@ -388,6 +405,14 @@
     if (hero.status !== "ok") {
       return { ok: false, status: "recovery-required",
         reason: "completed-hero-" + hero.status, detail: hero.reason };
+    }
+    const expectedGameplay = readJournalGameplay(journal);
+    if (!expectedGameplay.ok) {
+      return { ok: false, status: "blocked", reason: expectedGameplay.reason };
+    }
+    if (hero.data.identity.name !== expectedGameplay.data.character.name ||
+        hero.data.identity.race !== expectedGameplay.data.character.race) {
+      return { ok: false, status: "blocked", reason: "completed-hero-snapshot-identity-mismatch" };
     }
 
     const meta = coordinator.readMeta();
