@@ -566,11 +566,6 @@
         archiveKey: archiveKey, heroCreated: false, rosterChanged: false, legacyKeysPreserved: true };
     }
 
-    let journal = existingJournal.status === "ok" ? existingJournal.data : null;
-    if (journal && journal.phase !== "completed") {
-      return finishJournal(journal);
-    }
-
     const metaResult = coordinator.readMeta();
     if (!["missing", "ok"].includes(metaResult.status)) {
       return { ok: false, status: "blocked", reason: "meta-" + metaResult.status };
