@@ -75,11 +75,13 @@
    return true;
   }catch(error){
    storageAvailable=false;
+   storageBlocked=true;
    console.warn("Investigation data could not be read; journal writes are blocked.",error);
    return false;
   }
  }
  function addRecord(collection,kind,data){
+  if(storageBlocked)return null;
   const record=normalizeRecord(data,kind);if(!record)return null;
   const existing=state[collection].find(item=>item.id===record.id);
   if(existing){if(data.description&&existing.description!==record.description){existing.description=record.description;existing.updatedAt=Date.now();event("change","Запись дополнена: "+existing.title,"В журнал добавлены новые сведения.");persist();}return existing.id;}
@@ -87,41 +89,47 @@
   event("record","Новая запись: "+record.title,"Добавлено в журнал расследования.");persist();return record.id;
  }
  function setStatus(collection,id,status){
+  if(storageBlocked)return false;
   if(!VALID_STATUS.has(status))return false;const record=state[collection].find(item=>item.id===id);if(!record)return false;
   if(record.status===status)return true;record.status=status;record.updatedAt=Date.now();event("change","Изменён статус: "+record.title,"Новый статус: "+statusLabel(status)+".");persist();return true;
  }
  function statusLabel(status){return status==="confirmed"?"Подтверждено":status==="disproved"?"Опровергнуто":"Не проверено";}
  function addNote(text,relatedId="",important=false){
+  if(storageBlocked)return null;
   const value=cleanText(text,2000);if(!value)return null;const note={id:makeId("note"),text:value,relatedId:cleanText(relatedId,100),important:important===true,createdAt:Date.now(),updatedAt:Date.now(),gameTime:stamp()};
   state.notes.push(note);if(state.notes.length>MAX_RECORDS)state.notes.shift();event("record","Новая заметка героя","Добавлена личная запись.");persist();return note.id;
  }
  function updateNote(id,changes){
+  if(storageBlocked)return false;
   const note=state.notes.find(item=>item.id===id);if(!note||!changes||typeof changes!=="object")return false;
   if(typeof changes.text==="string"){const text=cleanText(changes.text,2000);if(!text)return false;note.text=text;}
   if("relatedId" in changes)note.relatedId=cleanText(changes.relatedId,100);
   if("important" in changes)note.important=changes.important===true;
   note.updatedAt=Date.now();event("change","Изменена личная заметка","Герой обновил собственные записи.");persist();return true;
  }
- function deleteNote(id){const index=state.notes.findIndex(item=>item.id===id);if(index<0)return false;state.notes.splice(index,1);event("change","Удалена личная заметка","Одна из записей героя удалена.");persist();return true;}
+ function deleteNote(id){if(storageBlocked)return false;const index=state.notes.findIndex(item=>item.id===id);if(index<0)return false;state.notes.splice(index,1);event("change","Удалена личная заметка","Одна из записей героя удалена.");persist();return true;}
  function addLink(fromId,toId,label){
+  if(storageBlocked)return null;
   fromId=cleanText(fromId,100);toId=cleanText(toId,100);if(!fromId||!toId||fromId===toId)return null;
   const known=new Set([...state.rumors,...state.clues,...state.documents,...state.sources].map(item=>item.id));if(!known.has(fromId)||!known.has(toId))return null;
   if(state.links.some(item=>(item.fromId===fromId&&item.toId===toId)||(item.fromId===toId&&item.toId===fromId)))return null;
   const link={id:makeId("link"),fromId,toId,label:cleanText(label,240),createdAt:Date.now()};state.links.push(link);event("record","Создана связь между записями",link.label||"Игрок связал два свидетельства.");persist();return link.id;
  }
  function addContradiction(firstId,secondId,description){
+  if(storageBlocked)return null;
   firstId=cleanText(firstId,100);secondId=cleanText(secondId,100);if(!firstId||!secondId||firstId===secondId)return null;
   const known=new Set([...state.rumors,...state.clues,...state.documents,...state.sources].map(item=>item.id));if(!known.has(firstId)||!known.has(secondId))return null;
   const exists=state.contradictions.find(item=>(item.firstId===firstId&&item.secondId===secondId)||(item.firstId===secondId&&item.secondId===firstId));if(exists)return exists.id;
   const item={id:makeId("conflict"),firstId,secondId,description:cleanText(description,1000),status:"open",createdAt:Date.now(),updatedAt:Date.now()};state.contradictions.push(item);
   event("conflict","Обнаружено противоречие",item.description||"Две записи содержат несовпадающие версии.");persist();return item.id;
  }
- function setContradictionStatus(id,status){const item=state.contradictions.find(value=>value.id===id);if(!item||!["open","resolved"].includes(status))return false;if(item.status===status)return true;item.status=status;item.updatedAt=Date.now();event("change",status==="resolved"?"Противоречие отмечено как разрешённое":"Противоречие снова открыто",item.description);persist();return true;}
- function setCaseStatus(status){if(!["not_started","investigating","ready_for_handoff"].includes(status))return false;state.caseStatus=status;persist();return true;}
+ function setContradictionStatus(id,status){if(storageBlocked)return false;const item=state.contradictions.find(value=>value.id===id);if(!item||!["open","resolved"].includes(status))return false;if(item.status===status)return true;item.status=status;item.updatedAt=Date.now();event("change",status==="resolved"?"Противоречие отмечено как разрешённое":"Противоречие снова открыто",item.description);persist();return true;}
+ function setCaseStatus(status){if(storageBlocked)return false;if(!["not_started","investigating","ready_for_handoff"].includes(status))return false;state.caseStatus=status;persist();return true;}
  function setGameTime(day,minutes){gameTime={day:Math.max(1,Math.floor(Number(day)||1)),minutes:Math.max(0,Math.min(1439,Math.floor(Number(minutes)||0)))};}
- function setNotificationPrefs(prefs){if(!prefs||typeof prefs!=="object")return false;state.notificationPrefs={newRecords:prefs.newRecords!==false,conflicts:prefs.conflicts!==false,changes:prefs.changes!==false};persist();return true;}
- function markRead(){state.unreadCount=0;persist();}
+ function setNotificationPrefs(prefs){if(storageBlocked)return false;if(!prefs||typeof prefs!=="object")return false;state.notificationPrefs={newRecords:prefs.newRecords!==false,conflicts:prefs.conflicts!==false,changes:prefs.changes!==false};persist();return true;}
+ function markRead(){if(storageBlocked)return false;state.unreadCount=0;return persist();}
  function createBackup(){
+  if(storageBlocked)return false;
   try{
    const serialized=JSON.stringify({backupVersion:1,createdAt:Date.now(),data:state});
    localStorage.setItem(BACKUP_KEY,serialized);
@@ -171,8 +179,25 @@
   }
  }
  function exportData(){return JSON.stringify({format:"ashes-kingdom-investigation",exportVersion:1,exportedAt:Date.now(),data:state},null,2);}
- function importData(raw){try{const parsed=typeof raw==="string"?JSON.parse(raw):raw;if(!parsed||parsed.format!=="ashes-kingdom-investigation"||![1,2].includes(parsed.data?.version))return false;const incoming=normalizeState(parsed.data);if(!createBackup())return false;state=incoming;return persist();}catch(error){console.warn("Investigation import failed:",error);return false;}}
+ function importData(raw){
+  if(storageBlocked)return false;
+  let previousState=state;
+  try{
+   const parsed=typeof raw==="string"?JSON.parse(raw):raw;
+   if(!parsed||parsed.format!=="ashes-kingdom-investigation"||![1,2].includes(parsed.data?.version))return false;
+   const incoming=normalizeState(parsed.data);
+   if(!createBackup())return false;
+   state=incoming;
+   if(persist())return true;
+   state=previousState;
+   return false;
+  }catch(error){
+   state=previousState;
+   console.warn("Investigation import failed:",error);
+   return false;
+  }
+ }
  function getSnapshot(){return JSON.parse(JSON.stringify(state));}
  load();
- window.AshesInvestigation=Object.freeze({storageKey:STORAGE_KEY,backupKey:BACKUP_KEY,load,save:persist,getSnapshot,setGameTime,markRead,createBackup,restoreBackup,exportData,importData,setCaseStatus,hasFlag:key=>state.dialogueFlags[cleanText(key,80)]===true,setFlag:(key,value=true)=>{key=cleanText(key,80);if(!/^[a-z0-9_]{1,80}$/i.test(key))return false;const changed=state.dialogueFlags[key]!== (value===true);state.dialogueFlags[key]=value===true;if(changed&&value===true)event("record","Новая зацепка","Герой получил новую информацию.");persist();return true;},addRumor:data=>addRecord("rumors","rumor",data),addClue:data=>addRecord("clues","clue",data),addDocument:data=>addRecord("documents","document",data),addSource:data=>addRecord("sources","source",data),setRumorStatus:(id,status)=>setStatus("rumors",id,status),setClueStatus:(id,status)=>setStatus("clues",id,status),setDocumentStatus:(id,status)=>setStatus("documents",id,status),setNotificationPrefs,setSourceStatus:(id,status)=>setStatus("sources",id,status),addNote,updateNote,deleteNote,addLink,addContradiction,setContradictionStatus});
+ window.AshesInvestigation=Object.freeze({storageKey:STORAGE_KEY,backupKey:BACKUP_KEY,load,save:persist,getSnapshot,setGameTime,markRead,createBackup,restoreBackup,exportData,importData,setCaseStatus,hasFlag:key=>state.dialogueFlags[cleanText(key,80)]===true,setFlag:(key,value=true)=>{if(storageBlocked)return false;key=cleanText(key,80);if(!/^[a-z0-9_]{1,80}$/i.test(key))return false;const changed=state.dialogueFlags[key]!== (value===true);state.dialogueFlags[key]=value===true;if(changed&&value===true)event("record","Новая зацепка","Герой получил новую информацию.");persist();return true;},addRumor:data=>addRecord("rumors","rumor",data),addClue:data=>addRecord("clues","clue",data),addDocument:data=>addRecord("documents","document",data),addSource:data=>addRecord("sources","source",data),setRumorStatus:(id,status)=>setStatus("rumors",id,status),setClueStatus:(id,status)=>setStatus("clues",id,status),setDocumentStatus:(id,status)=>setStatus("documents",id,status),setNotificationPrefs,setSourceStatus:(id,status)=>setStatus("sources",id,status),addNote,updateNote,deleteNote,addLink,addContradiction,setContradictionStatus});
 })();
