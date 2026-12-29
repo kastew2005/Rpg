@@ -105,6 +105,39 @@
     };
   }
 
+  function normalizeLegacyGameplay(source, raceKeys) {
+    if (!object(source)) return { ok: false, reason: "legacy-gameplay-not-object" };
+    const gameplay = clone(source);
+    if (!gameplay) return { ok: false, reason: "legacy-gameplay-not-json-safe" };
+
+    if (gameplay.version !== 1 || !object(gameplay.character) ||
+        typeof gameplay.character.name !== "string" ||
+        gameplay.character.name.trim().length < 2 ||
+        typeof gameplay.character.race !== "string" ||
+        !Array.isArray(raceKeys) || !raceKeys.includes(gameplay.character.race)) {
+      return { ok: false, reason: "legacy-gameplay-identity-invalid" };
+    }
+
+    // Match restoreGame(): absent or malformed optional sections receive the
+    // same safe defaults instead of making an otherwise loadable save fail.
+    gameplay.character.name = gameplay.character.name.trim();
+    const savedTime = object(gameplay.gameTime) ? gameplay.gameTime : {};
+    gameplay.gameTime = {
+      day: Number.isFinite(savedTime.day) ? Math.max(1, Math.floor(savedTime.day)) : 1,
+      minutes: Number.isFinite(savedTime.minutes) ?
+        Math.max(0, Math.min(1439, Math.floor(savedTime.minutes))) : 8 * 60
+    };
+
+    if (!object(gameplay.progression)) gameplay.progression = {};
+    if (!object(gameplay.inventory)) gameplay.inventory = {};
+    if (!Array.isArray(gameplay.inventory.items)) gameplay.inventory.items = [];
+    if (!object(gameplay.inventory.equipment)) gameplay.inventory.equipment = {};
+    if (!object(gameplay.world)) gameplay.world = {};
+    if (!object(gameplay.quests)) gameplay.quests = {};
+
+    return { ok: true, data: gameplay };
+  }
+
   function inspect() {
     const coordinator = window.AshesSaveCoordinator;
     if (!coordinator) return { status: "blocked", reason: "save-coordinator-not-loaded" };
@@ -152,26 +185,16 @@
     if (sources.gameplay.status !== "ok" || !object(sources.gameplay.data)) {
       return { status: "blocked", reason: "legacy-gameplay-" + sources.gameplay.status };
     }
-    const gameplay = clone(sources.gameplay.data);
     const raceKeys = Array.isArray(window.AshesLegacyRaceKeys) ? window.AshesLegacyRaceKeys : LEGACY_RACE_KEYS;
-    if (gameplay.version !== 1 || !object(gameplay.character) ||
-        typeof gameplay.character.name !== "string" ||
-        gameplay.character.name.trim().length < 2 ||
-        typeof gameplay.character.race !== "string" ||
-        (raceKeys && !raceKeys.includes(gameplay.character.race)) ||
-        !object(gameplay.gameTime) || !Number.isFinite(gameplay.gameTime.day) ||
-        !Number.isFinite(gameplay.gameTime.minutes) ||
-        !object(gameplay.progression) || !object(gameplay.inventory) ||
-        !Array.isArray(gameplay.inventory.items) || !object(gameplay.inventory.equipment) ||
-        !object(gameplay.world) || !object(gameplay.quests)) {
-      return { status: "blocked", reason: "legacy-gameplay-validation-failed" };
+    const normalizedGameplay = normalizeLegacyGameplay(sources.gameplay.data, raceKeys);
+    if (!normalizedGameplay.ok) {
+      return { status: "blocked", reason: normalizedGameplay.reason };
     }
+    const gameplay = normalizedGameplay.data;
     if (!investigation.ok) {
       return { status: "blocked", reason: investigation.reason,
         primaryStatus: investigation.primaryStatus, backupStatus: investigation.backupStatus };
     }
-
-    gameplay.character.name = gameplay.character.name.trim();
     return {
       status: "ready",
       metaStatus: meta.status,
@@ -241,18 +264,12 @@
     }, Date.now());
     if (!selected.ok) return { ok: false, status: "blocked", reason: "journal-investigation-snapshot-invalid" };
 
-    const gameplay = clone(gameplaySource.data);
     const raceKeys = Array.isArray(window.AshesLegacyRaceKeys) ? window.AshesLegacyRaceKeys : LEGACY_RACE_KEYS;
-    if (gameplay.version !== 1 || !object(gameplay.character) ||
-        typeof gameplay.character.name !== "string" || gameplay.character.name.trim().length < 2 ||
-        typeof gameplay.character.race !== "string" || !raceKeys.includes(gameplay.character.race) ||
-        !object(gameplay.gameTime) || !Number.isFinite(gameplay.gameTime.day) ||
-        !Number.isFinite(gameplay.gameTime.minutes) || !object(gameplay.progression) ||
-        !object(gameplay.inventory) || !Array.isArray(gameplay.inventory.items) ||
-        !object(gameplay.inventory.equipment) || !object(gameplay.world) || !object(gameplay.quests)) {
-      return { ok: false, status: "blocked", reason: "journal-gameplay-validation-failed" };
+    const normalizedGameplay = normalizeLegacyGameplay(gameplaySource.data, raceKeys);
+    if (!normalizedGameplay.ok) {
+      return { ok: false, status: "blocked", reason: "journal-" + normalizedGameplay.reason };
     }
-    gameplay.character.name = gameplay.character.name.trim();
+    const gameplay = normalizedGameplay.data;
 
     let hero = coordinator.readHero(journal.characterId);
     if (hero.status === "missing") {
