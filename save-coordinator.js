@@ -97,6 +97,55 @@
     return { ok: true };
   }
 
+  function validateInvestigationPayload(payload) {
+    if (!isObject(payload) || payload.version !== 2) {
+      return { ok: false, reason: "invalid-investigation-version" };
+    }
+    const collections = ["rumors", "clues", "documents", "sources", "notes", "links", "contradictions", "events"];
+    for (let index = 0; index < collections.length; index += 1) {
+      if (!Array.isArray(payload[collections[index]])) {
+        return { ok: false, reason: "invalid-investigation-collection-" + collections[index] };
+      }
+    }
+    if (!isObject(payload.dialogueFlags) || !isObject(payload.notificationPrefs)) {
+      return { ok: false, reason: "invalid-investigation-settings" };
+    }
+    if (!["not_started", "investigating", "ready_for_handoff"].includes(payload.caseStatus)) {
+      return { ok: false, reason: "invalid-investigation-case-status" };
+    }
+    if (!Number.isFinite(payload.updatedAt)) {
+      return { ok: false, reason: "invalid-investigation-updated-at" };
+    }
+    return { ok: true };
+  }
+
+  function validateGameplayPayload(payload) {
+    if (!isObject(payload) || payload.version !== 1) {
+      return { ok: false, reason: "invalid-gameplay-version" };
+    }
+    if (!isObject(payload.character) ||
+        typeof payload.character.name !== "string" ||
+        !payload.character.name.trim() ||
+        typeof payload.character.race !== "string" ||
+        !payload.character.race.trim()) {
+      return { ok: false, reason: "invalid-gameplay-character" };
+    }
+    if (!isObject(payload.gameTime) ||
+        !Number.isFinite(payload.gameTime.day) ||
+        !Number.isFinite(payload.gameTime.minutes)) {
+      return { ok: false, reason: "invalid-gameplay-time" };
+    }
+    if (!isObject(payload.progression) ||
+        !isObject(payload.inventory) ||
+        !Array.isArray(payload.inventory.items) ||
+        !isObject(payload.inventory.equipment) ||
+        !isObject(payload.world) ||
+        !isObject(payload.quests)) {
+      return { ok: false, reason: "invalid-gameplay-state" };
+    }
+    return { ok: true };
+  }
+
   function validateHeroDocument(document) {
     if (!isObject(document)) return { ok: false, reason: "invalid-hero-object" };
     if (document.format !== HERO_FORMAT) return { ok: false, reason: "invalid-hero-format" };
@@ -120,9 +169,80 @@
     if (document.identity.characterId !== document.characterId) {
       return { ok: false, reason: "identity-character-id-mismatch" };
     }
-    if (!isObject(document.gameplay)) return { ok: false, reason: "invalid-gameplay-payload" };
-    if (!isObject(document.investigation)) return { ok: false, reason: "invalid-investigation-payload" };
+    const gameplayValidation = validateGameplayPayload(document.gameplay);
+    if (!gameplayValidation.ok) return gameplayValidation;
+    if (document.gameplay.character.name !== document.identity.name ||
+        document.gameplay.character.race !== document.identity.race) {
+      return { ok: false, reason: "hero-identity-gameplay-mismatch" };
+    }
+    const investigationValidation = validateInvestigationPayload(document.investigation);
+    if (!investigationValidation.ok) return investigationValidation;
     return { ok: true };
+  }
+
+  function createEmptyInvestigation(now) {
+    const timestamp = Number.isFinite(now) ? now : Date.now();
+    return {
+      version: 2,
+      caseStatus: "not_started",
+      rumors: [],
+      clues: [],
+      documents: [],
+      sources: [],
+      notes: [],
+      links: [],
+      contradictions: [],
+      events: [],
+      unreadCount: 0,
+      notificationPrefs: { newRecords: true, conflicts: true, changes: true },
+      dialogueFlags: {},
+      updatedAt: timestamp
+    };
+  }
+
+  function createHeroDocument(options) {
+    const settings = options || {};
+    const characterId = settings.characterId;
+    const identity = settings.identity;
+    const gameplay = cloneJson(settings.gameplay);
+    const investigation = cloneJson(
+      settings.investigation || createEmptyInvestigation(settings.createdAt)
+    );
+    const createdAt = Number.isFinite(settings.createdAt) ? settings.createdAt : Date.now();
+
+    if (!isValidId(characterId) || !isObject(identity) ||
+        typeof identity.name !== "string" || !identity.name.trim() ||
+        typeof identity.race !== "string" || !identity.race.trim() ||
+        !gameplay || !investigation) {
+      return { ok: false, reason: "invalid-hero-document-input" };
+    }
+
+    const document = {
+      format: HERO_FORMAT,
+      documentVersion: DOCUMENT_VERSION,
+      characterId: characterId,
+      revision: 1,
+      createdAt: createdAt,
+      updatedAt: createdAt,
+      identity: {
+        characterId: characterId,
+        name: identity.name.trim(),
+        race: identity.race.trim()
+      },
+      gameplay: gameplay,
+      investigation: investigation
+    };
+    const validation = validateHeroDocument(document);
+    if (!validation.ok) return { ok: false, reason: validation.reason };
+    return { ok: true, data: document };
+  }
+
+  function normalizeHeroDocument(document) {
+    const candidate = cloneJson(document);
+    if (!candidate) return { ok: false, reason: "hero-is-not-json-safe" };
+    const validation = validateHeroDocument(candidate);
+    if (!validation.ok) return { ok: false, reason: validation.reason };
+    return { ok: true, data: candidate };
   }
 
   function createEmptyMeta() {
@@ -501,6 +621,11 @@
     createEmptyMeta: createEmptyMeta,
     validateMeta: validateMeta,
     validateHeroDocument: validateHeroDocument,
+    validateGameplayPayload: validateGameplayPayload,
+    validateInvestigationPayload: validateInvestigationPayload,
+    createEmptyInvestigation: createEmptyInvestigation,
+    createHeroDocument: createHeroDocument,
+    normalizeHeroDocument: normalizeHeroDocument,
     readMeta: readMeta,
     writeMeta: writeMeta,
     readHero: readHero,
