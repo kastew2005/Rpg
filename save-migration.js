@@ -254,98 +254,169 @@
     if (raw === null) return { status: "blocked", reason: "migration-journal-no-longer-present" };
 
     const coordinator = window.AshesSaveCoordinator;
+    if (!coordinator || !coordinator.keys ||
+        typeof coordinator.keys.heroPrefix !== "string" || !coordinator.keys.heroPrefix ||
+        typeof coordinator.validateHeroDocument !== "function") {
+      return { status: "blocked", reason: "forensic-hero-prefix-unavailable",
+        mutationPerformed: false };
+    }
+
+    // localStorage has no atomic snapshot API. Verify keys and raw values twice;
+    // this detects ordinary concurrent changes but cannot rule out ABA changes.
+    function captureSnapshot() {
+      const keys = [];
+      const length = storage.length;
+      for (let index = 0; index < length; index += 1) {
+        const key = storage.key(index);
+        if (typeof key !== "string") return { ok: false, reason: "storage-key-enumeration-incomplete" };
+        keys.push(key);
+      }
+      keys.sort();
+      const values = Object.create(null);
+      keys.forEach(function (key) { values[key] = storage.getItem(key); });
+
+      const verifyKeys = [];
+      const verifyLength = storage.length;
+      for (let index = 0; index < verifyLength; index += 1) {
+        const key = storage.key(index);
+        if (typeof key !== "string") return { ok: false, reason: "storage-key-recheck-incomplete" };
+        verifyKeys.push(key);
+      }
+      verifyKeys.sort();
+      if (keys.length !== verifyKeys.length ||
+          keys.some(function (key, index) { return key !== verifyKeys[index]; })) {
+        return { ok: false, reason: "storage-key-set-changed" };
+      }
+      for (const key of keys) {
+        if (storage.getItem(key) !== values[key]) {
+          return { ok: false, reason: "storage-value-changed-during-snapshot" };
+        }
+      }
+      return { ok: true, keys: keys, values: values };
+    }
+
+    let initial;
+    try { initial = captureSnapshot(); }
+    catch (error) {
+      return { status: "blocked", reason: "migration-journal-forensic-scan-failed",
+        mutationPerformed: false };
+    }
+    if (!initial.ok) return { status: "recovery-required", reason: "forensic-scan-incomplete",
+      mutationPerformed: false, scanReason: initial.reason };
+    if (initial.values[JOURNAL_KEY] !== raw) {
+      return { status: "recovery-required", reason: "forensic-scan-incomplete",
+        mutationPerformed: false, scanReason: "migration-journal-changed-before-scan" };
+    }
+
     const meta = coordinator.readMeta();
     const metaRoster = meta.status === "ok" ? meta.data.roster : [];
     const rosterIds = new Set(metaRoster.map(function (entry) { return entry.characterId; }));
-    const sources = readLegacySources();
-    const gameplay = sources.status === "ok" && sources.gameplay.status === "ok" ?
+    const sources = {
+      status: "ok",
+      gameplay: parse(initial.values[SAVE_KEY] === undefined ? null : initial.values[SAVE_KEY]),
+      investigation: parse(initial.values[INVESTIGATION_KEY] === undefined ? null : initial.values[INVESTIGATION_KEY]),
+      investigationBackup: parse(initial.values[INVESTIGATION_BACKUP_KEY] === undefined ? null :
+        initial.values[INVESTIGATION_BACKUP_KEY])
+    };
+    const gameplay = sources.gameplay.status === "ok" ?
       normalizeLegacyGameplay(sources.gameplay.data,
         Array.isArray(window.AshesLegacyRaceKeys) ? window.AshesLegacyRaceKeys : LEGACY_RACE_KEYS) :
-      { ok: false };
+      { ok: false, reason: "legacy-gameplay-" + sources.gameplay.status };
     const expectedGameplay = gameplay.ok ? gameplay.data : null;
 
-    const heroPrefix = coordinator.keys && coordinator.keys.heroPrefix;
+    const heroPrefix = coordinator.keys.heroPrefix;
     const heroCandidates = [];
     const unreadableHeroKeys = [];
-    const heroKeys = [];
-    try {
-      for (let index = 0; index < storage.length; index += 1) {
-        const key = storage.key(index);
-        if (!key || !heroPrefix || key.indexOf(heroPrefix) !== 0 ||
-            key.slice(-3) !== "-v1" || key.slice(-10) === "-backup-v1") continue;
-        const characterId = key.slice(heroPrefix.length, -3);
-        if (!characterId) continue;
-        heroKeys.push(characterId);
-      }
-    } catch (error) {
-      return { status: "blocked", reason: "migration-journal-forensic-scan-failed" };
-    }
-
-    heroKeys.forEach(function (characterId) {
-      const hero = coordinator.readHero(characterId);
-      if (hero.status !== "ok") {
-        unreadableHeroKeys.push({ characterId: characterId, status: hero.status, reason: hero.reason || null });
+    const heroKeys = initial.keys.filter(function (key) {
+      return key.indexOf(heroPrefix) === 0 && key.slice(-3) === "-v1" &&
+        key.slice(-10) !== "-backup-v1";
+    });
+    heroKeys.forEach(function (key) {
+      const characterId = key.slice(heroPrefix.length, -3);
+      if (!characterId) return;
+      const parsedHero = parse(initial.values[key]);
+      const validation = parsedHero.status === "ok" ?
+        coordinator.validateHeroDocument(parsedHero.data) :
+        { ok: false, reason: parsedHero.status === "corrupt" ? "invalid-json" : "missing-hero-value" };
+      if (!validation.ok || parsedHero.data.characterId !== characterId) {
+        unreadableHeroKeys.push({ characterId: characterId,
+          status: parsedHero.status === "ok" ? "corrupt" : parsedHero.status,
+          reason: validation.reason || "hero-key-id-mismatch" });
         return;
       }
-      const identityMatches = !!expectedGameplay &&
-        hero.data.identity.name === expectedGameplay.character.name &&
-        hero.data.identity.race === expectedGameplay.character.race;
-      const gameplayMatches = !!expectedGameplay &&
-        jsonValueEqual(hero.data.gameplay, expectedGameplay);
+      const hero = parsedHero.data;
       heroCandidates.push({
         characterId: characterId,
-        inRoster: rosterIds.has(characterId),
-        identityMatches: identityMatches,
-        gameplayMatches: gameplayMatches,
-        createdAtMatchesLegacySave: !!sources.gameplay &&
-          Number.isFinite(sources.gameplay.data && sources.gameplay.data.savedAt) &&
-          hero.data.createdAt === sources.gameplay.data.savedAt,
-        revision: hero.data.revision
+        inRoster: meta.status === "ok" ? rosterIds.has(characterId) : null,
+        identityMatches: !!expectedGameplay &&
+          hero.identity.name === expectedGameplay.character.name &&
+          hero.identity.race === expectedGameplay.character.race,
+        gameplayMatches: !!expectedGameplay && jsonValueEqual(hero.gameplay, expectedGameplay),
+        createdAtMatchesLegacySave: Number.isFinite(sources.gameplay.data && sources.gameplay.data.savedAt) &&
+          hero.createdAt === sources.gameplay.data.savedAt,
+        revision: hero.revision
       });
     });
 
     const matchingArchives = [];
     const otherArchives = [];
-    try {
-      for (let index = 0; index < storage.length; index += 1) {
-        const key = storage.key(index);
-        if (!key || key.indexOf(ARCHIVE_PREFIX) !== 0) continue;
-        const parsed = parse(storage.getItem(key));
+    initial.keys.filter(function (key) { return key.indexOf(ARCHIVE_PREFIX) === 0; })
+      .forEach(function (key) {
+        const parsed = parse(initial.values[key]);
         const saved = parsed.status === "ok" && object(parsed.data) &&
           parsed.data.format === "ashes-kingdom-orphan-investigation" &&
           parsed.data.archiveVersion === 1 && object(parsed.data.legacySnapshot) ?
           parsed.data.legacySnapshot.sources : null;
-        const matches = !!(saved && sources.status === "ok" &&
-          saved.gameplay === sources.gameplay.raw &&
+        const matches = !!(saved && saved.gameplay === sources.gameplay.raw &&
           saved.investigation === sources.investigation.raw &&
           saved.investigationBackup === sources.investigationBackup.raw);
         (matches ? matchingArchives : otherArchives).push({
           key: key,
           status: saved ? (matches ? "matches-current-legacy" : "different-snapshot") : "invalid"
         });
-      }
-    } catch (error) {
-      return { status: "blocked", reason: "migration-journal-forensic-scan-failed" };
+      });
+
+    let finalSnapshot;
+    try { finalSnapshot = captureSnapshot(); }
+    catch (error) {
+      return { status: "recovery-required", reason: "forensic-scan-incomplete",
+        mutationPerformed: false, scanReason: "storage-recheck-failed" };
+    }
+    if (!finalSnapshot.ok || initial.keys.length !== finalSnapshot.keys.length ||
+        initial.keys.some(function (key, index) {
+          return key !== finalSnapshot.keys[index] || initial.values[key] !== finalSnapshot.values[key];
+        })) {
+      return { status: "recovery-required", reason: "forensic-scan-incomplete",
+        mutationPerformed: false,
+        scanReason: finalSnapshot.ok ? "storage-changed-during-forensic-scan" : finalSnapshot.reason };
     }
 
     const exactHeroMatches = heroCandidates.filter(function (candidate) {
       return candidate.gameplayMatches;
     }).length;
-    const unrosteredCandidates = heroCandidates.filter(function (candidate) {
-      return !candidate.inRoster;
-    }).length;
+    const unrosteredCandidates = meta.status === "ok" ?
+      heroCandidates.filter(function (candidate) { return !candidate.inRoster; }).length : null;
+    const legacyStatuses = [sources.gameplay.status, sources.investigation.status,
+      sources.investigationBackup.status];
+    const legacySourcesReason = legacyStatuses.every(function (status) { return status === "ok" || status === "missing"; }) ?
+      null : "one-or-more-legacy-sources-corrupt";
 
     return {
       status: "recovery-required",
       reason: "migration-journal-corrupt",
       mutationPerformed: false,
       evidence: {
+        scanStatus: "stable-double-checked",
         corruptJournalBytes: raw.length,
         legacySourcesStatus: sources.status,
-        legacyGameplayStatus: sources.status === "ok" ? sources.gameplay.status : "unavailable",
+        legacySourcesReason: legacySourcesReason,
+        legacyGameplayStatus: sources.gameplay.status,
+        legacyGameplayReason: gameplay.reason || null,
         legacyGameplayValid: !!expectedGameplay,
         metaStatus: meta.status,
-        rosterCount: metaRoster.length,
+        metaReason: meta.reason || null,
+        rosterAssessment: meta.status === "ok" ? "known" : "unknown",
+        rosterCount: meta.status === "ok" ? metaRoster.length : null,
         heroCandidates: heroCandidates,
         unreadableHeroKeys: unreadableHeroKeys,
         exactHeroMatchCount: exactHeroMatches,
