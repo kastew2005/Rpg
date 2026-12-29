@@ -10,5 +10,5 @@ assert.deepEqual(JSON.parse(JSON.stringify(window.AshesSaveCoordinatorStatus)), 
   reason: "coordinator-not-integrated",
   legacyStoragePreserved: true
 });
-assert.doesNotMatch(source, /XMLHttpRequest|\\beval\\s*\\(/);
-process.stdout.write("SaveCoordinator safety checks: passed.\\n");
+assert.doesNotMatch(source, /new\s+XMLHttpRequest|(?:^|[^\w$])eval\s*\(/);
+process.stdout.write("SaveCoordinator safety checks: passed.\n");
