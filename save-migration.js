@@ -256,6 +256,7 @@
         status: "orphan-investigation",
         policy: "archive-without-hero",
         investigationSource: investigation.source,
+        investigationWarning: investigation.warning || null,
         legacyKeysPreserved: true
       };
     }
