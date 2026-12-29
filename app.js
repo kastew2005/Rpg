@@ -204,7 +204,7 @@ let inventoryState={
  items:Array(10).fill(null),
  selected:null
 };
-const itemStackLimits={herb:20,berries:20,eggs:16,scrap:20,gremlinJunk:12,ratJunk:20,weaponHuman:1,weaponElf:1,weaponDwarf:1,weaponOrc:1,weaponDarkElf:1,weaponDemonkin:1};
+const itemStackLimits={herb:20,berries:20,eggs:16,scrap:20,gremlinJunk:12,ratJunk:20,enchantedShard:5,weaponHuman:1,weaponElf:1,weaponDwarf:1,weaponOrc:1,weaponDarkElf:1,weaponDemonkin:1};
 let currentGold=0;
 function updateGoldHud(){
  const purse=document.querySelector(".gold-purse strong");
