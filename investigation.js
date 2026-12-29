@@ -3,6 +3,8 @@
  "use strict";
  const STORAGE_KEY="ashes-kingdom-investigation-v1";
  const BACKUP_KEY="ashes-kingdom-investigation-backup-v1";
+ const PREVIOUS_BACKUP_KEY="ashes-kingdom-investigation-backup-previous-v1";
+ const RECOVERY_PREFIX="ashes-kingdom-investigation-recovery-v1-";
  const VALID_STATUS=new Set(["unverified","confirmed","disproved"]);
  const MAX_RECORDS=500,MAX_EVENTS=1000;
  let idCounter=0,storageAvailable=true,storageBlocked=false,gameTime={day:1,minutes:480};
@@ -127,7 +129,47 @@
    return true;
   }catch(error){console.warn("Investigation backup failed:",error);return false;}
  }
- function restoreBackup(){try{const raw=localStorage.getItem(BACKUP_KEY);if(!raw)return false;const backup=JSON.parse(raw);if(!backup||!backup.data)return false;const previous=state;state=normalizeState(backup.data);if(persist(true))return true;state=previous;return false;}catch(error){console.warn("Investigation backup restore failed:",error);return false;}}
+ function restoreBackup(){
+  let backupRaw,backup,previousRaw;
+  try{
+   backupRaw=localStorage.getItem(BACKUP_KEY);
+   if(!backupRaw)return false;
+   backup=JSON.parse(backupRaw);
+   if(!backup||backup.backupVersion!==1||!backup.data||![1,2].includes(backup.data.version))return false;
+   previousRaw=localStorage.getItem(STORAGE_KEY);
+  }catch(error){
+   console.warn("Investigation backup could not be inspected:",error);
+   return false;
+  }
+  const previousState=state;
+  try{
+   if(storageBlocked){
+    const archive={format:"ashes-kingdom-investigation-recovery",version:1,createdAt:Date.now(),primaryRaw:previousRaw,backupRaw};
+    const serialized=JSON.stringify(archive);
+    let recoveryKey="";
+    for(let attempt=0;attempt<20;attempt++){
+     recoveryKey=RECOVERY_PREFIX+Date.now().toString(36)+"-"+attempt.toString(36);
+     if(localStorage.getItem(recoveryKey)===null)break;
+     recoveryKey="";
+    }
+    if(!recoveryKey)return false;
+    localStorage.setItem(recoveryKey,serialized);
+    if(localStorage.getItem(recoveryKey)!==serialized)return false;
+   }else{
+    const previousBackup=JSON.stringify({backupVersion:1,createdAt:Date.now(),data:previousState});
+    localStorage.setItem(PREVIOUS_BACKUP_KEY,previousBackup);
+    if(localStorage.getItem(PREVIOUS_BACKUP_KEY)!==previousBackup)return false;
+   }
+   state=normalizeState(backup.data);
+   if(persist(true))return true;
+   state=previousState;
+   return false;
+  }catch(error){
+   state=previousState;
+   console.warn("Investigation backup restore failed:",error);
+   return false;
+  }
+ }
  function exportData(){return JSON.stringify({format:"ashes-kingdom-investigation",exportVersion:1,exportedAt:Date.now(),data:state},null,2);}
  function importData(raw){try{const parsed=typeof raw==="string"?JSON.parse(raw):raw;if(!parsed||parsed.format!=="ashes-kingdom-investigation"||![1,2].includes(parsed.data?.version))return false;const incoming=normalizeState(parsed.data);if(!createBackup())return false;state=incoming;return persist();}catch(error){console.warn("Investigation import failed:",error);return false;}}
  function getSnapshot(){return JSON.parse(JSON.stringify(state));}
