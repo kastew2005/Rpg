@@ -21,7 +21,7 @@ self.addEventListener("install",event=>{
  event.waitUntil((async()=>{
   const cache=await caches.open(CACHE_NAME);
   await Promise.all(APP_SHELL.map(async url=>{
-   try{await cache.add(url);}
+   try{await cache.add(new Request(url,{cache:"reload"}));}
    catch(error){console.warn("Optional app-shell resource was not cached:",url,error);}
   }));
   const missing=[];
