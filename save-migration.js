@@ -109,6 +109,19 @@
     const coordinator = window.AshesSaveCoordinator;
     if (!coordinator) return { status: "blocked", reason: "save-coordinator-not-loaded" };
 
+    const journal = readJournal();
+    if (journal.status === "corrupt" || journal.status === "unavailable") {
+      return { status: "blocked", reason: "migration-journal-" + journal.status };
+    }
+    if (journal.status === "ok" && journal.data.phase === "completed") {
+      return {
+        status: journal.data.type === "orphan" ? "already-archived" : "already-migrated",
+        characterId: journal.data.characterId || null,
+        archiveKey: journal.data.archiveKey || null,
+        legacyKeysPreserved: true
+      };
+    }
+
     const sources = readLegacySources();
     if (sources.status !== "ok") return { status: "blocked", reason: sources.reason };
 
