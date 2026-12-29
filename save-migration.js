@@ -97,6 +97,25 @@
     if (primary.status === "missing" && backup.status === "missing") {
       return { ok: true, source: "empty", data: null };
     }
+
+    // If both available legacy copies are absent or unreadable JSON, preserve
+    // their raw bytes in the migration snapshot and continue with an empty case.
+    // Do not downgrade valid JSON with an unsupported/invalid schema, or any
+    // storage-unavailable state: those require explicit recovery.
+    const unreadableCopiesOnly =
+      (primary.status === "corrupt" && ["missing", "corrupt"].includes(backup.status)) ||
+      (primary.status === "missing" && backup.status === "corrupt");
+    if (unreadableCopiesOnly) {
+      return {
+        ok: true,
+        source: "empty-after-corruption",
+        data: null,
+        warning: "investigation-corrupt-preserved-in-legacy-snapshot",
+        primaryStatus: primary.status,
+        backupStatus: backup.status
+      };
+    }
+
     return {
       ok: false,
       reason: primary.status === "corrupt" ? "primary-and-backup-unusable" : "investigation-data-unusable",
@@ -260,6 +279,7 @@
       gameplay: gameplay,
       investigation: investigation.data || coordinator.createEmptyInvestigation(now),
       investigationSource: investigation.source,
+      investigationWarning: investigation.warning || null,
       legacyKeysPreserved: true
     };
   }
@@ -381,7 +401,8 @@
     journal.completedAt = Date.now();
     const journalWrite = writeVerified(JOURNAL_KEY, journal);
     if (!journalWrite.ok) return { ok: false, status: "completed-with-journal-warning", characterId: journal.characterId };
-    return { ok: true, status: "recovered", characterId: journal.characterId, legacyKeysPreserved: true };
+    return { ok: true, status: "recovered", characterId: journal.characterId,
+      warning: selected.warning || null, legacyKeysPreserved: true };
   }
 
   function readJournalGameplay(journal) {
@@ -563,7 +584,8 @@
       };
       const journalSaved = writeVerified(JOURNAL_KEY, orphanJournal);
       return { ok: true, status: journalSaved.ok ? "orphan-archived" : "orphan-archived-journal-warning",
-        archiveKey: archiveKey, heroCreated: false, rosterChanged: false, legacyKeysPreserved: true };
+        archiveKey: archiveKey, warning: plan.investigationWarning || null,
+        heroCreated: false, rosterChanged: false, legacyKeysPreserved: true };
     }
 
     const metaResult = coordinator.readMeta();
@@ -634,6 +656,7 @@
       return { ok: false, status: "completed-with-journal-warning", characterId: idResult };
     }
     return { ok: true, status: "migrated", characterId: idResult,
+      warning: plan.investigationWarning || null,
       legacyKeysPreserved: true, heroWritten: true, metaWritten: true };
   }
 
