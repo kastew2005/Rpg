@@ -1013,6 +1013,7 @@ const forestItems={
  scrap:{name:"Лесной хлам",icon:"⌁",value:1,maxStack:20,description:"Сломанная ветка, камешек и прочий бесполезный на вид мусор. Можно продать скупщику."},
  gremlinJunk:{name:"Ржавая безделушка",icon:"⚙",value:2,maxStack:12,description:"Грязная металлическая безделушка, найденная после схватки с гремлином. Почти ничего не стоит."},
  ratJunk:{name:"Грязный обрывок",icon:"⌁",value:1,maxStack:20,description:"Непонятный грязный обрывок. Скупщик даст за него пару медяков."},
+ enchantedShard:{name:"Осколок чар",icon:"✧",value:12,maxStack:5,description:"Тёплый на ощупь осколок древнего зачарования. Торговцы ценят его выше обычных находок."},
  weaponHuman:{name:"Затупленный короткий меч",icon:"†",value:5,maxStack:1,damage:1,race:"human",description:"Самый простой человеческий клинок. Лезвие затупилось, а рукоять обмотана старой кожей, но он всё же лучше голых кулаков."},
  weaponElf:{name:"Старый охотничий лук",icon:"⌒",value:5,maxStack:1,damage:1,race:"elf",description:"Лёгкий эльфийский лук с потёртой тетивой. Не отличается силой, зато создан для ловких рук."},
  weaponDwarf:{name:"Потрёпанный кузнечный молот",icon:"⚒",value:5,maxStack:1,damage:1,race:"dwarf",description:"Небольшой дворфийский молот с расколотой рукоятью. Для настоящего мастера это почти хлам, но в бою пригодится."},
@@ -1075,6 +1076,28 @@ function maybeForestEncounter(){
  if(Math.random()<encounterChance){startForestCombat(Math.random()<0.62?"gremlin":"rat");return true;}
  return false;
 }
+function triggerForestRandomEvent(){
+ if(Math.random()>=0.20)return false;
+ if(Math.random()<0.5){
+  const price=8;
+  const accepted=window.confirm("Из тумана выходит странствующий торговец.\n\n«Путник, у меня есть осколок чар. Отдам за "+price+" золотых. Купишь?»\n\nТвоё золото: "+currentGold);
+  if(!accepted){setForestFeedback("Странствующий торговец пожал плечами и растворился среди деревьев.");return true;}
+  if(currentGold<price){setForestFeedback("Торговец покачал головой: золота недостаточно. Он ушёл дальше по тропе.");return true;}
+  if(!addForestItem("enchantedShard",1)){setForestFeedback("Торговец готов продать осколок, но в сумке нет свободного места.");return true;}
+  currentGold-=price;updateGoldHud();scheduleSave();
+  setForestFeedback("Сделка состоялась: ты купил осколок чар за "+price+" золотых.");return true;
+ }
+ const open=window.confirm("В корнях поваленного дерева мерцает зачарованный сундук.\n\nОткрыть его?");
+ if(!open){setForestFeedback("Ты оставил зачарованный сундук нетронутым.");return true;}
+ if(Math.random()<0.65){
+  if(addForestItem("enchantedShard",1))setForestFeedback("Сундук открылся с тихим звоном. Внутри лежал осколок чар!");
+  else{currentGold+=6;updateGoldHud();setForestFeedback("Осколок не поместился в сумку. Ты забрал 6 золотых из сундука.");}
+ }else{
+  const coins=5+Math.floor(Math.random()*8);currentGold+=coins;updateGoldHud();
+  setForestFeedback("В сундуке оказалось "+coins+" золотых монет!");
+ }
+ scheduleSave();return true;
+}
 function gatherForest(itemKey){
  if(worldState.current!=="forest"||document.querySelector("#combat-overlay").hidden===false)return;
  if(currentEnergy<ENERGY_ACTION_COST){spendEnergy(ENERGY_ACTION_COST,"forest");return;}
@@ -1084,6 +1107,7 @@ function gatherForest(itemKey){
  if(!spendEnergy(ENERGY_ACTION_COST,"forest"))return;
  advanceGameTime(10);
  if(maybeForestEncounter())return;
+ if(triggerForestRandomEvent())return;
  const message="Ты нашёл: "+forestItems[itemKey].name+(added>1?" × "+added:"")+".";
  setForestFeedback(message);scheduleSave();
 }
