@@ -5,7 +5,7 @@
  const BACKUP_KEY="ashes-kingdom-investigation-backup-v1";
  const VALID_STATUS=new Set(["unverified","confirmed","disproved"]);
  const MAX_RECORDS=500,MAX_EVENTS=1000;
- let idCounter=0,storageAvailable=true,gameTime={day:1,minutes:480};
+ let idCounter=0,storageAvailable=true,storageBlocked=false,gameTime={day:1,minutes:480};
  function cleanText(value,max=500){return typeof value==="string"?value.trim().replace(/[\u0000-\u001f\u007f]/g,"").slice(0,max):"";}
  function makeId(prefix){idCounter++;return prefix+"-"+Date.now().toString(36)+"-"+idCounter.toString(36);}
  function stamp(){return {day:gameTime.day,minutes:gameTime.minutes};}
@@ -42,14 +42,40 @@
   state.events.push(item);if(state.events.length>MAX_EVENTS)state.events.shift();state.unreadCount=Math.min(MAX_EVENTS,state.unreadCount+1);
   if(state.notificationPrefs[type==="conflict"?"conflicts":type==="change"?"changes":"newRecords"])window.dispatchEvent(new CustomEvent("ashes-investigation-notice",{detail:item}));
  }
- function persist(){
-  state.updatedAt=Date.now();if(!storageAvailable)return false;
-  try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state));window.dispatchEvent(new CustomEvent("ashes-investigation-updated"));return true;}
-  catch(error){storageAvailable=false;console.warn("Investigation data could not be saved:",error);return false;}
+ function persist(allowRecovery=false){
+  if(storageBlocked&&!allowRecovery)return false;
+  state.updatedAt=Date.now();
+  try{
+   localStorage.setItem(STORAGE_KEY,JSON.stringify(state));
+   storageAvailable=true;storageBlocked=false;
+   window.dispatchEvent(new CustomEvent("ashes-investigation-updated"));
+   return true;
+  }catch(error){
+   storageAvailable=false;
+   console.warn("Investigation data could not be saved:",error);
+   return false;
+  }
  }
  function load(){
-  try{const raw=localStorage.getItem(STORAGE_KEY);if(!raw){state=normalizeState(null);return false;}const parsed=JSON.parse(raw);if(!parsed||![1,2].includes(parsed.version))return false;state=normalizeState(parsed);persist();return true;}
-  catch(error){console.warn("Investigation data could not be loaded:",error);state=normalizeState(null);return false;}
+  try{
+   const raw=localStorage.getItem(STORAGE_KEY);
+   if(!raw){state=normalizeState(null);storageAvailable=true;storageBlocked=false;return false;}
+   let parsed;
+   try{parsed=JSON.parse(raw);}
+   catch(error){storageBlocked=true;console.warn("Investigation data is corrupt; writes are blocked to protect the original journal.",error);return false;}
+   if(!parsed||![1,2].includes(parsed.version)){
+    storageBlocked=true;
+    console.warn("Investigation data uses an unsupported version; writes are blocked to protect the original journal.");
+    return false;
+   }
+   state=normalizeState(parsed);
+   storageAvailable=true;storageBlocked=false;
+   return true;
+  }catch(error){
+   storageAvailable=false;
+   console.warn("Investigation data could not be read; journal writes are blocked.",error);
+   return false;
+  }
  }
  function addRecord(collection,kind,data){
   const record=normalizeRecord(data,kind);if(!record)return null;
@@ -101,7 +127,7 @@
    return true;
   }catch(error){console.warn("Investigation backup failed:",error);return false;}
  }
- function restoreBackup(){try{const raw=localStorage.getItem(BACKUP_KEY);if(!raw)return false;const backup=JSON.parse(raw);if(!backup||!backup.data)return false;state=normalizeState(backup.data);return persist();}catch(error){console.warn("Investigation backup restore failed:",error);return false;}}
+ function restoreBackup(){try{const raw=localStorage.getItem(BACKUP_KEY);if(!raw)return false;const backup=JSON.parse(raw);if(!backup||!backup.data)return false;const previous=state;state=normalizeState(backup.data);if(persist(true))return true;state=previous;return false;}catch(error){console.warn("Investigation backup restore failed:",error);return false;}}
  function exportData(){return JSON.stringify({format:"ashes-kingdom-investigation",exportVersion:1,exportedAt:Date.now(),data:state},null,2);}
  function importData(raw){try{const parsed=typeof raw==="string"?JSON.parse(raw):raw;if(!parsed||parsed.format!=="ashes-kingdom-investigation"||![1,2].includes(parsed.data?.version))return false;const incoming=normalizeState(parsed.data);if(!createBackup())return false;state=incoming;return persist();}catch(error){console.warn("Investigation import failed:",error);return false;}}
  function getSnapshot(){return JSON.parse(JSON.stringify(state));}
