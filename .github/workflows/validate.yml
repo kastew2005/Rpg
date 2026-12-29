@@ -1,0 +1,49 @@
+name: Validate game sources
+
+on:
+  push:
+    branches:
+      - feature/investigation-foundation
+  pull_request:
+    branches:
+      - feature/investigation-foundation
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: validate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  syntax-and-manifest:
+    name: JavaScript syntax and PWA manifest
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check JavaScript syntax
+        run: |
+          set -eu
+          for file in app.js investigation.js save-migration.js sw.js; do
+            test -s "$file"
+            node --check "$file"
+          done
+
+      - name: Validate web app manifest
+        run: |
+          node -e "const fs=require('node:fs'); const manifest=JSON.parse(fs.readFileSync('manifest.webmanifest','utf8')); if(!manifest.name || !manifest.start_url || !manifest.display) process.exit(1); console.log('Manifest JSON and required fields are valid.');"
+
+      - name: Check required application files
+        run: |
+          set -eu
+          for file in index.html styles.css app.js investigation.js sw.js manifest.webmanifest assets/races.svg assets/items.svg assets/app-icon.svg; do
+            test -s "$file"
+          done
