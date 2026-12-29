@@ -446,6 +446,29 @@
     };
   }
 
+  function subscribeStorage(callback) {
+    if (typeof callback !== "function") return function () {};
+    const handler = function (event) {
+      if (!event || event.storageArea !== getStorage()) return;
+      if (event.key === META_KEY) {
+        callback({ type: "meta", key: event.key, newValue: event.newValue });
+        return;
+      }
+      if (typeof event.key !== "string" || event.key.indexOf(HERO_PREFIX) !== 0) return;
+      if (event.key.slice(-BACKUP_SUFFIX.length) === BACKUP_SUFFIX) {
+        callback({ type: "backup", key: event.key, newValue: event.newValue });
+        return;
+      }
+      if (/-v1$/.test(event.key)) {
+        callback({ type: "hero", key: event.key, newValue: event.newValue });
+      }
+    };
+    window.addEventListener("storage", handler);
+    return function () {
+      window.removeEventListener("storage", handler);
+    };
+  }
+
   function getStorageInfo() {
     const storage = getStorage();
     if (!storage) return { available: false, keyCount: null, approximateBytes: null };
@@ -486,6 +509,7 @@
     readBackup: readBackup,
     restoreBackup: restoreBackup,
     exportHero: exportHero,
+    subscribeStorage: subscribeStorage,
     getStorageInfo: getStorageInfo
   });
 })();
