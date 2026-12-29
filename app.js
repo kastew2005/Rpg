@@ -533,12 +533,12 @@ function setSaveStatus(message,isError=false){
  if(el){el.textContent=(isError?"! ":"● ")+message;el.classList.toggle("save-error",isError);}
 }
 function saveGame(){
- if(!saveAvailable)return;
  try{
   localStorage.setItem(SAVE_KEY,JSON.stringify(collectSaveData()));
+  saveAvailable=true;
   setSaveStatus("Сохранено");
  }catch(error){
-  saveAvailable=false;setSaveStatus("Не удалось сохранить",true);
+  saveAvailable=false;setSaveStatus("Не удалось сохранить — повторим при следующем изменении",true);
   console.warn("Game save failed:",error);
  }
 }
