@@ -185,7 +185,13 @@
   try{
    const parsed=typeof raw==="string"?JSON.parse(raw):raw;
    if(!parsed||parsed.format!=="ashes-kingdom-investigation"||![1,2].includes(parsed.data?.version))return false;
-   const incoming=normalizeState(parsed.data);
+   const payload=parsed.data;
+   const requiredCollections=["rumors","clues","documents","sources","notes","links","contradictions","events"];
+   if(!payload||typeof payload!=="object"||Array.isArray(payload)||
+      requiredCollections.some(key=>!Array.isArray(payload[key]))||
+      (payload.dialogueFlags!==undefined&&(!payload.dialogueFlags||typeof payload.dialogueFlags!=="object"||Array.isArray(payload.dialogueFlags)))||
+      (payload.caseStatus!==undefined&&!["not_started","investigating","ready_for_handoff"].includes(payload.caseStatus)))return false;
+   const incoming=normalizeState(payload);
    if(!createBackup())return false;
    state=incoming;
    if(persist())return true;
