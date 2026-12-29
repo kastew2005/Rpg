@@ -221,6 +221,27 @@
       legacyKeysPreserved: true };
   }
 
+  function jsonValueEqual(left, right) {
+    if (left === right) return true;
+    if (left === null || right === null || typeof left !== typeof right) return false;
+    if (Array.isArray(left) || Array.isArray(right)) {
+      if (!Array.isArray(left) || !Array.isArray(right) || left.length !== right.length) return false;
+      for (let index = 0; index < left.length; index += 1) {
+        if (!jsonValueEqual(left[index], right[index])) return false;
+      }
+      return true;
+    }
+    if (typeof left !== "object") return false;
+    const leftKeys = Object.keys(left).sort();
+    const rightKeys = Object.keys(right).sort();
+    if (leftKeys.length !== rightKeys.length) return false;
+    for (let index = 0; index < leftKeys.length; index += 1) {
+      if (leftKeys[index] !== rightKeys[index] ||
+          !jsonValueEqual(left[leftKeys[index]], right[rightKeys[index]])) return false;
+    }
+    return true;
+  }
+
   function diagnoseCorruptJournal() {
     let storage;
     let raw;
@@ -270,7 +291,7 @@
         hero.data.identity.name === expectedGameplay.character.name &&
         hero.data.identity.race === expectedGameplay.character.race;
       const gameplayMatches = !!expectedGameplay &&
-        JSON.stringify(hero.data.gameplay) === JSON.stringify(expectedGameplay);
+        jsonValueEqual(hero.data.gameplay, expectedGameplay);
       heroCandidates.push({
         characterId: characterId,
         inRoster: rosterIds.has(characterId),
