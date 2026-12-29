@@ -10,6 +10,7 @@
   const ARCHIVE_PREFIX = "ashes-orphan-investigation-v1-";
   const JOURNAL_KEY = "ashes-migration-journal-v1";
   const LOCK_NAME = "ashes-kingdom-save-migration-v1";
+  const LEGACY_RACE_KEYS = ["human", "elf", "dwarf", "orc", "dark-elf", "demonkin"];
 
   function object(value) {
     return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -139,7 +140,7 @@
       return { status: "blocked", reason: "legacy-gameplay-" + sources.gameplay.status };
     }
     const gameplay = clone(sources.gameplay.data);
-    const raceKeys = Array.isArray(window.AshesLegacyRaceKeys) ? window.AshesLegacyRaceKeys : null;
+    const raceKeys = Array.isArray(window.AshesLegacyRaceKeys) ? window.AshesLegacyRaceKeys : LEGACY_RACE_KEYS;
     if (gameplay.version !== 1 || !object(gameplay.character) ||
         typeof gameplay.character.name !== "string" ||
         gameplay.character.name.trim().length < 2 ||
@@ -205,6 +206,92 @@
     };
   }
 
+  function finishJournal(journal) {
+    const coordinator = window.AshesSaveCoordinator;
+    if (!object(journal) || journal.format !== "ashes-kingdom-migration-journal" ||
+        journal.version !== 1 || typeof journal.characterId !== "string" ||
+        !object(journal.snapshot) || !object(journal.snapshot.sources)) {
+      return { ok: false, status: "blocked", reason: "migration-journal-invalid" };
+    }
+
+    const sourceSnapshot = journal.snapshot.sources;
+    const gameplaySource = parse(sourceSnapshot.gameplay);
+    const investigationSource = parse(sourceSnapshot.investigation);
+    const backupSource = parse(sourceSnapshot.investigationBackup);
+    if (gameplaySource.status !== "ok" || !object(gameplaySource.data)) {
+      return { ok: false, status: "blocked", reason: "journal-gameplay-snapshot-invalid" };
+    }
+    const selected = selectInvestigation({
+      gameplay: gameplaySource,
+      investigation: investigationSource,
+      investigationBackup: backupSource
+    }, Date.now());
+    if (!selected.ok) return { ok: false, status: "blocked", reason: "journal-investigation-snapshot-invalid" };
+
+    const gameplay = clone(gameplaySource.data);
+    const raceKeys = Array.isArray(window.AshesLegacyRaceKeys) ? window.AshesLegacyRaceKeys : LEGACY_RACE_KEYS;
+    if (gameplay.version !== 1 || !object(gameplay.character) ||
+        typeof gameplay.character.name !== "string" || gameplay.character.name.trim().length < 2 ||
+        typeof gameplay.character.race !== "string" || !raceKeys.includes(gameplay.character.race) ||
+        !object(gameplay.gameTime) || !Number.isFinite(gameplay.gameTime.day) ||
+        !Number.isFinite(gameplay.gameTime.minutes) || !object(gameplay.progression) ||
+        !object(gameplay.inventory) || !Array.isArray(gameplay.inventory.items) ||
+        !object(gameplay.inventory.equipment) || !object(gameplay.world) || !object(gameplay.quests)) {
+      return { ok: false, status: "blocked", reason: "journal-gameplay-validation-failed" };
+    }
+    gameplay.character.name = gameplay.character.name.trim();
+
+    let hero = coordinator.readHero(journal.characterId);
+    if (hero.status === "missing") {
+      const created = coordinator.createHeroDocument({
+        characterId: journal.characterId,
+        createdAt: Number.isFinite(gameplay.savedAt) ? gameplay.savedAt : journal.startedAt,
+        identity: { name: gameplay.character.name, race: gameplay.character.race },
+        gameplay: gameplay,
+        investigation: selected.data || coordinator.createEmptyInvestigation(Date.now())
+      });
+      if (!created.ok) return { ok: false, status: "blocked", reason: created.reason };
+      const written = coordinator.writeHero(created.data, { expectedRevision: null });
+      if (!written.ok) return { ok: false, status: written.status, reason: written.reason, recoveryRequired: true };
+      hero = { status: "ok", data: written.data };
+    } else if (hero.status !== "ok") {
+      return { ok: false, status: "blocked", reason: "recovery-hero-" + hero.status };
+    }
+
+    const meta = coordinator.readMeta();
+    if (!["missing", "ok"].includes(meta.status)) {
+      return { ok: false, status: "recovery-required", reason: "recovery-meta-" + meta.status };
+    }
+    const baseMeta = meta.status === "ok" ? meta.data : coordinator.createEmptyMeta();
+    const rosterEntry = baseMeta.roster.find(function (entry) {
+      return entry.characterId === journal.characterId;
+    });
+    if (rosterEntry) {
+      if (rosterEntry.name !== hero.data.identity.name || rosterEntry.race !== hero.data.identity.race) {
+        return { ok: false, status: "blocked", reason: "recovery-roster-hero-mismatch" };
+      }
+    } else {
+      baseMeta.roster.push({
+        characterId: journal.characterId,
+        name: hero.data.identity.name,
+        race: hero.data.identity.race,
+        createdAt: hero.data.createdAt,
+        updatedAt: hero.data.updatedAt
+      });
+      if (baseMeta.activeCharacterId === null) baseMeta.activeCharacterId = journal.characterId;
+      const metaWrite = coordinator.writeMeta(baseMeta, {
+        expectedRevision: meta.status === "ok" ? meta.data.revision : null
+      });
+      if (!metaWrite.ok) return { ok: false, status: "recovery-required", reason: metaWrite.reason };
+    }
+
+    journal.phase = "completed";
+    journal.completedAt = Date.now();
+    const journalWrite = writeVerified(JOURNAL_KEY, journal);
+    if (!journalWrite.ok) return { ok: false, status: "completed-with-journal-warning", characterId: journal.characterId };
+    return { ok: true, status: "recovered", characterId: journal.characterId, legacyKeysPreserved: true };
+  }
+
   async function migrateUnlocked() {
     const coordinator = window.AshesSaveCoordinator;
     const plan = inspect();
@@ -244,7 +331,7 @@
 
     let journal = existingJournal.status === "ok" ? existingJournal.data : null;
     if (journal && journal.phase !== "completed") {
-      return { ok: false, status: "recovery-required", reason: "unfinished-migration-journal", journal: journal };
+      return finishJournal(journal);
     }
 
     const metaResult = coordinator.readMeta();
@@ -339,6 +426,7 @@
       orphanArchivePrefix: ARCHIVE_PREFIX
     }),
     inspect: inspect,
-    migrate: migrate
+    migrate: migrate,
+    recover: migrate
   });
 })();
