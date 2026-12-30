@@ -128,14 +128,7 @@
     </section>
     <section class="game-screen adventures-screen" id="screen-adventures" data-screen-panel="adventures" aria-labelledby="adventures-title" hidden>
       <div class="adventures-heading"><div><p class="eyebrow">ПРОИСХОДЯЩЕЕ ВОКРУГ</p><h2 id="adventures-title">Приключения</h2></div><span class="adventure-location" id="adventure-location-name">Златобор</span></div>
-      <section class="quest-journal" aria-labelledby="quest-journal-title">
-        <div class="quest-journal-heading"><div><p class="eyebrow">ПАМЯТЬ О ПУТИ</p><h3 id="quest-journal-title">Журнал заданий</h3></div><span class="quest-count"><b id="quest-active-count">0</b> активных</span></div>
-        <div class="quest-journal-tabs" role="group" aria-label="Раздел журнала заданий">
-          <button type="button" class="quest-tab is-active" id="quest-tab-active" aria-pressed="true">Активные</button>
-          <button type="button" class="quest-tab" id="quest-tab-history" aria-pressed="false">История</button>
-        </div>
-        <div class="quest-list" id="quest-list" aria-live="polite"><div class="quest-empty-state"><span class="quest-empty-mark">✦</span><strong>Пока нет активных заданий</strong><p>Новые поручения появятся по мере знакомства с жителями королевства.</p></div></div>
-      </section>
+
       <div id="city-adventures" class="city-adventures">
         <p class="adventures-intro">Ты находишься в Златоборе. Выбери место, которое хочешь посетить.</p>
         <img class="location-art city-location-art" src="./assets/zlatobor-scene.svg" width="1280" height="560" alt="Каменные стены, башни и крыши приграничного города Златобор" loading="lazy" decoding="async">
@@ -283,12 +276,23 @@
         <div><p class="eyebrow">ДЕЛО № 001 · ИСТОРИЯ ПОМЕСТЬЯ</p><h2 id="investigation-title">Журнал расследования</h2><p class="investigation-intro">Собирай сведения, сопоставляй версии и самостоятельно решай, чему верить.</p></div>
         <button type="button" class="investigation-unread" id="investigation-unread" hidden>Новые записи: <b>0</b> · отметить прочитанными</button>
       </header>
-      <div class="investigation-tabs" role="tablist" aria-label="Разделы расследования">
+      <div class="investigation-tabs" role="tablist" aria-label="Разделы журнала">
+        <button type="button" class="investigation-tab" data-investigation-tab="quests" aria-pressed="false">Задания</button>
         <button type="button" class="investigation-tab is-active" data-investigation-tab="records" aria-pressed="true">Улики и слухи</button>
         <button type="button" class="investigation-tab" data-investigation-tab="notes" aria-pressed="false">Мои заметки</button>
         <button type="button" class="investigation-tab" data-investigation-tab="board" aria-pressed="false">Доска связей</button>
         <button type="button" class="investigation-tab" data-investigation-tab="timeline" aria-pressed="false">Хронология</button>
       </div>
+      <section class="investigation-pane" data-investigation-pane="quests" hidden>
+      <section class="quest-journal" aria-labelledby="quest-journal-title">
+        <div class="quest-journal-heading"><div><p class="eyebrow">ПАМЯТЬ О ПУТИ</p><h3 id="quest-journal-title">Журнал заданий</h3></div><span class="quest-count"><b id="quest-active-count">0</b> активных</span></div>
+        <div class="quest-journal-tabs" role="group" aria-label="Раздел журнала заданий">
+          <button type="button" class="quest-tab is-active" id="quest-tab-active" aria-pressed="true">Активные</button>
+          <button type="button" class="quest-tab" id="quest-tab-history" aria-pressed="false">История</button>
+        </div>
+        <div class="quest-list" id="quest-list" aria-live="polite"><div class="quest-empty-state"><span class="quest-empty-mark">✦</span><strong>Пока нет активных заданий</strong><p>Новые поручения появятся по мере знакомства с жителями королевства.</p></div></div>
+      </section>
+      </section>
       <section class="investigation-pane" data-investigation-pane="records">
         <label class="investigation-search-label" for="investigation-search">Поиск по записям</label><input id="investigation-search" class="investigation-search" type="search" placeholder="Название, содержание или источник…">
         <div class="investigation-filters" id="investigation-category-filters">
