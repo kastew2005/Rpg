@@ -98,6 +98,7 @@
         <div class="vital-row energy"><div class="vital-label"><span>⚡</span> Энергия <b id="energy-value">100 / 100</b></div><div class="vital-track"><span style="width:100%"></span></div></div>
       </div>
       <div class="gold-purse"><span class="coin-icon">◈</span><div><small>ТВОИ ДЕНЬГИ</small><strong>0 <em>золота</em></strong><div class="game-clock" data-period="день" aria-label="Игровое время"><span class="game-clock-symbol" id="game-clock-icon">☼</span><span class="game-clock-time" id="game-clock-time">08:00</span><span class="game-clock-period" id="game-clock-period">День</span><small id="game-clock-day">День 1</small></div><small class="save-status" id="save-status" role="status">● Автосохранение</small></div></div>
+      <button type="button" class="settings-open-button" id="settings-open-button" aria-label="Открыть настройки" title="Настройки"><span aria-hidden="true">⚙</span><small>Настройки</small></button>
     </header>
     <section class="world-map-section game-screen is-active" id="screen-map" data-screen-panel="map" aria-label="Карта королевства">
       <div class="map-heading"><div><p class="eyebrow">ЗЕМЛИ, ПОМНЯЩИЕ СТАРЫХ КОРОЛЕЙ</p><h2>Карта королевства</h2></div><span class="map-compass" aria-label="Север">N <b>✥</b></span></div>
@@ -320,32 +321,28 @@
     </section>
 
     <section class="game-screen future-screen" id="screen-settings" data-screen-panel="settings" aria-labelledby="settings-title" hidden>
+      <button type="button" class="settings-back-button" id="settings-back-button">← Назад</button>
       <div class="future-screen-icon">⚙</div><p class="eyebrow">ПАРАМЕТРЫ ИГРЫ</p><h2 id="settings-title">Настройки</h2>
       <p>Здесь появятся настройки звука, графики, управления, интерфейса и игрового процесса.</p>
       <span class="future-screen-note">ЭТОТ РАЗДЕЛ БУДЕТ РАЗРАБОТАН ПОЗЖЕ</span>
     </section>
-    <nav class="bottom-game-nav" id="bottom-game-nav" aria-label="Основное меню игры">
-      <button class="nav-item is-active" type="button" data-screen="map" aria-label="Карта" aria-current="page">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg><span>Карта</span>
+    <nav class="bottom-game-nav" id="bottom-game-nav" aria-label="Основная навигация">
+      <button class="nav-item is-active" type="button" data-screen="map" aria-label="Мир" aria-current="page">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg><span>Мир</span>
       </button>
-      <button class="nav-item" type="button" data-screen="adventures" aria-label="Приключения">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 4 6 6M4 20l5.5-1.5L20 8l-4-4L5.5 14.5z"/><path d="m13 5 6 6"/></svg><span>Приключения</span>
+      <button class="nav-item" type="button" data-screen="adventures" aria-label="Дела">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 4 6 6M4 20l5.5-1.5L20 8l-4-4L5.5 14.5z"/><path d="m13 5 6 6"/></svg><span>Дела</span>
       </button>
-      <button class="nav-item" type="button" data-screen="inventory" aria-label="Инвентарь">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16l1 14H3L4 7Z"/><path d="M9 7V5a3 3 0 0 1 6 0v2M3 12h18"/></svg><span>Инвентарь</span>
+      <button class="nav-item" type="button" data-screen="inventory" aria-label="Сумка">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16l1 14H3L4 7Z"/><path d="M9 7V5a3 3 0 0 1 6 0v2M3 12h18"/></svg><span>Сумка</span>
       </button>
-      <button class="nav-item" type="button" data-screen="character" aria-label="Персонаж">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21a8 8 0 0 1 16 0z"/></svg><span>Персонаж</span>
+      <button class="nav-item" type="button" data-screen="character" aria-label="Герой">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21a8 8 0 0 1 16 0z"/></svg><span>Герой</span>
       </button>
-
-      <button class="nav-item investigation-nav-item" type="button" data-screen="investigation" aria-label="Расследование" hidden>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5M8 10.8h5.6M10.8 8v5.6"/></svg><span>Расслед.</span>
+      <button class="nav-item" type="button" data-screen="investigation" aria-label="Журнал">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5M8 10.8h5.6M10.8 8v5.6"/></svg><span>Журнал</span>
       </button>
-
-      <button class="nav-item" type="button" data-screen="settings" aria-label="Настройки">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/><path d="m19.4 15 .1.1 1.4 1.1-1.5 2.6-1.7-.7a8 8 0 0 1-1.6.9l-.3 1.8h-3l-.3-1.8a8 8 0 0 1-1.6-.9l-1.7.7-1.5-2.6 1.4-1.1a7 7 0 0 1 0-1.9l-1.4-1.1 1.5-2.6 1.7.7a8 8 0 0 1 1.6-.9l.3-1.8h3l.3 1.8a8 8 0 0 1 1.6.9l1.7-.7 1.5 2.6-1.4 1.1a7 7 0 0 1 0 1.9Z"/></svg><span>Настройки</span>
-      </button>
-    </nav>
+    </nav>nav>
   <div id="investigation-toast" class="investigation-toast" role="status" aria-live="polite" hidden></div>
   </main>
   <section class="combat-overlay" id="combat-overlay" hidden aria-modal="true" role="dialog" aria-labelledby="combat-title">

@@ -797,3 +797,31 @@ img,svg,video,canvas{
 }
 @media(max-width:380px){.map-canvas{width:100%;min-width:0}.kingdom-map{width:100%;max-width:100%}}
 @media(prefers-reduced-motion:reduce){.gather-button,.map-pin,.pin-symbol{transition:none}}
+
+
+/* Navigation foundation: five sections, desktop rail, mobile dock and settings entry. */
+.bottom-game-nav{grid-template-columns:repeat(5,minmax(0,1fr))}
+.settings-open-button,.settings-back-button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:38px;padding:8px 11px;border:1px solid #80603d;border-radius:8px;background:linear-gradient(110deg,#352719,#211911);color:#e8c895;font:600 10px Manrope,system-ui,sans-serif;cursor:pointer}
+.settings-open-button span{font-size:17px;line-height:1}
+.settings-open-button small{font-size:9px}
+.settings-open-button:focus-visible,.settings-back-button:focus-visible{outline:2px solid #e6c48f;outline-offset:3px}
+.settings-back-button{align-self:flex-start;margin-bottom:16px;background:#211a14}
+.map-frame{overflow:hidden!important;touch-action:pan-y}
+.map-canvas{width:100%!important;min-width:0!important}
+.kingdom-map{width:100%!important;min-width:0!important}
+@media(min-width:761px){
+ .bottom-game-nav{position:fixed;top:50%;left:14px;right:auto;bottom:auto;transform:translateY(-50%);width:82px;display:grid;grid-template-columns:1fr;gap:6px;padding:9px;border:1px solid #735438;border-radius:14px}
+ .nav-item{min-height:66px;gap:5px;padding:7px 3px}
+ .nav-item span{font-size:9px;white-space:normal;text-align:center;line-height:1.15}
+ .game-shell{width:auto;max-width:1180px;margin:18px 24px 0 112px;padding-bottom:30px}
+ .game-topbar{grid-template-columns:minmax(170px,1fr) minmax(220px,1.15fr) auto auto}
+}
+@media(max-width:760px){
+ .bottom-game-nav{grid-template-columns:repeat(5,minmax(0,1fr))}
+ .game-shell{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
+ .game-topbar{grid-template-columns:minmax(0,1fr) auto auto;gap:9px;padding:12px}
+ .vitals{grid-column:1/-1;grid-row:2}
+ .gold-purse{grid-column:2;grid-row:1}
+ .settings-open-button{grid-column:3;grid-row:1;min-width:38px;padding:7px}
+ .settings-open-button small{display:none}
+}

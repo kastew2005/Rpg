@@ -1,4 +1,4 @@
-const CACHE_NAME="ashes-kingdom-v34";
+const CACHE_NAME="ashes-kingdom-v35";
 const APP_SHELL=[
  "./",
  "./index.html",
@@ -16,8 +16,8 @@ const APP_SHELL=[
 ];
 const REQUIRED_SHELL=[
  "./index.html",
- "./styles.css?v=investigation-journal-v1",
- "./app.js?v=forest-events-2",
+ "./styles.css?v=world-art-pass-1",
+ "./app.js?v=world-art-pass-1",
  "./investigation.js?v=2"
 ];
 

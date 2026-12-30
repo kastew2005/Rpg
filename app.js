@@ -1367,15 +1367,17 @@ window.addEventListener("load",()=>{
  window.addEventListener("ashes-investigation-updated",()=>{if(window.AshesInvestigation){const screen=document.querySelector("#screen-investigation");if(screen)screen.dispatchEvent(new CustomEvent("refresh"));}});
  window.addEventListener("ashes-investigation-notice",event=>{const detail=event.detail;if(!detail)return;const toast=document.querySelector("#investigation-toast");if(toast){toast.textContent=detail.title;toast.hidden=false;window.clearTimeout(toast._hideTimer);toast._hideTimer=window.setTimeout(()=>{toast.hidden=true;},3200);}});
  const screen=document.querySelector("#screen-investigation");if(screen)screen.addEventListener("refresh",()=>{const search=document.querySelector("#investigation-search");if(search)search.dispatchEvent(new Event("input"));});
- const api=window.AshesInvestigation;if(api){const snapshot=api.getSnapshot();api.setGameTime(gameDay,gameTimeMinutes);const nav=document.querySelector('.nav-item[data-screen="investigation"]');if(nav)nav.hidden=!(snapshot.rumors.length||snapshot.clues.length||snapshot.documents.length);}
+ const api=window.AshesInvestigation;if(api){const snapshot=api.getSnapshot();api.setGameTime(gameDay,gameTimeMinutes);const nav=document.querySelector('.nav-item[data-screen="investigation"]');if(nav)nav.hidden=false;}
 });
 
-/* Main navigation: screen switching and subtle synthesized UI feedback. */
+/* Main navigation: five persistent sections, settings entry and per-section scroll memory. */
 const gameNav=document.querySelector("#bottom-game-nav");
 if(gameNav){
  const navButtons=[...gameNav.querySelectorAll(".nav-item")];
  const screenPanels=[...document.querySelectorAll("[data-screen-panel]")];
+ const screenScrollPositions={map:0,adventures:0,inventory:0,character:0,investigation:0,settings:0};
  let activeScreen="map";
+ let lastMainScreen="map";
  let uiAudioContext=null;
  function playNavigationSound(){
   try{
@@ -1400,6 +1402,8 @@ if(gameNav){
   const target=screenPanels.find(panel=>panel.dataset.screenPanel===key);
   if(!target)return;
   if(key===activeScreen&&!target.hidden)return;
+  if(activeScreen!=="settings")screenScrollPositions[activeScreen]=window.scrollY||0;
+  if(key==="settings"&&activeScreen!=="settings")lastMainScreen=activeScreen;
   activeScreen=key;
   screenPanels.forEach(panel=>{
    const active=panel===target;
@@ -1417,10 +1421,27 @@ if(gameNav){
    if(active)button.setAttribute("aria-current","page");
    else button.removeAttribute("aria-current");
   });
-  window.scrollTo({top:0,behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
+  window.requestAnimationFrame(()=>window.scrollTo({top:screenScrollPositions[key]||0,behavior:"instant"}));
  }
  navButtons.forEach(button=>button.addEventListener("click",()=>{
   playNavigationSound();
   switchGameScreen(button.dataset.screen);
  }));
+ const settingsButton=document.querySelector("#settings-open-button");
+ const settingsBackButton=document.querySelector("#settings-back-button");
+ if(settingsButton)settingsButton.addEventListener("click",()=>{
+  playNavigationSound();
+  switchGameScreen("settings");
+  if(settingsBackButton)settingsBackButton.focus();
+ });
+ if(settingsBackButton)settingsBackButton.addEventListener("click",()=>{
+  switchGameScreen(lastMainScreen);
+  const previous=navButtons.find(button=>button.dataset.screen===lastMainScreen);
+  if(previous)previous.focus();
+ });
+ document.addEventListener("keydown",event=>{
+  if(event.key==="Escape"&&activeScreen==="settings"){
+   switchGameScreen(lastMainScreen);
+  }
+ });
 }
