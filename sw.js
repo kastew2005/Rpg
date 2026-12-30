@@ -1,9 +1,8 @@
-const CACHE_NAME="ashes-kingdom-v37";
+const CACHE_NAME="ashes-kingdom-v36";
 const APP_SHELL=[
  "./",
  "./index.html",
  "./styles.css?v=full-combat-screen-1",
- "./polish.css?v=2",
  "./app.js?v=full-combat-screen-1",
  "./investigation.js?v=2",
  "./manifest.webmanifest",

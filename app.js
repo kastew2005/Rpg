@@ -493,6 +493,54 @@ function finishQuest(questId,status="completed",outcome=""){
  const q=questState.active.splice(index,1)[0];q.status=["completed","failed","abandoned"].includes(status)?status:"completed";q.finishedDay=gameDay;q.outcome=outcome;
  questState.history.push(q);scheduleSave();renderQuestJournal();return true;
 }
+function getInventoryItemQuantity(itemId){
+ return inventoryState.items.reduce((total,item)=>total+(item&&item.id===itemId?Math.max(0,Number(item.quantity)||0):0),0);
+}
+function removeInventoryItem(itemId,amount){
+ let remaining=Math.max(0,Math.floor(Number(amount)||0));
+ for(let index=0;index<inventoryState.items.length&&remaining>0;index++){
+  const item=inventoryState.items[index];
+  if(!item||item.id!==itemId)continue;
+  const removed=Math.min(remaining,Math.max(0,Number(item.quantity)||0));
+  item.quantity-=removed;remaining-=removed;
+  if(item.quantity<=0)inventoryState.items[index]=null;
+ }
+ if(remaining>0)return false;
+ renderInventory();return true;
+}
+function updateTavernHerbQuestProgress(){
+ const quest=questState.active.find(item=>item.id==="tavern-herb-delivery");
+ if(!quest)return false;
+ const objective=quest.objectives.find(item=>item.id==="collect-herbs");
+ if(!objective)return false;
+ const complete=getInventoryItemQuantity("herb")>=3;
+ if(objective.done!==complete)updateQuestObjective(quest.id,objective.id,complete);
+ return complete;
+}
+function handleTavernHerbQuest(button){
+ const active=questState.active.find(item=>item.id==="tavern-herb-delivery");
+ const completed=questState.history.some(item=>item.id==="tavern-herb-delivery");
+ if(completed){button.disabled=true;button.textContent="Поручение выполнено";showPlaceFeedback("Хозяин таверны благодарит тебя за помощь. Это поручение уже завершено.");return;}
+ if(!active){
+  const accepted=startQuest({id:"tavern-herb-delivery",title:"Травы для таверны",description:"Хозяину таверны нужны свежие лесные травы для запасов. Собери три пучка в Дремучем лесу и принеси их обратно.",giver:"Хозяин таверны",objectives:[{id:"collect-herbs",text:"Собрать 3 пучка лесной травы",done:getInventoryItemQuantity("herb")>=3},{id:"deliver-herbs",text:"Передать травы хозяину таверны",done:false}]});
+  if(!accepted){showPlaceFeedback("Не удалось принять поручение. Попробуй открыть его ещё раз.");return;}
+  updateTavernHerbQuestProgress();
+  button.textContent=questState.active.find(item=>item.id==="tavern-herb-delivery")?.objectives.find(item=>item.id==="collect-herbs")?.done?"Сдать собранные травы":"Поручение принято · собрать 3 травы";
+  showPlaceFeedback("Хозяин таверны просит принести три пучка лесной травы. Их можно найти во время сбора в Дремучем лесу. За помощь он обещает награду.");
+  return;
+ }
+ updateTavernHerbQuestProgress();
+ const objective=active.objectives.find(item=>item.id==="collect-herbs");
+ if(!objective?.done){showPlaceFeedback("Пока собрано "+getInventoryItemQuantity("herb")+" из 3 пучков лесной травы. Отправляйся в Дремучий лес и используй сбор трав.");return;}
+ if(getInventoryItemQuantity("herb")<3){updateQuestObjective(active.id,"collect-herbs",false);showPlaceFeedback("Для передачи нужны три пучка травы. Возможно, часть уже была продана или использована.");return;}
+ if(!removeInventoryItem("herb",3)){showPlaceFeedback("Не удалось передать травы. Предметы остались в сумке.");return;}
+ updateQuestObjective(active.id,"deliver-herbs",true);
+ currentGold+=15;updateGoldHud();
+ const gained=awardExperience(5);
+ finishQuest(active.id,"completed","Ты передал хозяину таверны три пучка лесной травы. Получено 15 золота и "+gained+" опыта.");
+ button.disabled=true;button.textContent="Поручение выполнено";
+ showPlaceFeedback("Хозяин таверны принимает травы и благодарит тебя. Награда: 15 золота и "+gained+" опыта.");
+}
 document.querySelector("#quest-tab-active").addEventListener("click",()=>{questJournalView="active";renderQuestJournal();});
 document.querySelector("#quest-tab-history").addEventListener("click",()=>{questJournalView="history";renderQuestJournal();});
 renderQuestJournal();
@@ -883,8 +931,12 @@ function openCityPlace(key){
    showPlaceFeedback("Хозяин пожимает плечами: «Я рассказал всё, что знаю наверняка. За подробностями лучше поговорить со старожилами и заглянуть в городской архив. Да и на рынке иной раз слышно занятное». Похоже, стоит проверить его слова в других местах.");
   });
   const questButton=document.createElement("button");
-  questButton.type="button";questButton.className="place-action-button secondary";questButton.textContent="Взять задание";
-  questButton.addEventListener("click",()=>showPlaceFeedback("Система заданий ещё разрабатывается. Здесь появятся поручения: поиск трав, охота на существ и помощь жителям."));
+  questButton.type="button";questButton.className="place-action-button secondary";
+  const activeHerbQuest=questState.active.find(item=>item.id==="tavern-herb-delivery");
+  const finishedHerbQuest=questState.history.some(item=>item.id==="tavern-herb-delivery");
+  questButton.textContent=finishedHerbQuest?"Поручение выполнено":activeHerbQuest?(activeHerbQuest.objectives.find(item=>item.id==="collect-herbs")?.done?"Сдать собранные травы":"Поручение · собрать 3 травы"):"Взять задание";
+  questButton.disabled=finishedHerbQuest;
+  questButton.addEventListener("click",()=>handleTavernHerbQuest(questButton));
   actions.append(energyButton,energyNote,manaButton,rumorButton,questButton);
   renderTavernInvestigationSummary(actions);
   renderTavernWitnessButtons(actions);
@@ -1124,6 +1176,7 @@ function gatherForest(itemKey){
  const amount=1+(Math.random()<Math.min(.7,.24+getSkillLevel("gather")*.05)?1:0);
  const added=addForestItem(itemKey,amount);
  if(!added){setForestFeedback("В сумке нет свободного места. Освободи ячейку, прежде чем собирать находки.");return;}
+ if(itemKey==="herb")updateTavernHerbQuestProgress();
  if(!spendEnergy(ENERGY_ACTION_COST,"forest"))return;
  advanceGameTime(10);
  if(maybeForestEncounter())return;
