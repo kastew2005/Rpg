@@ -9,7 +9,7 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="./assets/app-icon.svg">
   <link rel="apple-touch-icon" href="./assets/app-icon.svg">
-  <link rel="stylesheet" href="./styles.css?v=world-art-pass-1">
+  <link rel="stylesheet" href="./styles.css?v=full-combat-screen-1">
 </head>
 <body>
   <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
@@ -98,6 +98,7 @@
         <div class="vital-row energy"><div class="vital-label"><span>⚡</span> Энергия <b id="energy-value">100 / 100</b></div><div class="vital-track"><span style="width:100%"></span></div></div>
       </div>
       <div class="gold-purse"><span class="coin-icon">◈</span><div><small>ТВОИ ДЕНЬГИ</small><strong>0 <em>золота</em></strong><div class="game-clock" data-period="день" aria-label="Игровое время"><span class="game-clock-symbol" id="game-clock-icon">☼</span><span class="game-clock-time" id="game-clock-time">08:00</span><span class="game-clock-period" id="game-clock-period">День</span><small id="game-clock-day">День 1</small></div><small class="save-status" id="save-status" role="status">● Автосохранение</small></div></div>
+      <button type="button" class="settings-open-button" id="settings-open-button" aria-label="Открыть настройки" title="Настройки"><span aria-hidden="true">⚙</span><small>Настройки</small></button>
     </header>
     <section class="world-map-section game-screen is-active" id="screen-map" data-screen-panel="map" aria-label="Карта королевства">
       <div class="map-heading"><div><p class="eyebrow">ЗЕМЛИ, ПОМНЯЩИЕ СТАРЫХ КОРОЛЕЙ</p><h2>Карта королевства</h2></div><span class="map-compass" aria-label="Север">N <b>✥</b></span></div>
@@ -127,14 +128,7 @@
     </section>
     <section class="game-screen adventures-screen" id="screen-adventures" data-screen-panel="adventures" aria-labelledby="adventures-title" hidden>
       <div class="adventures-heading"><div><p class="eyebrow">ПРОИСХОДЯЩЕЕ ВОКРУГ</p><h2 id="adventures-title">Приключения</h2></div><span class="adventure-location" id="adventure-location-name">Златобор</span></div>
-      <section class="quest-journal" aria-labelledby="quest-journal-title">
-        <div class="quest-journal-heading"><div><p class="eyebrow">ПАМЯТЬ О ПУТИ</p><h3 id="quest-journal-title">Журнал заданий</h3></div><span class="quest-count"><b id="quest-active-count">0</b> активных</span></div>
-        <div class="quest-journal-tabs" role="group" aria-label="Раздел журнала заданий">
-          <button type="button" class="quest-tab is-active" id="quest-tab-active" aria-pressed="true">Активные</button>
-          <button type="button" class="quest-tab" id="quest-tab-history" aria-pressed="false">История</button>
-        </div>
-        <div class="quest-list" id="quest-list" aria-live="polite"><div class="quest-empty-state"><span class="quest-empty-mark">✦</span><strong>Пока нет активных заданий</strong><p>Новые поручения появятся по мере знакомства с жителями королевства.</p></div></div>
-      </section>
+
       <div id="city-adventures" class="city-adventures">
         <p class="adventures-intro">Ты находишься в Златоборе. Выбери место, которое хочешь посетить.</p>
         <img class="location-art city-location-art" src="./assets/zlatobor-scene.svg" width="1280" height="560" alt="Каменные стены, башни и крыши приграничного города Златобор" loading="lazy" decoding="async">
@@ -279,15 +273,26 @@
 
     <section class="game-screen investigation-screen" id="screen-investigation" data-screen-panel="investigation" aria-labelledby="investigation-title" hidden>
       <header class="investigation-header">
-        <div><p class="eyebrow">ДЕЛО № 001 · ИСТОРИЯ ПОМЕСТЬЯ</p><h2 id="investigation-title">Журнал расследования</h2><p class="investigation-intro">Собирай сведения, сопоставляй версии и самостоятельно решай, чему верить.</p></div>
+        <div><p class="eyebrow">ПАМЯТЬ О ПУТИ</p><h2 id="investigation-title">Журнал</h2><p class="investigation-intro">Задания, события, заметки и материалы расследований — всё в одном месте.</p></div>
         <button type="button" class="investigation-unread" id="investigation-unread" hidden>Новые записи: <b>0</b> · отметить прочитанными</button>
       </header>
-      <div class="investigation-tabs" role="tablist" aria-label="Разделы расследования">
+      <div class="investigation-tabs" role="tablist" aria-label="Разделы журнала">
+        <button type="button" class="investigation-tab" data-investigation-tab="quests" aria-pressed="false">Задания</button>
         <button type="button" class="investigation-tab is-active" data-investigation-tab="records" aria-pressed="true">Улики и слухи</button>
         <button type="button" class="investigation-tab" data-investigation-tab="notes" aria-pressed="false">Мои заметки</button>
         <button type="button" class="investigation-tab" data-investigation-tab="board" aria-pressed="false">Доска связей</button>
         <button type="button" class="investigation-tab" data-investigation-tab="timeline" aria-pressed="false">Хронология</button>
       </div>
+      <section class="investigation-pane" data-investigation-pane="quests" hidden>
+      <section class="quest-journal" aria-labelledby="quest-journal-title">
+        <div class="quest-journal-heading"><div><p class="eyebrow">ПАМЯТЬ О ПУТИ</p><h3 id="quest-journal-title">Журнал заданий</h3></div><span class="quest-count"><b id="quest-active-count">0</b> активных</span></div>
+        <div class="quest-journal-tabs" role="group" aria-label="Раздел журнала заданий">
+          <button type="button" class="quest-tab is-active" id="quest-tab-active" aria-pressed="true">Активные</button>
+          <button type="button" class="quest-tab" id="quest-tab-history" aria-pressed="false">История</button>
+        </div>
+        <div class="quest-list" id="quest-list" aria-live="polite"><div class="quest-empty-state"><span class="quest-empty-mark">✦</span><strong>Пока нет активных заданий</strong><p>Новые поручения появятся по мере знакомства с жителями королевства.</p></div></div>
+      </section>
+      </section>
       <section class="investigation-pane" data-investigation-pane="records">
         <label class="investigation-search-label" for="investigation-search">Поиск по записям</label><input id="investigation-search" class="investigation-search" type="search" placeholder="Название, содержание или источник…">
         <div class="investigation-filters" id="investigation-category-filters">
@@ -320,55 +325,72 @@
     </section>
 
     <section class="game-screen future-screen" id="screen-settings" data-screen-panel="settings" aria-labelledby="settings-title" hidden>
+      <button type="button" class="settings-back-button" id="settings-back-button">← Назад</button>
       <div class="future-screen-icon">⚙</div><p class="eyebrow">ПАРАМЕТРЫ ИГРЫ</p><h2 id="settings-title">Настройки</h2>
       <p>Здесь появятся настройки звука, графики, управления, интерфейса и игрового процесса.</p>
       <span class="future-screen-note">ЭТОТ РАЗДЕЛ БУДЕТ РАЗРАБОТАН ПОЗЖЕ</span>
     </section>
-    <nav class="bottom-game-nav" id="bottom-game-nav" aria-label="Основное меню игры">
-      <button class="nav-item is-active" type="button" data-screen="map" aria-label="Карта" aria-current="page">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg><span>Карта</span>
+    <nav class="bottom-game-nav" id="bottom-game-nav" aria-label="Основная навигация">
+      <button class="nav-item is-active" type="button" data-screen="map" aria-label="Мир" aria-current="page">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg><span>Мир</span>
       </button>
-      <button class="nav-item" type="button" data-screen="adventures" aria-label="Приключения">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 4 6 6M4 20l5.5-1.5L20 8l-4-4L5.5 14.5z"/><path d="m13 5 6 6"/></svg><span>Приключения</span>
+      <button class="nav-item" type="button" data-screen="adventures" aria-label="Дела">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 4 6 6M4 20l5.5-1.5L20 8l-4-4L5.5 14.5z"/><path d="m13 5 6 6"/></svg><span>Дела</span>
       </button>
-      <button class="nav-item" type="button" data-screen="inventory" aria-label="Инвентарь">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16l1 14H3L4 7Z"/><path d="M9 7V5a3 3 0 0 1 6 0v2M3 12h18"/></svg><span>Инвентарь</span>
+      <button class="nav-item" type="button" data-screen="inventory" aria-label="Сумка">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16l1 14H3L4 7Z"/><path d="M9 7V5a3 3 0 0 1 6 0v2M3 12h18"/></svg><span>Сумка</span>
       </button>
-      <button class="nav-item" type="button" data-screen="character" aria-label="Персонаж">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21a8 8 0 0 1 16 0z"/></svg><span>Персонаж</span>
+      <button class="nav-item" type="button" data-screen="character" aria-label="Герой">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21a8 8 0 0 1 16 0z"/></svg><span>Герой</span>
       </button>
-
-      <button class="nav-item investigation-nav-item" type="button" data-screen="investigation" aria-label="Расследование" hidden>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5M8 10.8h5.6M10.8 8v5.6"/></svg><span>Расслед.</span>
-      </button>
-
-      <button class="nav-item" type="button" data-screen="settings" aria-label="Настройки">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/><path d="m19.4 15 .1.1 1.4 1.1-1.5 2.6-1.7-.7a8 8 0 0 1-1.6.9l-.3 1.8h-3l-.3-1.8a8 8 0 0 1-1.6-.9l-1.7.7-1.5-2.6 1.4-1.1a7 7 0 0 1 0-1.9l-1.4-1.1 1.5-2.6 1.7.7a8 8 0 0 1 1.6-.9l.3-1.8h3l.3 1.8a8 8 0 0 1 1.6.9l1.7-.7 1.5 2.6-1.4 1.1a7 7 0 0 1 0 1.9Z"/></svg><span>Настройки</span>
+      <button class="nav-item" type="button" data-screen="investigation" aria-label="Журнал">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5M8 10.8h5.6M10.8 8v5.6"/></svg><span>Журнал</span>
       </button>
     </nav>
   <div id="investigation-toast" class="investigation-toast" role="status" aria-live="polite" hidden></div>
   </main>
-  <section class="combat-overlay" id="combat-overlay" hidden aria-modal="true" role="dialog" aria-labelledby="combat-title">
+  <section class="combat-overlay" id="combat-overlay" hidden aria-modal="true" role="dialog" aria-labelledby="combat-title" aria-describedby="combat-log">
     <div class="combat-panel">
-      <div class="combat-topline"><span class="eyebrow">СТОЛКНОВЕНИЕ В ДРЕМУЧЕМ ЛЕСУ</span><span class="combat-round" id="combat-round">ХОД 1</span></div>
-      <h2 id="combat-title">На тебя напали!</h2>
+      <header class="combat-screen-header">
+        <div><p class="eyebrow">ПЕПЕЛ КОРОЛЕВСТВА · БОЕВОЙ РЕЖИМ</p><h2 id="combat-title">На тебя напали!</h2></div>
+        <span class="combat-round" id="combat-round">ХОД 1</span>
+      </header>
+      <section class="combat-hero-hud" aria-label="Состояние героя в бою">
+        <div class="combat-hero-hud-heading"><span>СОСТОЯНИЕ ГЕРОЯ</span><button type="button" id="combat-hud-toggle" aria-expanded="false" aria-controls="combat-hud-details">Подробности <span aria-hidden="true">⌄</span></button></div>
+        <div class="combat-hud-bars">
+          <div class="combat-hud-resource health"><div><span>♥ Здоровье</span><strong id="combat-hud-health-value">100 / 100</strong></div><div class="combat-hud-track"><span id="combat-hud-health-fill"></span></div></div>
+          <div class="combat-hud-resource mana"><div><span>✧ Мана</span><strong id="combat-hud-mana-value">100 / 100</strong></div><div class="combat-hud-track"><span id="combat-hud-mana-fill"></span></div></div>
+          <div class="combat-hud-resource energy"><div><span>⚡ Энергия</span><strong id="combat-hud-energy-value">100 / 100</strong></div><div class="combat-hud-track"><span id="combat-hud-energy-fill"></span></div></div>
+        </div>
+        <div class="combat-hud-details" id="combat-hud-details" hidden>
+          <div><span>Уровень героя</span><strong id="combat-hud-level">1</strong></div>
+          <div><span>Опыт</span><strong id="combat-hud-xp">0 XP</strong></div>
+          <div><span>Золото</span><strong id="combat-hud-gold">0</strong></div>
+          <div><span>Состояние</span><strong id="combat-hud-condition">Нет особых эффектов</strong></div>
+        </div>
+      </section>
       <div class="combatants">
-        <div class="combatant enemy-combatant"><div class="combatant-art" id="enemy-art">♟</div><strong id="enemy-name">Гремлин</strong><span class="combatant-subtitle">Противник</span><div class="combat-health"><span id="enemy-health-fill"></span></div><small id="enemy-health-text">16 / 16 HP</small></div>
+        <div class="combatant enemy-combatant"><div class="combatant-art" id="enemy-art">♟</div><strong id="enemy-name">Гремлин</strong><span class="combatant-subtitle">Противник</span><div class="combat-health"><span id="enemy-health-fill"></span></div><small id="enemy-health-text">16 / 16 HP</small><p class="enemy-intent" id="enemy-intent" aria-live="polite">Намерение противника неизвестно</p></div>
         <div class="combat-vs">VS</div>
         <div class="combatant player-combatant"><div class="combatant-art">⚔</div><strong id="combat-player-name">Путник</strong><span class="combatant-subtitle">Ты</span><div class="combat-health"><span id="player-health-fill"></span></div><small id="player-health-text">100 / 100 HP</small></div>
       </div>
       <p class="combat-condition" id="combat-condition" hidden></p>
       <div class="combat-log" id="combat-log" role="log" aria-live="polite">Противник преграждает тебе путь.</div>
       <div class="combat-actions" id="combat-actions">
-        <button type="button" class="combat-action" data-combat-action="normal"><strong>Обычная атака</strong><small>Шанс попадания 70% · слабый урон</small></button>
-        <button type="button" class="combat-action strong" data-combat-action="strong"><strong>Сильный удар</strong><small>Шанс попадания 30% · высокий урон</small></button>
-        <button type="button" class="combat-action hide" data-combat-action="hide"><strong>Спрятаться</strong><small>Два хода без ответной атаки · восстановление здоровья</small></button>
+        <button type="button" class="combat-action" data-combat-action="normal"><strong>Обычная атака</strong><small>Быстрый удар · умеренный урон</small></button>
+        <button type="button" class="combat-action strong" data-combat-action="strong"><strong>Сильный удар</strong><small>Тяжёлый удар · высокий урон</small></button>
+        <button type="button" class="combat-action hide" data-combat-action="hide"><strong>Спрятаться</strong><small>Попытка скрыться и выиграть время</small></button>
+        <button type="button" class="combat-action combat-items-toggle" id="combat-items-toggle" aria-expanded="false" aria-controls="combat-items-panel"><strong>Предметы</strong><small>Использовать боевой расходник · тратит ход</small></button>
+        <div class="combat-items-panel" id="combat-items-panel" hidden aria-label="Боевая сумка">
+          <div class="combat-items-heading"><strong>Боевая сумка</strong><button type="button" id="combat-items-close" aria-label="Закрыть боевую сумку">×</button></div>
+          <div class="combat-items-list" id="combat-items-list"></div>
+        </div>
       </div>
       <button type="button" class="combat-finish" id="combat-finish" hidden>Продолжить</button>
     </div>
   </section>
   <div class="travel-fog" id="travel-fog" aria-hidden="true"><div class="travel-scene"><div class="travel-horizon"></div><div class="travel-trees"></div><div class="travel-trail"></div><div class="travel-particles"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div><div class="travel-fog-copy"><span class="travel-compass">✦</span><p>Путь сквозь туман</p><small id="travel-destination">Королевство меняется вокруг тебя…</small><div class="travel-progress"><i></i></div></div></div>
-  <script src="./app.js?v=world-art-pass-1" defer></script>
+  <script src="./app.js?v=full-combat-screen-1" defer></script>
   <script src="./investigation.js?v=2" defer></script>
 </body>
 </html>
