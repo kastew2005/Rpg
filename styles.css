@@ -888,3 +888,20 @@ body.combat-screen-open{overflow:hidden;overscroll-behavior:none}
 @media(prefers-reduced-motion:reduce){
  .combat-hud-track span{transition:none}
 }
+
+/* Combat inventory: only items with an explicit combat effect are listed. */
+.combat-items-toggle{border-color:#8b7651;background:linear-gradient(110deg,#3b3424,#242016)}
+.combat-items-panel{grid-column:1/-1;display:grid;gap:8px;padding:11px;border:1px solid #816944;background:linear-gradient(145deg,#211c14,#12130f);box-shadow:inset 0 1px #fff1}
+.combat-items-panel[hidden]{display:none!important}
+.combat-items-heading{display:flex;align-items:center;justify-content:space-between;color:#e5c995;font-size:11px}
+.combat-items-heading button{width:30px;height:30px;border:1px solid #685237;background:#201910;color:#e8d5b6;font-size:19px}
+.combat-items-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.combat-item-entry{display:flex;align-items:center;gap:9px;min-width:0;padding:8px;border:1px solid #695438;background:#292217;color:#ead8ba;text-align:left}
+.combat-item-entry:disabled{opacity:.45;cursor:not-allowed}
+.combat-item-icon{display:grid;place-items:center;flex:none;width:38px;height:38px;border:1px solid #806746;background:#17130f}
+.combat-item-icon .item-texture{width:32px;height:32px}
+.combat-item-copy{display:grid;gap:3px;min-width:0}
+.combat-item-copy strong{font-size:10px}
+.combat-item-copy small{color:#c3ad89;font-size:9px;line-height:1.35}
+.combat-items-empty{margin:0;padding:10px;border:1px dashed #665238;color:#ad9d83;font-size:10px;line-height:1.5}
+@media(max-width:700px){.combat-items-list{grid-template-columns:1fr}.combat-items-panel{grid-column:1/-1}}

@@ -379,7 +379,12 @@
       <div class="combat-actions" id="combat-actions">
         <button type="button" class="combat-action" data-combat-action="normal"><strong>Обычная атака</strong><small>Быстрый удар · умеренный урон</small></button>
         <button type="button" class="combat-action strong" data-combat-action="strong"><strong>Сильный удар</strong><small>Тяжёлый удар · высокий урон</small></button>
-        <button type="button" class="combat-action hide" data-combat-action="hide"><strong>Спрятаться</strong><small>Два хода без ответной атаки · восстановление здоровья</small></button>
+        <button type="button" class="combat-action hide" data-combat-action="hide"><strong>Спрятаться</strong><small>Попытка скрыться и выиграть время</small></button>
+        <button type="button" class="combat-action combat-items-toggle" id="combat-items-toggle" aria-expanded="false" aria-controls="combat-items-panel"><strong>Предметы</strong><small>Использовать боевой расходник · тратит ход</small></button>
+        <div class="combat-items-panel" id="combat-items-panel" hidden aria-label="Боевая сумка">
+          <div class="combat-items-heading"><strong>Боевая сумка</strong><button type="button" id="combat-items-close" aria-label="Закрыть боевую сумку">×</button></div>
+          <div class="combat-items-list" id="combat-items-list"></div>
+        </div>
       </div>
       <button type="button" class="combat-finish" id="combat-finish" hidden>Продолжить</button>
     </div>

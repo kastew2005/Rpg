@@ -1011,7 +1011,7 @@ renderInventory();
 /* First forest zone: gathering, rare encounters, simple turn-based combat. */
 const forestItems={
  herb:{name:"Лесная трава",icon:"♧",value:2,maxStack:20,description:"Обычная трава из Дремучего леса. Позже пригодится для приготовления простых зелий."},
- berries:{name:"Лесные ягоды",icon:"●",value:1,maxStack:20,description:"Горсть кислых ягод. Ягоды восстанавливают 1 единицу здоровья."},
+ berries:{name:"Лесные ягоды",icon:"●",value:1,maxStack:20,combatHeal:1,description:"Горсть кислых ягод. Ягоды восстанавливают 1 единицу здоровья."},
  eggs:{name:"Птичьи яйца",icon:"◉",value:3,maxStack:16,description:"Несколько найденных птичьих яиц. Скупщик заплатит за них совсем немного."},
  scrap:{name:"Лесной хлам",icon:"⌁",value:1,maxStack:20,description:"Сломанная ветка, камешек и прочий бесполезный на вид мусор. Можно продать скупщику."},
  gremlinJunk:{name:"Ржавая безделушка",icon:"⚙",value:2,maxStack:12,description:"Грязная металлическая безделушка, найденная после схватки с гремлином. Почти ничего не стоит."},
@@ -1176,7 +1176,11 @@ function startForestCombat(kind){
  document.querySelector("#combat-player-name").textContent=document.querySelector("#hero-display-name").textContent||"Путник";
  document.querySelector("#combat-log").textContent=activeEnemy.name+" выскакивает из зарослей и нападает!";
  document.querySelector("#combat-actions").hidden=false;
+ document.querySelector("#combat-items-panel").hidden=true;
+ document.querySelector("#combat-items-toggle").hidden=false;
+ document.querySelector("#combat-items-toggle").setAttribute("aria-expanded","false");
  document.querySelector("#combat-finish").hidden=true;
+ renderCombatItems();
  document.querySelector("#combat-round").textContent="ХОД "+combatRound;
  renderCombatVitals();updateForestStatus();scheduleSave();
 }
@@ -1310,6 +1314,56 @@ function playerCombatAction(action){
  renderCombatVitals();updateHealthHud();updateForestStatus();scheduleSave();
 }
 document.querySelectorAll("[data-combat-action]").forEach(button=>button.addEventListener("click",()=>playerCombatAction(button.dataset.combatAction)));
+document.querySelector("#combat-items-toggle").addEventListener("click",()=>{
+ const panel=document.querySelector("#combat-items-panel"),toggle=document.querySelector("#combat-items-toggle"),open=panel.hidden;
+ panel.hidden=!open;toggle.setAttribute("aria-expanded",String(open));
+ if(open){renderCombatItems();window.requestAnimationFrame(()=>panel.querySelector("button[data-combat-item]:not(:disabled)")?.focus());}
+});
+document.querySelector("#combat-items-close").addEventListener("click",()=>{
+ document.querySelector("#combat-items-panel").hidden=true;
+ document.querySelector("#combat-items-toggle").setAttribute("aria-expanded","false");
+ document.querySelector("#combat-items-toggle").focus();
+});
+function renderCombatItems(){
+ const list=document.querySelector("#combat-items-list");if(!list)return;
+ list.replaceChildren();
+ const available=inventoryState.items.map((item,index)=>({item,index})).filter(entry=>entry.item&&Number.isFinite(entry.item.combatHeal)&&entry.item.combatHeal>0&&entry.item.quantity>0);
+ if(!available.length){
+  const empty=document.createElement("p");empty.className="combat-items-empty";empty.textContent="Подходящих расходников нет. Пока в бою можно использовать только лечебные предметы.";list.append(empty);return;
+ }
+ available.forEach(({item,index})=>{
+  const button=document.createElement("button");button.type="button";button.className="combat-item-entry";button.dataset.combatItem=String(index);
+  button.disabled=currentHealth>=maximumHealth||currentEnergy<ENERGY_COMBAT_COST;
+  const icon=document.createElement("span");icon.className="combat-item-icon";icon.append(createItemTexture(item.id));
+  const copy=document.createElement("span");copy.className="combat-item-copy";
+  const name=document.createElement("strong");name.textContent=item.name;
+  const detail=document.createElement("small");detail.textContent="Восстановление "+item.combatHeal+" HP · в стопке "+item.quantity;
+  copy.append(name,detail);button.append(icon,copy);list.append(button);
+  button.addEventListener("click",()=>useCombatItem(index));
+ });
+}
+function useCombatItem(index){
+ if(!activeEnemy||combatFinished)return;
+ const item=inventoryState.items[index];
+ if(!item||!Number.isFinite(item.combatHeal)||item.combatHeal<=0||item.quantity<=0)return;
+ if(currentHealth>=maximumHealth){combatLog("Здоровье уже полностью восстановлено.");return;}
+ if(!spendEnergy(ENERGY_COMBAT_COST,"combat"))return;
+ advanceGameTime(1);
+ const restored=Math.min(maximumHealth-currentHealth,item.combatHeal);
+ currentHealth+=restored;
+ item.quantity--;
+ if(item.quantity<=0)inventoryState.items[index]=null;
+ renderInventory();renderCombatItems();updateHealthHud();
+ document.querySelector("#combat-items-panel").hidden=true;
+ document.querySelector("#combat-items-toggle").setAttribute("aria-expanded","false");
+ const itemMessage="Ты используешь: "+item.name+". Восстановлено "+restored+" HP.";
+ enemyTurn();
+ if(currentHealth<=0){combatLog(itemMessage+" "+document.querySelector("#combat-log").textContent);return;}
+ const enemyMessage=document.querySelector("#combat-log").textContent;
+ combatLog(itemMessage+" "+enemyMessage);
+ combatRound++;document.querySelector("#combat-round").textContent="ХОД "+combatRound;
+ renderCombatVitals();updateForestStatus();scheduleSave();
+}
 const combatHudToggle=document.querySelector("#combat-hud-toggle");
 combatHudToggle.addEventListener("click",()=>{
  const details=document.querySelector("#combat-hud-details"),expanded=combatHudToggle.getAttribute("aria-expanded")==="true";
@@ -1331,7 +1385,7 @@ document.querySelector("#combat-finish").addEventListener("click",()=>{
  const overlay=document.querySelector("#combat-overlay"),gameShell=document.querySelector(".game-shell");
  overlay.hidden=true;gameShell.classList.remove("combat-active");gameShell.removeAttribute("aria-hidden");
  document.body.classList.remove("combat-screen-open");
- activeEnemy=null;updateHealthHud();updateManaHud();updateEnergyHud();updateForestStatus();scheduleSave();
+ activeEnemy=null;document.querySelector("#combat-items-panel").hidden=true;document.querySelector("#combat-items-toggle").setAttribute("aria-expanded","false");updateHealthHud();updateManaHud();updateEnergyHud();updateForestStatus();scheduleSave();
  const returnTarget=combatReturnFocus;combatReturnFocus=null;
  if(returnTarget?.isConnected)window.requestAnimationFrame(()=>returnTarget.focus());
 });
