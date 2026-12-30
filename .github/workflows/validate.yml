@@ -3,10 +3,12 @@ name: Validate game sources
 on:
   push:
     branches:
-      - feature/investigation-foundation
+      - "feature/**"
+      - main
   pull_request:
     branches:
-      - feature/investigation-foundation
+      - "feature/**"
+      - main
   workflow_dispatch:
 
 permissions:
