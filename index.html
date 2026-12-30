@@ -9,35 +9,389 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="./assets/app-icon.svg">
   <link rel="apple-touch-icon" href="./assets/app-icon.svg">
-  <link rel="stylesheet" href="./styles.css?v=restore-2">
+  <link rel="stylesheet" href="./styles.css?v=full-combat-screen-1">
   <link rel="stylesheet" href="./polish.css?v=2">
 </head>
 <body>
-  <div id="boot-status" style="position:fixed;inset:0;display:grid;place-items:center;background:#100e0d;color:#e4c18b;font-family:Georgia,serif;z-index:99999">
-    <p>Загрузка королевства…</p>
-  </div>
-  <script>
-  (async function() {
-    try {
-      const res = await fetch("https://cdn.jsdelivr.net/gh/kastew2005/Rpg@99b5d8e382e83f55be787feee1f46d715cbb058c/index.html");
-      const html = await res.text();
-      const doc = new DOMParser().parseFromString(html, "text/html");
-      document.body.innerHTML = doc.body.innerHTML;
-      const scripts = doc.querySelectorAll("script[src]");
-      for (const s of scripts) {
-        const ns = document.createElement("script");
-        ns.src = s.getAttribute("src");
-        if (s.defer) ns.defer = true;
-        document.body.appendChild(ns);
-      }
-      const boot = document.getElementById("boot-status");
-      if (boot) boot.remove();
-    } catch (e) {
-      const boot = document.getElementById("boot-status");
-      if (boot) boot.innerHTML = "<p>Не удалось загрузить. Обнови страницу.</p><pre style='color:#a95d50;font-size:11px'>" + e + "</pre>";
-      console.error(e);
-    }
-  })();
-  </script>
+  <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
+  <main class="creation-shell">
+    <header class="masthead">
+      <div class="sigil" aria-hidden="true"><span>✦</span></div>
+      <p class="eyebrow">ЛЕТОПИСЬ ПЕПЕЛЬНОГО КОРОЛЕВСТВА</p>
+      <h1>Создание <em>персонажа</em></h1>
+      <p class="intro">Выбери происхождение. Оно определит не только твою внешность, но и дар, с которым ты встретишь этот мир.</p>
+    </header>
+
+    <section class="name-section" aria-labelledby="name-title">
+      <div class="section-heading">
+        <span class="step">I</span>
+        <div><p class="eyebrow">ПЕРВОЕ РЕШЕНИЕ</p><h2 id="name-title">Как тебя зовут?</h2></div>
+      </div>
+      <label class="name-field">
+        <span class="sr-only">Имя персонажа</span>
+        <input id="character-name" type="text" maxlength="20" autocomplete="off" placeholder="Введи имя героя…" aria-describedby="name-hint">
+        <span class="name-mark" aria-hidden="true">✧</span>
+      </label>
+      <p class="field-hint" id="name-hint">От 2 до 20 символов. Имя можно будет увидеть в игровом мире.</p>
+    </section>
+
+    <section class="race-section" aria-labelledby="race-title">
+      <div class="section-heading">
+        <span class="step">II</span>
+        <div><p class="eyebrow">КРОВЬ И ПРОИСХОЖДЕНИЕ</p><h2 id="race-title">Выбери свою расу</h2></div>
+      </div>
+      <div class="race-grid" id="race-grid" aria-label="Доступные расы">
+        <button class="race-card" type="button" data-race="human" aria-pressed="false">
+          <span class="portrait"><svg viewBox="0 0 400 520" role="img" aria-label="Портрет человека"><use href="./assets/races.svg#human"/></svg></span>
+          <span class="race-card-copy"><strong>Человек</strong><small>Наследие королевств</small></span><span class="selected-mark">✦</span>
+        </button>
+        <button class="race-card" type="button" data-race="elf" aria-pressed="false">
+          <span class="portrait"><svg viewBox="0 0 400 520" role="img" aria-label="Портрет эльфа"><use href="./assets/races.svg#elf"/></svg></span>
+          <span class="race-card-copy"><strong>Эльф</strong><small>Дитя древних лесов</small></span><span class="selected-mark">✦</span>
+        </button>
+        <button class="race-card" type="button" data-race="dwarf" aria-pressed="false">
+          <span class="portrait"><svg viewBox="0 0 400 520" role="img" aria-label="Портрет дворфа"><use href="./assets/races.svg#dwarf"/></svg></span>
+          <span class="race-card-copy"><strong>Дворф</strong><small>Рождённый в камне</small></span><span class="selected-mark">✦</span>
+        </button>
+        <button class="race-card" type="button" data-race="orc" aria-pressed="false">
+          <span class="portrait"><svg viewBox="0 0 400 520" role="img" aria-label="Портрет орка"><use href="./assets/races.svg#orc"/></svg></span>
+          <span class="race-card-copy"><strong>Орк</strong><small>Кровь древних воителей</small></span><span class="selected-mark">✦</span>
+        </button>
+        <button class="race-card" type="button" data-race="dark-elf" aria-pressed="false">
+          <span class="portrait"><svg viewBox="0 0 400 520" role="img" aria-label="Портрет тёмного эльфа"><use href="./assets/races.svg#dark-elf"/></svg></span>
+          <span class="race-card-copy"><strong>Тёмный эльф</strong><small>Порождение сумрака</small></span><span class="selected-mark">✦</span>
+        </button>
+        <button class="race-card" type="button" data-race="demonkin" aria-pressed="false">
+          <span class="portrait"><svg viewBox="0 0 400 520" role="img" aria-label="Портрет полукровки демонов"><use href="./assets/races.svg#demonkin"/></svg></span>
+          <span class="race-card-copy"><strong>Полукровка демонов</strong><small>Наследие запретной крови</small></span><span class="selected-mark">✦</span>
+        </button>
+      </div>
+    </section>
+
+    <footer class="start-area" id="start-area" hidden>
+      <p class="start-caption" id="start-caption">ТВОЯ ИСТОРИЯ ЖДЁТ</p>
+      <button class="start-button" id="start-button" type="button">
+        <span>Начать</span><span class="start-arrow" aria-hidden="true">➜</span>
+      </button>
+      <p class="start-note">Начало приключения пока не подключено</p>
+    </footer>
+
+    <section class="details-section" id="race-details" aria-live="polite" aria-labelledby="details-title" hidden>
+      <div class="details-topline"><span class="step">III</span><p class="eyebrow">ОСОБЕННОСТИ ПРОИСХОЖДЕНИЯ</p></div>
+      <div class="details-heading"><div><p class="eyebrow" id="details-kicker">РАСА</p><h2 id="details-title"></h2></div><span class="details-emblem" aria-hidden="true">✧</span></div>
+      <p class="race-lore" id="race-lore"></p>
+      <div class="trait-columns">
+        <div class="trait-panel abilities-panel"><h3><span>✧</span> Расовые способности</h3><ul id="race-abilities"></ul></div>
+        <div class="trait-panel"><h3><span>＋</span> Преимущества</h3><ul id="race-pros"></ul></div>
+        <div class="trait-panel drawback-panel"><h3><span>−</span> Недостатки</h3><ul id="race-cons"></ul></div>
+      </div>
+    </section>
+
+    <div class="bottom-ornament" aria-hidden="true"><span></span> ✦ <span></span></div>
+  </main>
+
+  <main class="game-shell" id="game-menu" hidden>
+    <header class="game-topbar">
+      <div class="hero-identity"><span class="hero-avatar" id="hero-avatar" aria-label="Портрет персонажа"><svg viewBox="0 0 400 520" role="img" aria-label="Аватар выбранной расы"><use id="hero-avatar-art" href="./assets/races.svg#human"/></svg></span><div><p class="eyebrow">ПЕПЕЛ КОРОЛЕВСТВА</p><h1 id="hero-display-name">Путник</h1><p class="hero-race" id="hero-display-race">Странник</p><p class="hero-level">УРОВЕНЬ <b id="hero-level-value">1</b></p></div></div>
+      <div class="vitals" aria-label="Состояние персонажа">
+        <div class="vital-row health"><div class="vital-label"><span>♥</span> Здоровье <b id="health-value">100 / 100</b></div><div class="vital-track"><span style="width:100%"></span></div></div>
+        <div class="vital-row mana"><div class="vital-label"><span>✧</span> Мана <b id="mana-value">100 / 100</b></div><div class="vital-track"><span style="width:100%"></span></div></div>
+        <div class="vital-row energy"><div class="vital-label"><span>⚡</span> Энергия <b id="energy-value">100 / 100</b></div><div class="vital-track"><span style="width:100%"></span></div></div>
+      </div>
+      <div class="gold-purse"><span class="coin-icon">◈</span><div><small>ТВОИ ДЕНЬГИ</small><strong>0 <em>золота</em></strong><div class="game-clock" data-period="день" aria-label="Игровое время"><span class="game-clock-symbol" id="game-clock-icon">☼</span><span class="game-clock-time" id="game-clock-time">08:00</span><span class="game-clock-period" id="game-clock-period">День</span><small id="game-clock-day">День 1</small></div><small class="save-status" id="save-status" role="status">● Автосохранение</small></div></div>
+      <button type="button" class="settings-open-button" id="settings-open-button" aria-label="Открыть настройки" title="Настройки"><span aria-hidden="true">⚙</span><small>Настройки</small></button>
+    </header>
+    <section class="world-map-section game-screen is-active" id="screen-map" data-screen-panel="map" aria-label="Карта королевства">
+      <div class="map-heading"><div><p class="eyebrow">ЗЕМЛИ, ПОМНЯЩИЕ СТАРЫХ КОРОЛЕЙ</p><h2>Карта королевства</h2></div><span class="map-compass" aria-label="Север">N <b>✥</b></span></div>
+      <div class="current-location" aria-live="polite"><span class="current-location-icon">⌖</span><span>ТЫ НАХОДИШЬСЯ:</span><strong id="current-location-name">Златобор</strong></div>
+      <div class="map-legend" aria-label="Обозначения карты">
+        <span><i class="legend-dot discovered"></i> Изучено</span><span><i class="legend-dot available"></i> Доступно</span><span><i class="legend-dot hidden"></i> Неизведано</span>
+      </div>
+      <div class="map-frame" id="map-frame">
+       <div class="map-canvas">
+        <img class="kingdom-map" src="./assets/kingdom-map.svg" width="1200" height="760" alt="Старинная иллюстрированная карта приграничных земель: Златобор, Дремучий лес, Серый хребет и забытые руины" decoding="async" fetchpriority="high">
+        <button class="map-pin city-pin is-selected" type="button" data-location="city" style="--x:46%;--y:45%" aria-label="Златобор, доступно"><span class="pin-symbol">⌂</span><span class="pin-label">Златобор</span></button>
+        <button class="map-pin forest-pin" type="button" data-location="forest" style="--x:23%;--y:49%" aria-label="Дремучий лес, доступно"><span class="pin-symbol">♣</span><span class="pin-label">Дремучий лес</span></button>
+        <button class="map-pin ruins-pin is-locked" type="button" data-location="ruins" style="--x:77%;--y:73%" aria-label="Забытые руины, закрыто" disabled><span class="pin-symbol">?</span><span class="pin-label">Неизведанные земли</span></button>
+        <button class="map-pin lair-pin is-locked" type="button" data-location="gremlinLair" style="--x:80%;--y:30%" aria-label="Гниющие недра, закрыто" disabled><span class="pin-symbol">?</span><span class="pin-label">Неизведанные земли</span></button>
+        <div class="map-overlay-note" id="map-overlay-note"><span>✦</span> Выбери место на карте</div>
+       </div>
+      </div>
+      <button class="travel-button" id="travel-button" type="button" hidden><span>В путь</span><b aria-hidden="true">➜</b></button>
+      <button class="location-details-toggle" id="location-details-toggle" type="button" aria-expanded="false" aria-controls="location-panel"><span class="details-toggle-icon">＋</span><span>Подробнее о месте</span><span class="details-toggle-chevron">⌄</span></button>
+      <div class="location-panel" id="location-panel" aria-live="polite" hidden>
+        <div class="location-panel-top"><div><p class="eyebrow" id="location-kicker">ЦЕНТРАЛЬНЫЙ ГОРОД</p><h3 id="location-title">Златобор</h3></div><span class="location-state open" id="location-state">ДОСТУПНО</span></div>
+        <p class="location-description" id="location-description">Главный город приграничья. За каменными стенами расположились рынок, торговые ряды, кузницы и постоялые дворы. Здесь можно встретить торговцев, купцов и других жителей королевства.</p>
+        <div class="location-details" id="location-details"><span>◆ Рынок и лавки</span><span>◆ Торговцы и купцы</span><span>◆ Городские улицы</span></div>
+        <div class="location-action-row"><p id="location-hint">Безопасное место, где начинается твоё путешествие.</p><button class="location-action" id="location-action" type="button" hidden>Исследовать</button></div>
+      </div>
+      <p class="map-footnote">Неизведанные земли скрыты туманом. Чтобы открыть новые пути, придётся исследовать доступные места и находить ключевые предметы.</p>
+    </section>
+    <section class="game-screen adventures-screen" id="screen-adventures" data-screen-panel="adventures" aria-labelledby="adventures-title" hidden>
+      <div class="adventures-heading"><div><p class="eyebrow">ПРОИСХОДЯЩЕЕ ВОКРУГ</p><h2 id="adventures-title">Приключения</h2></div><span class="adventure-location" id="adventure-location-name">Златобор</span></div>
+
+      <div id="city-adventures" class="city-adventures">
+        <p class="adventures-intro">Ты находишься в Златоборе. Выбери место, которое хочешь посетить.</p>
+        <img class="location-art city-location-art" src="./assets/zlatobor-scene.svg" width="1280" height="560" alt="Каменные стены, башни и крыши приграничного города Златобор" loading="lazy" decoding="async">
+        <div class="city-place-grid">
+          <button class="city-place-card" type="button" data-city-place="buyer"><span class="city-place-icon">⚖</span><span class="city-place-copy"><strong>Скупщик</strong><small>Продажа ненужных вещей</small></span><span class="city-place-arrow">›</span></button>
+          <button class="city-place-card" type="button" data-city-place="merchant"><span class="city-place-icon">♙</span><span class="city-place-copy"><strong>Продавец</strong><small>Покупка предметов</small></span><span class="city-place-arrow">›</span></button>
+          <button class="city-place-card" type="button" data-city-place="tavern"><span class="city-place-icon">♨</span><span class="city-place-copy"><strong>Таверна</strong><small>Отдых, слухи и задания</small></span><span class="city-place-arrow">›</span></button>
+          <button class="city-place-card" type="button" data-city-place="home"><span class="city-place-icon">⌂</span><span class="city-place-copy"><strong>Дом</strong><small>Будущее личное жилище</small></span><span class="city-place-arrow">›</span></button>
+        </div>
+        <section class="city-place-detail" id="city-place-detail" aria-live="polite" hidden>
+          <button class="place-back-button" id="place-back-button" type="button">← Все места</button>
+          <p class="eyebrow" id="place-kicker">ГОРОДСКОЕ МЕСТО</p><h3 id="place-title">Скупщик</h3>
+          <p class="city-place-description" id="place-description"></p>
+          <div class="place-actions" id="place-actions"></div>
+          <p class="place-feedback" id="place-feedback" role="status" hidden></p>
+        </section>
+      </div>
+      <div class="forest-adventures" id="forest-adventures" hidden>
+        <section class="forest-intro-card">
+          <img class="location-art forest-location-art" src="./assets/forest-scene.svg" width="1280" height="560" alt="Старая лесная дорога уходит в туман между древними хвойными деревьями" loading="lazy" decoding="async">
+          <p class="eyebrow">ПЕРВАЯ ЗОНА ПРИКЛЮЧЕНИЙ</p>
+          <h3>Дремучий лес</h3>
+          <p>Старая чаща тянется вдоль дороги к Златобору. Здесь водятся мелкие и пока не слишком опасные существа. Осматривай полянки, собирай простые припасы и будь настороже.</p>
+          <div class="forest-danger"><span>⚠</span><span><b>Низкая опасность</b><small>Враги встречаются редко</small></span></div>
+        </section>
+        <section class="forest-explore-section">
+          <div class="forest-section-heading"><div><p class="eyebrow">СОБИРАТЕЛЬСТВО</p><h3>Исследовать чащу</h3></div><span>✦</span></div>
+          <div class="gather-grid">
+            <button class="gather-button" type="button" data-gather="herb"><span class="gather-icon">♧</span><strong>Собирать травы</strong><small>Простые растения для будущих зелий</small></button>
+            <button class="gather-button" type="button" data-gather="berries"><span class="gather-icon">●</span><strong>Собирать ягоды</strong><small>Можно восстановить 1 здоровье</small></button>
+            <button class="gather-button" type="button" data-gather="eggs"><span class="gather-icon">◉</span><strong>Искать яйца птиц</strong><small>Небольшая ценность у скупщика</small></button>
+            <button class="gather-button" type="button" data-gather="scrap"><span class="gather-icon">⌁</span><strong>Осмотреть землю</strong><small>Ветки, камешки и прочий хлам</small></button>
+          </div>
+          <button class="forest-scout-button" id="forest-scout-button" type="button"><span>⌕</span> Осмотреть окрестности</button>
+          <p class="forest-feedback" id="forest-feedback" role="status" aria-live="polite">В лесу тихо. Выбери, что хочешь поискать.</p>
+        </section>
+        <section class="forest-progress-card">
+          <div><span class="eyebrow">ПЕРВЫЕ ПОБЕДЫ</span><strong id="forest-xp-value">0 опыта</strong></div>
+          <div><span class="eyebrow">СОСТОЯНИЕ</span><strong id="forest-disease-state">Здоров</strong></div>
+        </section>
+      </div>
+      <div class="adventures-away" id="adventures-away" hidden>
+        <div class="future-screen-icon">⚔</div><h3>Здесь пока нет доступных мест</h3>
+        <p>Городские места доступны, когда ты находишься в Златоборе.</p>
+      </div>
+    </section>
+    <section class="game-screen inventory-screen" id="screen-inventory" data-screen-panel="inventory" aria-labelledby="inventory-title" hidden>
+      <div class="inventory-heading">
+        <div><p class="eyebrow">СНАРЯЖЕНИЕ И ВЕЩИ</p><h2 id="inventory-title">Инвентарь</h2></div>
+        <span class="inventory-count" id="inventory-count">0 / 10</span>
+      </div>
+      <div class="inventory-upper">
+        <section class="character-display" aria-label="Внешний вид персонажа">
+          <div class="character-display-heading"><span>ПЕРСОНАЖ</span><span id="inventory-character-race">—</span></div>
+          <div class="character-stage">
+            <div class="character-aura"></div>
+            <svg class="inventory-character-art" viewBox="0 0 400 720" role="img" aria-label="Персонаж во весь рост без экипировки" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="paper-tunic" x2="0" y2="1"><stop stop-color="#6b5941"/><stop offset="1" stop-color="#30251b"/></linearGradient>
+                <linearGradient id="paper-trousers" x2="0" y2="1"><stop stop-color="#514332"/><stop offset="1" stop-color="#211b16"/></linearGradient>
+                <linearGradient id="paper-boots" x2="0" y2="1"><stop stop-color="#795b39"/><stop offset="1" stop-color="#241910"/></linearGradient>
+                <linearGradient id="paper-leather" x2="0" y2="1"><stop stop-color="#b18a55"/><stop offset="1" stop-color="#50351f"/></linearGradient>
+                <filter id="paper-shadow"><feGaussianBlur stdDeviation="10"/></filter>
+                <clipPath id="face-crop"><rect x="0" y="0" width="400" height="720"/></clipPath>
+              </defs>
+              <ellipse cx="200" cy="680" rx="100" ry="15" fill="#000" opacity=".5" filter="url(#paper-shadow)"/>
+              <!-- Legs and boots -->
+              <path d="M143 430Q200 450 257 430L248 594 225 640 205 640 192 510 178 640 155 640 132 594Z" fill="url(#paper-trousers)" stroke="#a88960" stroke-width="5"/>
+              <path d="M155 625l24 0 12 35-5 19h-83l8-26zM205 625h23l29 28 8 26h-83l-5-19z" fill="url(#paper-boots)" stroke="#b18b5b" stroke-width="5"/>
+              <path d="M112 660h77m17 0h83" stroke="#d1ad76" stroke-width="5" stroke-linecap="round"/>
+              <!-- Torso, shoulders and arms -->
+              <path class="base-sleeves" d="M145 225Q117 231 102 264L73 390Q68 417 91 424L119 431 158 318 242 318 281 431 309 424Q332 417 327 390L298 264Q283 231 255 225Z" fill="#4a4b4a" stroke="#a88960" stroke-width="6"/>
+              <path class="base-tunic" d="M145 215Q169 226 200 226Q231 226 255 215L281 255 260 453Q200 475 140 453L119 255Z" fill="url(#paper-tunic)" stroke="#b39365" stroke-width="6"/>
+              <path d="M145 240L126 420M255 240l19 180M200 238v209" fill="none" stroke="#d0b181" stroke-opacity=".45" stroke-width="4"/>
+              <path d="M139 431Q200 453 261 431L254 462Q200 481 146 462Z" fill="url(#paper-leather)" stroke="#3b2b1d" stroke-width="4"/>
+              <rect x="185" y="438" width="30" height="26" rx="4" fill="#332419" stroke="#d4b176" stroke-width="4"/>
+              <!-- Neck and head: crop only the face, never the portrait frame or bust -->
+              <path d="M174 190h52v53q-26 20-52 0z" fill="#8a654d" stroke="#3b2a20" stroke-width="4"/>
+              <g class="race-head">
+                <path class="race-ears" d="M151 116Q116 92 101 104Q115 148 157 157ZM249 116Q284 92 299 104Q285 148 243 157Z" fill="#986e52" stroke="#3b2a20" stroke-width="5"/>
+                <path class="race-face" d="M145 105Q151 48 200 47Q249 48 255 105L247 171Q236 213 200 220Q164 213 153 171Z" fill="#a87959" stroke="#3b2a20" stroke-width="5"/>
+                <path class="race-hair" d="M145 121Q130 63 174 38Q214 18 250 61Q266 82 255 126L239 104Q219 112 202 89Q181 113 157 105Z" fill="#30231e" stroke="#17110e" stroke-width="5"/>
+                <path d="M162 137q15-10 29 0m18 0q14-10 29 0" fill="none" stroke="#3b2922" stroke-width="5" stroke-linecap="round"/>
+                <ellipse cx="177" cy="145" rx="5" ry="7" fill="#d9c49b"/><ellipse cx="223" cy="145" rx="5" ry="7" fill="#d9c49b"/>
+                <path d="M200 148l-8 31 16 2" fill="none" stroke="#80543e" stroke-width="4" stroke-linecap="round"/>
+                <path d="M181 190q19 12 38 0" fill="none" stroke="#603b32" stroke-width="5" stroke-linecap="round"/>
+                <path class="race-beard" d="M158 174Q164 210 200 229Q236 210 242 174L229 190 216 185 200 203 184 185 171 190Z" fill="#493127" stroke="#241a16" stroke-width="4"/>
+                <path class="race-tusks" d="M166 174l8 24 7-14m53-10-8 24-7-14" fill="#e5d7b8" stroke="#78654b" stroke-width="2"/>
+                <path class="race-horns" d="M157 79Q123 48 139 18Q163 39 176 61M243 79Q277 48 261 18Q237 39 224 61" fill="#432329" stroke="#b77a5b" stroke-width="6" stroke-linejoin="round"/>
+              </g>
+              <!-- Simple hands visible below the sleeves -->
+              <path d="M82 410q-12 8-11 27l8 24q9 10 18-1l9-27q-2-20-24-23zM318 410q12 8 11 27l-8 24q-9 10-18-1l-9-27q2-20 24-23z" fill="#8b654b" stroke="#3e2b20" stroke-width="4"/>
+            </svg>
+            <div class="character-stage-caption" id="inventory-character-name">Путник</div>
+          </div>
+          <p class="character-display-note">Внешний вид изменится вместе с экипировкой.</p>
+        </section>
+        <section class="equipment-section" aria-label="Слоты экипировки">
+          <div class="equipment-heading"><h3>Экипировка</h3><span>СЛОТЫ СНАРЯЖЕНИЯ</span></div>
+          <div class="equipment-grid" id="equipment-grid">
+            <button class="equipment-slot" type="button" data-equipment-slot="helmet"><span class="equipment-slot-icon">♜</span><span class="equipment-slot-copy"><strong>Шлем</strong><small>Защита головы</small></span><span class="equipment-slot-state">Пусто</span></button>
+            <button class="equipment-slot" type="button" data-equipment-slot="chest"><span class="equipment-slot-icon">♢</span><span class="equipment-slot-copy"><strong>Нагрудник</strong><small>Защита корпуса</small></span><span class="equipment-slot-state">Пусто</span></button>
+            <button class="equipment-slot" type="button" data-equipment-slot="pants"><span class="equipment-slot-icon">♧</span><span class="equipment-slot-copy"><strong>Штаны</strong><small>Защита ног</small></span><span class="equipment-slot-state">Пусто</span></button>
+            <button class="equipment-slot" type="button" data-equipment-slot="boots"><span class="equipment-slot-icon">⌑</span><span class="equipment-slot-copy"><strong>Сапоги</strong><small>Обувь и защита</small></span><span class="equipment-slot-state">Пусто</span></button>
+            <button class="equipment-slot weapon-equipment-slot" type="button" data-equipment-slot="weapon"><span class="equipment-slot-icon">⚔</span><span class="equipment-slot-copy"><strong>Оружие</strong><small id="weapon-slot-hint">Лук · посох · меч</small></span><span class="equipment-slot-state">Пусто</span></button>
+            <button class="equipment-slot" type="button" data-equipment-slot="amulet1"><span class="equipment-slot-icon">◇</span><span class="equipment-slot-copy"><strong>Амулет I</strong><small>Украшение</small></span><span class="equipment-slot-state">Пусто</span></button>
+            <button class="equipment-slot" type="button" data-equipment-slot="amulet2"><span class="equipment-slot-icon">◇</span><span class="equipment-slot-copy"><strong>Амулет II</strong><small>Украшение</small></span><span class="equipment-slot-state">Пусто</span></button>
+            <button class="equipment-slot backpack-equipment-slot" type="button" data-equipment-slot="backpack"><span class="equipment-slot-icon">▣</span><span class="equipment-slot-copy"><strong>Рюкзак</strong><small>Дополнительное место</small></span><span class="equipment-slot-state">Пусто</span></button>
+          </div>
+        </section>
+      </div>
+      <section class="backpack-inventory-section">
+        <div class="backpack-heading"><div><h3>Сумка</h3><p>Предметы, которые ты носишь с собой</p></div><span id="bag-capacity">10 ячеек</span></div>
+        <div class="inventory-slots" id="inventory-slots" aria-label="Ячейки инвентаря"></div>
+      </section>
+      <section class="item-inspection" id="item-inspection" aria-live="polite">
+        <div class="inspection-icon" id="inspection-icon">✧</div>
+        <div class="inspection-copy"><p class="eyebrow" id="inspection-kicker">ОСМОТР ПРЕДМЕТА</p><h3 id="inspection-title">Выбери ячейку</h3><p id="inspection-description">Нажми на слот экипировки или сумки, чтобы посмотреть его содержимое и свойства.</p><div class="inspection-actions" id="inspection-actions"></div></div>
+      </section>
+    </section>
+    <section class="game-screen character-screen" id="screen-character" data-screen-panel="character" aria-labelledby="character-title" hidden>
+      <header class="progression-heading">
+        <div><p class="eyebrow">ПУТЬ СТАНОВЛЕНИЯ ГЕРОЯ</p><h2 id="character-title">Развитие персонажа</h2><p class="progression-subtitle" id="progression-race-name">—</p></div>
+        <span class="progression-emblem">✦</span>
+      </header>
+      <section class="character-level-card" aria-live="polite"><div class="character-level-top"><strong>УРОВЕНЬ <span id="character-level-value">1</span> / 100</strong><span id="character-level-progress">0 / 25 XP до следующего уровня</span></div><div class="character-level-track"><span id="character-level-fill" style="width:0%"></span></div><p>За каждый новый уровень: +5 к здоровью, +2 к мане и +2 к энергии.</p></section>
+      <section class="progression-xp-card" aria-live="polite">
+        <div><span class="eyebrow">СВОБОДНЫЙ ОПЫТ</span><strong id="progression-xp-value">0 XP</strong></div>
+        <p>Этот запас можно тратить на навыки и расовые способности. Общий опыт для уровня не уменьшается.</p>
+      </section>
+      <section class="progression-level-gate" id="progression-level-gate"><strong>Мастерство пока недоступно</strong><p>Достигни 25 уровня, чтобы открыть расовые навыки и уникальные способности.</p></section>
+      <section class="progression-section" aria-labelledby="skills-heading">
+        <div class="progression-section-heading"><div><p class="eyebrow">ОСНОВА МАСТЕРСТВА</p><h3 id="skills-heading">Навыки</h3></div><span>3 навыка · до V уровня</span></div>
+        <div class="progression-list" id="character-skills"></div>
+      </section>
+      <section class="progression-section abilities-progression" aria-labelledby="abilities-heading">
+        <div class="progression-section-heading"><div><p class="eyebrow">НАСЛЕДИЕ ТВОЕЙ КРОВИ</p><h3 id="abilities-heading">Расовые способности</h3></div><span>2 способности · до III уровня</span></div>
+        <p class="progression-section-intro">Изучи способности своей расы за опыт. Изученные боевые умения появятся в меню сражения и будут расходовать ману.</p>
+        <div class="progression-list" id="character-abilities"></div>
+      </section>
+    </section>
+
+    <section class="game-screen investigation-screen" id="screen-investigation" data-screen-panel="investigation" aria-labelledby="investigation-title" hidden>
+      <header class="investigation-header">
+        <div><p class="eyebrow">ПАМЯТЬ О ПУТИ</p><h2 id="investigation-title">Журнал</h2><p class="investigation-intro">Задания, события, заметки и материалы расследований — всё в одном месте.</p></div>
+        <button type="button" class="investigation-unread" id="investigation-unread" hidden>Новые записи: <b>0</b> · отметить прочитанными</button>
+      </header>
+      <div class="investigation-tabs" role="tablist" aria-label="Разделы журнала">
+        <button type="button" class="investigation-tab" data-investigation-tab="quests" aria-pressed="false">Задания</button>
+        <button type="button" class="investigation-tab is-active" data-investigation-tab="records" aria-pressed="true">Улики и слухи</button>
+        <button type="button" class="investigation-tab" data-investigation-tab="notes" aria-pressed="false">Мои заметки</button>
+        <button type="button" class="investigation-tab" data-investigation-tab="board" aria-pressed="false">Доска связей</button>
+        <button type="button" class="investigation-tab" data-investigation-tab="timeline" aria-pressed="false">Хронология</button>
+      </div>
+      <section class="investigation-pane" data-investigation-pane="quests" hidden>
+      <section class="quest-journal" aria-labelledby="quest-journal-title">
+        <div class="quest-journal-heading"><div><p class="eyebrow">ПАМЯТЬ О ПУТИ</p><h3 id="quest-journal-title">Журнал заданий</h3></div><span class="quest-count"><b id="quest-active-count">0</b> активных</span></div>
+        <div class="quest-journal-tabs" role="group" aria-label="Раздел журнала заданий">
+          <button type="button" class="quest-tab is-active" id="quest-tab-active" aria-pressed="true">Активные</button>
+          <button type="button" class="quest-tab" id="quest-tab-history" aria-pressed="false">История</button>
+        </div>
+        <div class="quest-list" id="quest-list" aria-live="polite"><div class="quest-empty-state"><span class="quest-empty-mark">✦</span><strong>Пока нет активных заданий</strong><p>Новые поручения появятся по мере знакомства с жителями королевства.</p></div></div>
+      </section>
+      </section>
+      <section class="investigation-pane" data-investigation-pane="records">
+        <label class="investigation-search-label" for="investigation-search">Поиск по записям</label><input id="investigation-search" class="investigation-search" type="search" placeholder="Название, содержание или источник…">
+        <div class="investigation-filters" id="investigation-category-filters">
+          <button type="button" class="is-active" data-category="all">Все</button><button type="button" data-category="rumors">Слухи</button><button type="button" data-category="clues">Улики</button><button type="button" data-category="documents">Документы</button><button type="button" data-category="sources">Свидетельства</button>
+        </div>
+        <div class="investigation-filters status-filters" id="investigation-status-filters"><button type="button" class="is-active" data-status="all">Любой статус</button><button type="button" data-status="unverified">Не проверено</button><button type="button" data-status="confirmed">Подтверждено</button><button type="button" data-status="disproved">Опровергнуто</button></div>
+        <div class="investigation-record-list" id="investigation-record-list"></div>
+        <section class="investigation-conflicts"><h3>Противоречия</h3><div id="investigation-conflict-list"></div></section>
+      </section>
+      <section class="investigation-pane" data-investigation-pane="notes" hidden>
+        <h3>Личные записи героя</h3><p class="investigation-help">Заметки отражают твои мысли и предположения, а не установленные факты.</p>
+        <form id="investigation-note-form" class="investigation-note-form"><textarea id="investigation-note-text" maxlength="2000" rows="4" placeholder="Запиши наблюдение, догадку или собственную версию…" required></textarea>
+          <label for="investigation-note-related">Связать с записью (необязательно)</label><select id="investigation-note-related"><option value="">Без связи</option></select>
+          <label class="investigation-check"><input id="investigation-note-important" type="checkbox"> Отметить как важную</label><button type="submit" class="place-action-button">Сохранить заметку</button>
+        </form><div id="investigation-note-list" class="investigation-note-list"></div>
+      </section>
+      <section class="investigation-pane" data-investigation-pane="board" hidden>
+        <h3>Доска расследования</h3><p class="investigation-help">Соединяй записи, которые, по твоему мнению, связаны. Игра не навязывает единственную верную версию.</p>
+        <form id="investigation-link-form" class="investigation-link-form"><label for="investigation-link-from">Первая запись</label><select id="investigation-link-from" required></select><label for="investigation-link-to">Связанная запись</label><select id="investigation-link-to" required></select><label for="investigation-link-label">Почему они связаны?</label><input id="investigation-link-label" maxlength="240" placeholder="Твоё объяснение"><button type="submit" class="place-action-button">Соединить записи</button></form>
+        <div id="investigation-board-list" class="investigation-board-list"></div>
+      </section>
+      <section class="investigation-pane" data-investigation-pane="timeline" hidden>
+        <h3>История расследования</h3><p class="investigation-help">События упорядочены по игровому времени. Реальная дата сохранена отдельно.</p><div id="investigation-timeline" class="investigation-timeline"></div>
+      </section>
+      <section class="investigation-tools"><h3>Резервная копия и перенос</h3><p>Журнал хранится отдельно от сохранения героя. Экспортируй его, чтобы перенести расследование на другое устройство.</p>
+        <div class="investigation-tool-buttons"><button type="button" id="investigation-backup" class="place-action-button secondary">Создать резервную копию</button><button type="button" id="investigation-restore-backup" class="place-action-button secondary">Восстановить копию</button><button type="button" id="investigation-export" class="place-action-button secondary">Экспортировать журнал</button><button type="button" id="investigation-import-trigger" class="place-action-button secondary">Импортировать журнал</button><input id="investigation-import-file" type="file" accept="application/json,.json" hidden></div>
+        <p id="investigation-tool-status" class="investigation-tool-status" role="status"></p>
+        <label class="investigation-check"><input type="checkbox" id="investigation-notify-records" checked> Уведомлять о новых записях</label><label class="investigation-check"><input type="checkbox" id="investigation-notify-conflicts" checked> Уведомлять о противоречиях</label><label class="investigation-check"><input type="checkbox" id="investigation-notify-changes" checked> Уведомлять об изменениях</label>
+      </section>
+    </section>
+
+    <section class="game-screen future-screen" id="screen-settings" data-screen-panel="settings" aria-labelledby="settings-title" hidden>
+      <button type="button" class="settings-back-button" id="settings-back-button">← Назад</button>
+      <div class="future-screen-icon">⚙</div><p class="eyebrow">ПАРАМЕТРЫ ИГРЫ</p><h2 id="settings-title">Настройки</h2>
+      <p>Здесь появятся настройки звука, графики, управления, интерфейса и игрового процесса.</p>
+      <span class="future-screen-note">ЭТОТ РАЗДЕЛ БУДЕТ РАЗРАБОТАН ПОЗЖЕ</span>
+    </section>
+    <nav class="bottom-game-nav" id="bottom-game-nav" aria-label="Основная навигация">
+      <button class="nav-item is-active" type="button" data-screen="map" aria-label="Мир" aria-current="page">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg><span>Мир</span>
+      </button>
+      <button class="nav-item" type="button" data-screen="adventures" aria-label="Дела">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 4 6 6M4 20l5.5-1.5L20 8l-4-4L5.5 14.5z"/><path d="m13 5 6 6"/></svg><span>Дела</span>
+      </button>
+      <button class="nav-item" type="button" data-screen="inventory" aria-label="Сумка">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16l1 14H3L4 7Z"/><path d="M9 7V5a3 3 0 0 1 6 0v2M3 12h18"/></svg><span>Сумка</span>
+      </button>
+      <button class="nav-item" type="button" data-screen="character" aria-label="Герой">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21a8 8 0 0 1 16 0z"/></svg><span>Герой</span>
+      </button>
+      <button class="nav-item" type="button" data-screen="investigation" aria-label="Журнал">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5M8 10.8h5.6M10.8 8v5.6"/></svg><span>Журнал</span>
+      </button>
+    </nav>
+  <div id="investigation-toast" class="investigation-toast" role="status" aria-live="polite" hidden></div>
+  </main>
+  <section class="combat-overlay" id="combat-overlay" hidden aria-modal="true" role="dialog" aria-labelledby="combat-title" aria-describedby="combat-log">
+    <div class="combat-panel">
+      <header class="combat-screen-header">
+        <div><p class="eyebrow">ПЕПЕЛ КОРОЛЕВСТВА · БОЕВОЙ РЕЖИМ</p><h2 id="combat-title">На тебя напали!</h2></div>
+        <span class="combat-round" id="combat-round">ХОД 1</span>
+      </header>
+      <section class="combat-hero-hud" aria-label="Состояние героя в бою">
+        <div class="combat-hero-hud-heading"><span>СОСТОЯНИЕ ГЕРОЯ</span><button type="button" id="combat-hud-toggle" aria-expanded="false" aria-controls="combat-hud-details">Подробности <span aria-hidden="true">⌄</span></button></div>
+        <div class="combat-hud-bars">
+          <div class="combat-hud-resource health"><div><span>♥ Здоровье</span><strong id="combat-hud-health-value">100 / 100</strong></div><div class="combat-hud-track"><span id="combat-hud-health-fill"></span></div></div>
+          <div class="combat-hud-resource mana"><div><span>✧ Мана</span><strong id="combat-hud-mana-value">100 / 100</strong></div><div class="combat-hud-track"><span id="combat-hud-mana-fill"></span></div></div>
+          <div class="combat-hud-resource energy"><div><span>⚡ Энергия</span><strong id="combat-hud-energy-value">100 / 100</strong></div><div class="combat-hud-track"><span id="combat-hud-energy-fill"></span></div></div>
+        </div>
+        <div class="combat-hud-details" id="combat-hud-details" hidden>
+          <div><span>Уровень героя</span><strong id="combat-hud-level">1</strong></div>
+          <div><span>Опыт</span><strong id="combat-hud-xp">0 XP</strong></div>
+          <div><span>Золото</span><strong id="combat-hud-gold">0</strong></div>
+          <div><span>Состояние</span><strong id="combat-hud-condition">Нет особых эффектов</strong></div>
+        </div>
+      </section>
+      <div class="combatants">
+        <div class="combatant enemy-combatant"><div class="combatant-art" id="enemy-art">♟</div><strong id="enemy-name">Гремлин</strong><span class="combatant-subtitle">Противник</span><div class="combat-health"><span id="enemy-health-fill"></span></div><small id="enemy-health-text">16 / 16 HP</small><p class="enemy-intent" id="enemy-intent" aria-live="polite">Намерение противника неизвестно</p></div>
+        <div class="combat-vs">VS</div>
+        <div class="combatant player-combatant"><div class="combatant-art">⚔</div><strong id="combat-player-name">Путник</strong><span class="combatant-subtitle">Ты</span><div class="combat-health"><span id="player-health-fill"></span></div><small id="player-health-text">100 / 100 HP</small></div>
+      </div>
+      <p class="combat-condition" id="combat-condition" hidden></p>
+      <div class="combat-log" id="combat-log" role="log" aria-live="polite">Противник преграждает тебе путь.</div>
+      <div class="combat-actions" id="combat-actions">
+        <button type="button" class="combat-action" data-combat-action="normal"><strong>Обычная атака</strong><small>Быстрый удар · умеренный урон</small></button>
+        <button type="button" class="combat-action strong" data-combat-action="strong"><strong>Сильный удар</strong><small>Тяжёлый удар · высокий урон</small></button>
+        <button type="button" class="combat-action hide" data-combat-action="hide"><strong>Спрятаться</strong><small>Попытка скрыться и выиграть время</small></button>
+        <button type="button" class="combat-action combat-items-toggle" id="combat-items-toggle" aria-expanded="false" aria-controls="combat-items-panel"><strong>Предметы</strong><small>Использовать боевой расходник · тратит ход</small></button>
+        <div class="combat-items-panel" id="combat-items-panel" hidden aria-label="Боевая сумка">
+          <div class="combat-items-heading"><strong>Боевая сумка</strong><button type="button" id="combat-items-close" aria-label="Закрыть боевую сумку">×</button></div>
+          <div class="combat-items-list" id="combat-items-list"></div>
+        </div>
+      </div>
+      <button type="button" class="combat-finish" id="combat-finish" hidden>Продолжить</button>
+    </div>
+  </section>
+  <div class="travel-fog" id="travel-fog" aria-hidden="true"><div class="travel-scene"><div class="travel-horizon"></div><div class="travel-trees"></div><div class="travel-trail"></div><div class="travel-particles"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div><div class="travel-fog-copy"><span class="travel-compass">✦</span><p>Путь сквозь туман</p><small id="travel-destination">Королевство меняется вокруг тебя…</small><div class="travel-progress"><i></i></div></div></div>
+  <script src="./app.js?v=full-combat-screen-1" defer></script>
+  <script src="./investigation.js?v=2" defer></script>
 </body>
 </html>

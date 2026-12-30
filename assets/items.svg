@@ -137,4 +137,17 @@
   <path d="M28 28L54 54M42 42l7-7 8 8-7 7" fill="none" stroke="#3a2a18" stroke-width="2"/>
   <path d="M14 11l6-5 6 6" fill="none" stroke="#fff0c0" stroke-width="2" opacity=".75"/>
 </symbol>
+<symbol id="enchantedShard" viewBox="0 0 64 64">
+ <path d="M32 5L49 22L42 49L32 59L20 46L15 23Z" fill="#554c83" stroke="#d7c8ff" stroke-width="2"/>
+ <path d="M32 9L42 23L35 45L31 52L24 42L20 24Z" fill="#9c83d6" stroke="#f0e7ff" stroke-width="1.5"/>
+ <path d="M32 9L32 52M20 24L42 23M24 42L35 45" stroke="#eee5ff" stroke-width="1.5" opacity=".8"/>
+ <path d="M32 14L37 24L32 37L27 25Z" fill="#f7efff" opacity=".75"/>
+ <circle cx="49" cy="12" r="2" fill="#e9dcff"/><circle cx="13" cy="40" r="1.5" fill="#e9dcff"/>
+</symbol>
+<symbol id="thornCore" viewBox="0 0 64 64">
+ <path d="M32 5L39 19L55 13L48 29L60 36L43 40L46 57L32 47L18 58L21 41L5 35L20 27L13 12L28 19Z" fill="#594b35" stroke="#b8a06a" stroke-width="2.2" stroke-linejoin="round"/>
+ <path d="M32 12L36 27L49 22L40 34L51 37L37 39L39 50L31 42L22 50L26 37L14 34L27 29Z" fill="#8b9b58" stroke="#d2d69a" stroke-width="1.5" stroke-linejoin="round"/>
+ <path d="M31 17L32 40M21 31L40 33M26 44L38 25" stroke="#e6e2ae" stroke-width="1.6" opacity=".8"/>
+ <circle cx="32" cy="32" r="4" fill="#d8e6a2"/><circle cx="32" cy="32" r="1.7" fill="#f5f2c8"/>
+</symbol>
 </svg>

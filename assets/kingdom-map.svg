@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760">
+<title>Карта приграничных земель королевства</title>
+<desc>Иллюстрированная карта с Златобором, Дремучим лесом, Серым хребтом, рекой и землями, скрытыми туманом.</desc>
+<defs>
+ <linearGradient id="paper" x2=".8" y2="1"><stop stop-color="#d5c08f"/><stop offset=".48" stop-color="#b99c6b"/><stop offset="1" stop-color="#806b4b"/></linearGradient>
+ <linearGradient id="sea" x2="0" y2="1"><stop stop-color="#526d69"/><stop offset="1" stop-color="#243b3b"/></linearGradient>
+ <linearGradient id="river" x2="0" y2="1"><stop stop-color="#8ba7a0"/><stop offset=".5" stop-color="#527875"/><stop offset="1" stop-color="#365653"/></linearGradient>
+ <linearGradient id="mount" x2=".2" y2="1"><stop stop-color="#d5c9ad"/><stop offset=".38" stop-color="#8a8875"/><stop offset="1" stop-color="#4c5147"/></linearGradient>
+ <linearGradient id="forest" x2=".2" y2="1"><stop stop-color="#68724f"/><stop offset=".45" stop-color="#354936"/><stop offset="1" stop-color="#1b2b25"/></linearGradient>
+ <linearGradient id="roof" x2="0" y2="1"><stop stop-color="#a56b49"/><stop offset="1" stop-color="#54362c"/></linearGradient>
+ <radialGradient id="glow"><stop stop-color="#f1d49a" stop-opacity=".42"/><stop offset="1" stop-color="#f1d49a" stop-opacity="0"/></radialGradient>
+ <pattern id="paper-grain" width="38" height="38" patternUnits="userSpaceOnUse"><circle cx="5" cy="8" r="1" fill="#604b32" opacity=".16"/><circle cx="27" cy="25" r=".8" fill="#fff1d2" opacity=".23"/><path d="M12 32l4-1M31 5l3 1" stroke="#705a3c" stroke-opacity=".12"/></pattern>
+ <pattern id="hill-lines" width="110" height="76" patternUnits="userSpaceOnUse"><path d="M-20 45Q15 8 52 43T124 42M-18 58Q18 22 54 56T126 55" fill="none" stroke="#655d42" stroke-opacity=".3" stroke-width="1.5"/></pattern>
+ <g id="tree"><path d="M0 5L-18 29H-8L-24 49H-8L-17 63H17L8 49H24L8 29H18Z" fill="url(#forest)" stroke="#b3a477" stroke-opacity=".5" stroke-width="1.4"/><path d="M0 50v17" stroke="#4d3827" stroke-width="5"/><path d="M-9 30L0 15 9 30M-13 48L0 32 13 48" fill="none" stroke="#9ba078" stroke-opacity=".48" stroke-width="2"/></g>
+ <g id="mountain"><path d="M0 104L56 4 91 61 128 22 196 104Z" fill="url(#mount)" stroke="#514f43" stroke-width="3"/><path d="M38 37L56 4 76 42 57 32 48 47ZM111 49L128 22 151 56 130 45 122 58Z" fill="#e1d9c4" stroke="#f1e5c9" stroke-width="1.5"/><path d="M20 88L55 52 77 84 108 57 139 93M50 104L91 61 120 104" fill="none" stroke="#3d443d" stroke-opacity=".7" stroke-width="3"/><path d="M13 105Q70 91 184 105" fill="none" stroke="#d4c09a" stroke-width="2" opacity=".55"/></g>
+ <g id="house"><path d="M0 23L26 2 52 23V57H0Z" fill="#806047" stroke="#e0c18c" stroke-width="2"/><path d="M-5 24L26-4 57 24" fill="none" stroke="#4c3329" stroke-width="8"/><path d="M6 28h12v12H6zM34 28h12v12H34z" fill="#e4bd7d"/><path d="M20 39h13v18H20z" fill="#32271f"/><path d="M-1 58h54" stroke="#3e3024" stroke-width="3"/></g>
+ <g id="ruin"><path d="M0 58V9L12 0 24 9V58M42 58V9L54 0 66 9V58M0 12H66" fill="none" stroke="#6b6656" stroke-width="8"/><path d="M8 16h50M8 58h50" stroke="#c2b79a" stroke-width="3"/><path d="M18 58V31Q33 9 48 31V58" fill="none" stroke="#555849" stroke-width="5"/><path d="M10 4l8 6M48 4l8 6" stroke="#e2d4b8" stroke-width="2"/></g>
+</defs>
+<rect width="1200" height="760" fill="url(#paper)"/>
+<path d="M0 0H1200V760H0Z" fill="url(#paper-grain)"/>
+<!-- Sea and broken coastline -->
+<path d="M0 0H1200V120Q1090 146 1010 125T840 141T660 119T480 142T300 119T120 142L0 126Z" fill="url(#sea)"/>
+<path d="M0 0H1200V72Q1060 100 940 77T710 91T490 70T260 91T0 68Z" fill="#9eb1a0" opacity=".16"/>
+<path d="M0 647Q130 616 245 648T470 646T690 661T920 633T1200 657V760H0Z" fill="url(#sea)"/>
+<g fill="none" stroke="#a9b6a0" stroke-opacity=".38" stroke-width="2"><path d="M40 30q45-13 90 0t90 0m55 30q45-13 90 0t90 0m560-24q45-13 90 0t90 0M35 690q55-14 110 0t110 0m650 23q55-14 110 0t110 0"/></g>
+<!-- Landmass -->
+<path d="M42 151Q110 119 189 154T348 153Q428 122 510 165T675 151Q755 119 835 157T1002 149Q1090 125 1160 170L1154 617Q1070 601 991 637T829 619Q733 658 650 624T470 643Q365 612 278 638T83 625Z" fill="#bba477" stroke="#5d503b" stroke-width="5"/>
+<path d="M66 166Q140 140 210 172T360 174Q450 143 520 184T690 174Q780 140 860 177T1020 170Q1100 151 1140 185L1137 602Q1060 590 985 620T830 604Q730 640 650 608T470 625Q370 596 280 620T100 610Z" fill="url(#hill-lines)" opacity=".8"/>
+<path d="M90 204Q210 174 320 214T540 204Q660 175 780 218T1010 204Q1090 190 1120 220M95 575Q220 548 330 582T560 574Q690 548 790 588T1020 575" fill="none" stroke="#776342" stroke-opacity=".3" stroke-width="2"/>
+<!-- River system -->
+<path d="M120 405Q230 335 330 376T510 390Q610 355 700 398T870 405Q1000 375 1128 421" fill="none" stroke="#385b58" stroke-width="31" opacity=".38"/>
+<path d="M120 400Q230 330 330 371T510 385Q610 350 700 393T870 400Q1000 370 1128 416" fill="none" stroke="url(#river)" stroke-width="21"/>
+<path d="M120 395Q230 325 330 366T510 380Q610 345 700 388T870 395Q1000 365 1128 411" fill="none" stroke="#c1d0b1" stroke-opacity=".7" stroke-width="2.5" stroke-dasharray="17 11"/>
+<path d="M385 377Q408 440 380 520M730 395Q775 470 760 552" fill="none" stroke="#527b72" stroke-width="8" opacity=".65"/>
+<!-- Mountain ranges -->
+<g opacity=".97"><use href="#mountain" x="735" y="152"/><use href="#mountain" x="850" y="127"/><use href="#mountain" x="970" y="151"/><use href="#mountain" x="1060" y="185"/><use href="#mountain" x="815" y="237"/><use href="#mountain" x="950" y="260"/><use href="#mountain" x="730" y="510"/><use href="#mountain" x="860" y="535"/><use href="#mountain" x="1000" y="500"/></g>
+<!-- Dense old forest -->
+<path d="M105 235Q210 184 330 230T490 255L500 468Q400 495 300 463T115 465Z" fill="#596647" opacity=".5"/>
+<g opacity=".98">
+ <use href="#tree" x="145" y="250"/><use href="#tree" x="190" y="226"/><use href="#tree" x="238" y="253"/><use href="#tree" x="286" y="225"/><use href="#tree" x="335" y="252"/><use href="#tree" x="382" y="225"/><use href="#tree" x="430" y="260"/>
+ <use href="#tree" x="165" y="315"/><use href="#tree" x="214" y="294"/><use href="#tree" x="265" y="324"/><use href="#tree" x="315" y="294"/><use href="#tree" x="365" y="322"/><use href="#tree" x="418" y="304"/>
+ <use href="#tree" x="145" y="382"/><use href="#tree" x="198" y="370"/><use href="#tree" x="250" y="390"/><use href="#tree" x="302" y="365"/><use href="#tree" x="355" y="390"/><use href="#tree" x="410" y="375"/>
+ <use href="#tree" x="190" y="438"/><use href="#tree" x="245" y="432"/><use href="#tree" x="300" y="443"/><use href="#tree" x="360" y="435"/>
+</g>
+<!-- Glades and roads -->
+<path d="M260 392Q365 360 455 370T560 344" fill="none" stroke="#d7bd89" stroke-width="8" stroke-linecap="round" opacity=".6"/>
+<path d="M260 392Q365 360 455 370T560 344" fill="none" stroke="#66513a" stroke-width="2" stroke-dasharray="8 10"/>
+<path d="M550 345Q650 298 755 300T935 350" fill="none" stroke="#dfc798" stroke-width="7" stroke-linecap="round" opacity=".58"/>
+<path d="M550 345Q650 298 755 300T935 350" fill="none" stroke="#69543a" stroke-width="2" stroke-dasharray="7 11"/>
+<!-- Zlatobor town, walls and clustered houses -->
+<ellipse cx="550" cy="348" rx="125" ry="92" fill="url(#glow)"/>
+<path d="M438 345Q450 278 546 270Q650 270 666 347Q654 428 552 435Q452 426 438 345Z" fill="#7e6849" stroke="#453b2c" stroke-width="9"/>
+<path d="M449 345Q463 286 548 282Q638 282 654 347Q641 414 552 422Q465 414 449 345Z" fill="#b89a6a" stroke="#dfc79b" stroke-width="3"/>
+<path d="M456 346Q470 295 550 292Q626 292 646 347Q631 402 552 410Q477 405 456 346Z" fill="#8c805d"/>
+<g><use href="#house" x="478" y="310"/><use href="#house" x="548" y="300"/><use href="#house" x="590" y="337"/><use href="#house" x="490" y="370"/><use href="#house" x="552" y="370"/></g>
+<path d="M527 351l23-35 24 35z" fill="url(#roof)" stroke="#e3c18b" stroke-width="3"/><path d="M535 350h30v39h-30z" fill="#4a3728" stroke="#d4b47e" stroke-width="3"/><path d="M547 364h7v25h-7z" fill="#e8c989"/>
+<path d="M436 343h18m192 0h19" stroke="#d6c39b" stroke-width="10"/><path d="M437 343h18m192 0h19" stroke="#574633" stroke-width="3"/>
+<!-- Ruins and old watchtower -->
+<g transform="translate(895 490) scale(1.45)"><use href="#ruin"/></g>
+<g transform="translate(970 245)"><path d="M0 80V22L25 0 50 22V80Z" fill="#6d6856" stroke="#d2c19b" stroke-width="3"/><path d="M-5 24L25-7 55 24" fill="none" stroke="#4a453b" stroke-width="7"/><path d="M18 80V48Q25 33 32 48V80" fill="#282d29"/><path d="M9 34h10v12H9zm24 0h10v12H33z" fill="#d2aa70"/></g>
+<!-- Hills, stones and tiny landmarks -->
+<g fill="#6e654c" opacity=".65"><path d="M610 510q30-30 60 0zM665 526q24-22 48 0zM470 520q20-20 40 0zM1040 440q22-24 44 0z"/></g>
+<g fill="none" stroke="#65543a" stroke-width="2" opacity=".6"><path d="M590 190q40-22 80 0m-75 12q40-22 80 0M500 560q35-20 70 0m-64 12q35-20 70 0"/></g>
+<!-- Map calligraphy -->
+<g fill="#443725" font-family="Georgia,serif" font-style="italic">
+ <text x="445" y="220" font-size="29" letter-spacing="3">ЗЛАТОБОР</text><text x="462" y="242" font-size="15">город у старой переправы</text>
+ <text x="150" y="190" font-size="24" letter-spacing="2">ДРЕМУЧИЙ ЛЕС</text><text x="170" y="210" font-size="13">чаща старых духов</text>
+ <text x="830" y="112" font-size="21" letter-spacing="2">СЕРЫЙ ХРЕБЕТ</text><text x="875" y="650" font-size="18" letter-spacing="2">ЗАБЫТЫЕ ЗЕМЛИ</text>
+ <text x="820" y="680" font-size="12">дороги исчезли с карт</text><text x="730" y="470" font-size="13">река Тихая</text>
+</g>
+<!-- Compass and map border -->
+<g transform="translate(1090 92)" fill="none" stroke="#e6d3ac" stroke-width="3"><circle r="42"/><circle r="34" stroke-opacity=".5"/><path d="M0-34L9 0 0 34-9 0ZM-34 0L0-9 34 0 0 9Z" fill="#d5bc8e" fill-opacity=".4"/><path d="M0-52v-10M0 52v10M-52 0h-10M52 0h10"/></g><text x="1090" y="23" text-anchor="middle" fill="#e8d2a7" font-family="Georgia,serif" font-size="17">N</text>
+<rect x="12" y="12" width="1176" height="736" rx="3" fill="none" stroke="#4b3b29" stroke-width="8"/><rect x="22" y="22" width="1156" height="716" fill="none" stroke="#e0c69a" stroke-width="2" opacity=".8"/>
+<!-- Uncharted fog bank -->
+<path d="M735 425Q825 392 915 430T1080 430L1160 760H700Q754 610 735 425Z" fill="#29302d" opacity=".83"/>
+<path d="M740 475Q830 430 930 476T1150 492M735 525Q840 485 950 530T1150 546" fill="none" stroke="#a4ad9c" stroke-width="8" opacity=".12"/>
+<text x="900" y="580" fill="#c5c2ad" font-family="Georgia,serif" font-size="23" letter-spacing="4">НЕИЗВЕДАННО</text><text x="900" y="606" fill="#b2b6a7" font-family="Georgia,serif" font-size="13">туман хранит забытое</text>
+</svg>

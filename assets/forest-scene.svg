@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="560" viewBox="0 0 1280 560">
+<title>Дремучий лес</title><desc>Старая лесная дорога уходит в туман между древними хвойными деревьями.</desc>
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#59685c"/><stop offset=".48" stop-color="#303f36"/><stop offset="1" stop-color="#18241f"/></linearGradient>
+ <linearGradient id="mist" x2="0" y2="1"><stop stop-color="#c1c6a9" stop-opacity=".42"/><stop offset="1" stop-color="#8b9b80" stop-opacity="0"/></linearGradient>
+ <linearGradient id="path" x2="0" y2="1"><stop stop-color="#a18b64"/><stop offset=".45" stop-color="#66553d"/><stop offset="1" stop-color="#302a20"/></linearGradient>
+ <linearGradient id="bark" x2=".8" y2="0"><stop stop-color="#17231c"/><stop offset=".5" stop-color="#4d4934"/><stop offset="1" stop-color="#1c2a21"/></linearGradient>
+ <radialGradient id="light"><stop stop-color="#d6d7b1" stop-opacity=".58"/><stop offset="1" stop-color="#b9c3a0" stop-opacity="0"/></radialGradient>
+ <g id="fir"><path d="M0 0L-54 100H-25L-75 184H-32L-87 260H87L32 184H75L25 100H54Z" fill="#263c30" stroke="#9ca17b" stroke-opacity=".42" stroke-width="3"/><path d="M0 18L-40 100H-12L-55 175H-15L-65 240M0 18L40 100H12L55 175H15L65 240" fill="none" stroke="#80916c" stroke-opacity=".36" stroke-width="5"/><path d="M0 224v38" stroke="#59452f" stroke-width="14"/></g>
+ <g id="fern"><path d="M0 65Q-4 30 0 0M0 42Q-28 25-32 10M0 52Q25 33 30 16M0 31Q-18 18-20 2M0 61Q-25 51-38 38M0 58Q23 50 42 35" fill="none" stroke="#8b9a67" stroke-width="4" stroke-linecap="round"/></g>
+</defs>
+<rect width="1280" height="560" fill="url(#sky)"/>
+<circle cx="660" cy="180" r="260" fill="url(#light)"/>
+<!-- distant ridges -->
+<path d="M0 250L120 180 220 230 350 145 470 228 620 150 760 222 900 160 1050 235 1170 170 1280 230V560H0Z" fill="#35483c" opacity=".65"/>
+<path d="M0 315Q180 240 340 300T650 280T980 295T1280 260V560H0Z" fill="#26392f"/>
+<!-- forest canopy masses -->
+<g opacity=".88"><use href="#fir" transform="translate(90 70) scale(1.05)"/><use href="#fir" transform="translate(235 25) scale(.8)"/><use href="#fir" transform="translate(390 80) scale(1.1)"/><use href="#fir" transform="translate(900 45) scale(1.1)"/><use href="#fir" transform="translate(1080 5) scale(.85)"/><use href="#fir" transform="translate(1210 70) scale(1.1)"/></g>
+<!-- sunlit mist corridor -->
+<path d="M500 150Q650 85 790 160Q900 240 940 560H340Q420 320 500 150Z" fill="url(#mist)"/>
+<path d="M0 360Q180 305 340 355T660 340T980 350T1280 320V560H0Z" fill="#1e3028" opacity=".75"/>
+<!-- winding path -->
+<path d="M545 560Q610 450 565 390Q530 340 605 285Q660 240 640 205Q740 235 720 300Q690 355 755 405Q810 470 860 560Z" fill="url(#path)" opacity=".92"/>
+<path d="M580 560Q650 440 600 390Q560 340 640 286Q690 248 675 220" fill="none" stroke="#d1b78a" stroke-opacity=".34" stroke-width="5"/>
+<path d="M830 560Q755 460 730 410" fill="none" stroke="#c5aa7e" stroke-opacity=".22" stroke-width="4"/>
+<!-- middle trees -->
+<g opacity=".96"><use href="#fir" transform="translate(160 205) scale(.72)"/><use href="#fir" transform="translate(330 175) scale(.58)"/><use href="#fir" transform="translate(475 230) scale(.46)"/><use href="#fir" transform="translate(820 190) scale(.55)"/><use href="#fir" transform="translate(1010 175) scale(.72)"/><use href="#fir" transform="translate(1160 210) scale(.6)"/></g>
+<!-- foreground trunks framing the view -->
+<path d="M0 0Q50 65 34 160Q22 280 95 560H0ZM1280 0Q1225 90 1245 190Q1265 340 1180 560H1280Z" fill="url(#bark)"/>
+<path d="M32 0Q95 75 78 175M1245 0Q1188 90 1202 200" fill="none" stroke="#87906a" stroke-opacity=".32" stroke-width="13"/>
+<g opacity=".9"><use href="#fir" transform="translate(110 330) scale(1.05)"/><use href="#fir" transform="translate(280 360) scale(.78)"/><use href="#fir" transform="translate(990 350) scale(.9)"/><use href="#fir" transform="translate(1160 340) scale(1.1)"/></g>
+<!-- roots, stones and ferns -->
+<path d="M0 520Q130 485 245 530T480 525M800 525Q960 490 1080 530T1280 515" fill="none" stroke="#62513a" stroke-width="18"/>
+<g><use href="#fern" transform="translate(160 445) scale(1.15)"/><use href="#fern" transform="translate(365 475) scale(.8)"/><use href="#fern" transform="translate(910 455) scale(1.1)"/><use href="#fern" transform="translate(1110 445) scale(1.2)"/></g>
+<g fill="#b9b68c" opacity=".65"><circle cx="440" cy="265" r="2"/><circle cx="850" cy="310" r="2.5"/><circle cx="520" cy="345" r="1.8"/><circle cx="760" cy="250" r="1.7"/><circle cx="930" cy="225" r="2"/></g>
+<rect width="1280" height="560" fill="#18221c" opacity=".13"/>
+</svg>
