@@ -349,10 +349,26 @@
     </nav>
   <div id="investigation-toast" class="investigation-toast" role="status" aria-live="polite" hidden></div>
   </main>
-  <section class="combat-overlay" id="combat-overlay" hidden aria-modal="true" role="dialog" aria-labelledby="combat-title">
+  <section class="combat-overlay" id="combat-overlay" hidden aria-modal="true" role="dialog" aria-labelledby="combat-title" aria-describedby="combat-log">
     <div class="combat-panel">
-      <div class="combat-topline"><span class="eyebrow">СТОЛКНОВЕНИЕ В ДРЕМУЧЕМ ЛЕСУ</span><span class="combat-round" id="combat-round">ХОД 1</span></div>
-      <h2 id="combat-title">На тебя напали!</h2>
+      <header class="combat-screen-header">
+        <div><p class="eyebrow">ПЕПЕЛ КОРОЛЕВСТВА · БОЕВОЙ РЕЖИМ</p><h2 id="combat-title">На тебя напали!</h2></div>
+        <span class="combat-round" id="combat-round">ХОД 1</span>
+      </header>
+      <section class="combat-hero-hud" aria-label="Состояние героя в бою">
+        <div class="combat-hero-hud-heading"><span>СОСТОЯНИЕ ГЕРОЯ</span><button type="button" id="combat-hud-toggle" aria-expanded="false" aria-controls="combat-hud-details">Подробности <span aria-hidden="true">⌄</span></button></div>
+        <div class="combat-hud-bars">
+          <div class="combat-hud-resource health"><div><span>♥ Здоровье</span><strong id="combat-hud-health-value">100 / 100</strong></div><div class="combat-hud-track"><span id="combat-hud-health-fill"></span></div></div>
+          <div class="combat-hud-resource mana"><div><span>✧ Мана</span><strong id="combat-hud-mana-value">100 / 100</strong></div><div class="combat-hud-track"><span id="combat-hud-mana-fill"></span></div></div>
+          <div class="combat-hud-resource energy"><div><span>⚡ Энергия</span><strong id="combat-hud-energy-value">100 / 100</strong></div><div class="combat-hud-track"><span id="combat-hud-energy-fill"></span></div></div>
+        </div>
+        <div class="combat-hud-details" id="combat-hud-details" hidden>
+          <div><span>Уровень героя</span><strong id="combat-hud-level">1</strong></div>
+          <div><span>Опыт</span><strong id="combat-hud-xp">0 XP</strong></div>
+          <div><span>Золото</span><strong id="combat-hud-gold">0</strong></div>
+          <div><span>Состояние</span><strong id="combat-hud-condition">Нет особых эффектов</strong></div>
+        </div>
+      </section>
       <div class="combatants">
         <div class="combatant enemy-combatant"><div class="combatant-art" id="enemy-art">♟</div><strong id="enemy-name">Гремлин</strong><span class="combatant-subtitle">Противник</span><div class="combat-health"><span id="enemy-health-fill"></span></div><small id="enemy-health-text">16 / 16 HP</small></div>
         <div class="combat-vs">VS</div>

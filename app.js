@@ -101,7 +101,7 @@ function selectRace(key){const race=races[key];if(!race)return;selectedRace=key;
 cards.forEach(card=>card.addEventListener("click",()=>selectRace(card.dataset.race)));
 nameInput.addEventListener("input",()=>{nameInput.value=nameInput.value.replace(/[<>]/g,"");updateStart();});
 startButton.addEventListener("click",()=>{if(saveBlocked){setSaveStatus("Нельзя создать героя поверх повреждённого сохранения. Сначала восстанови или экспортируй исходные данные.",true);return;}if(!selectedRace)return;if(nameInput.value.trim().length<2){nameInput.focus();nameInput.setAttribute("aria-invalid","true");document.querySelector("#name-hint").textContent="Сначала введи имя персонажа (минимум 2 символа).";return;}nameInput.removeAttribute("aria-invalid");document.querySelector("#name-hint").textContent="От 2 до 20 символов. Имя можно будет увидеть в игровом мире.";const race=races[selectedRace];document.querySelector("#hero-display-name").textContent=nameInput.value.trim();document.querySelector("#hero-display-race").textContent=race.name;updateHeroAvatar(selectedRace);document.querySelector(".creation-shell").hidden=true;document.querySelector("#game-menu").hidden=false;saveGame();document.title="Пепел королевства — "+nameInput.value.trim();window.scrollTo({top:0,behavior:"instant"});});
-if("serviceWorker" in navigator&&location.protocol!=="file:"){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=ui-navigation-1").catch(error=>console.warn("PWA cache registration failed:",error)));}
+if("serviceWorker" in navigator&&location.protocol!=="file:"){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=full-combat-screen-1").catch(error=>console.warn("PWA cache registration failed:",error)));}
 
 
 /* World map: location discovery and key-gated progression */
@@ -272,6 +272,7 @@ function advanceGameTime(minutes,options={}){
 function updateEnergyHud(){
  const value=document.querySelector("#energy-value"),fill=document.querySelector(".vital-row.energy .vital-track span");
  if(value)value.textContent=currentEnergy+" / "+maximumEnergy;if(fill)fill.style.width=(currentEnergy/maximumEnergy*100)+"%";
+ updateCombatHud();
  const barButton=document.querySelector("#tavern-energy-button");if(barButton)barButton.disabled=currentEnergy>=maximumEnergy||currentGold<10;
  const barNote=document.querySelector("#tavern-energy-note");if(barNote)barNote.textContent=currentEnergy>=maximumEnergy?"Энергия уже полная":currentGold<10?"Нужно 10 золота":"10 золота · до 100 энергии";
  document.querySelectorAll("[data-combat-action],.racial-ability-action").forEach(button=>button.disabled=currentEnergy<ENERGY_COMBAT_COST);
@@ -427,12 +428,14 @@ function updateHealthHud(){
  const fill=document.querySelector(".vital-row.health .vital-track span");
  if(value)value.textContent=currentHealth+" / "+maximumHealth;
  if(fill)fill.style.width=(currentHealth/maximumHealth*100)+"%";
+ updateCombatHud();
 }
 function updateManaHud(){
  const value=document.querySelector("#mana-value");
  const fill=document.querySelector(".vital-row.mana .vital-track span");
  if(value)value.textContent=currentMana+" / "+maximumMana;
  if(fill)fill.style.width=(currentMana/maximumMana*100)+"%";
+ updateCombatHud();
 }
 
 /* Persistent quest journal: active tasks and completed history. */
@@ -1048,6 +1051,7 @@ let activeEnemy=null;
 let combatRound=1;
 let hiddenTurns=0;
 let combatFinished=false;
+let combatReturnFocus=null;
 function addForestItem(itemKey,amount=1){
  const item=forestItems[itemKey];if(!item)return 0;
  const max=itemStackLimits[itemKey]||item.maxStack||1;
@@ -1155,8 +1159,14 @@ function startForestCombat(kind){
  const nightBoosted=getTimePeriod()==="Ночь";
  activeEnemy={...templates[kind],kind,hp:templates[kind].maxHp,damageMultiplier:(templates[kind].damageMultiplier||1)*(nightBoosted?1.15:1),nightBoosted};
  combatRound=1;hiddenTurns=0;combatFinished=false;
- document.querySelector("#combat-overlay").hidden=false;
- document.querySelector(".game-shell").classList.add("combat-active");
+ combatReturnFocus=document.activeElement instanceof HTMLElement?document.activeElement:null;
+ const combatOverlay=document.querySelector("#combat-overlay"),gameShell=document.querySelector(".game-shell");
+ combatOverlay.hidden=false;gameShell.classList.add("combat-active");gameShell.setAttribute("aria-hidden","true");
+ document.body.classList.add("combat-screen-open");
+ document.querySelector("#combat-hud-details").hidden=true;
+ document.querySelector("#combat-hud-toggle").setAttribute("aria-expanded","false");
+ updateCombatHud();
+ window.requestAnimationFrame(()=>document.querySelector("#combat-actions [data-combat-action]:not(:disabled)")?.focus());
  document.querySelector("#combat-title").textContent="На тебя напали!";
  playCombatEffect("#enemy-art","enter");
  document.querySelector("#enemy-name").textContent=activeEnemy.name;
@@ -1176,6 +1186,17 @@ function renderCombatVitals(){
  document.querySelector("#enemy-health-text").textContent=activeEnemy.hp+" / "+activeEnemy.maxHp+" HP";
  document.querySelector("#player-health-fill").style.width=(currentHealth/maximumHealth*100)+"%";
  document.querySelector("#player-health-text").textContent=currentHealth+" / "+maximumHealth+" HP";
+ updateCombatHud();
+}
+function updateCombatHud(){
+ const set=(id,value)=>{const el=document.querySelector("#"+id);if(el)el.textContent=value;};
+ const fill=(id,value,max)=>{const el=document.querySelector("#"+id);if(el)el.style.width=(max>0?Math.max(0,Math.min(100,value/max*100)):0)+"%";};
+ set("combat-hud-health-value",currentHealth+" / "+maximumHealth);fill("combat-hud-health-fill",currentHealth,maximumHealth);
+ set("combat-hud-mana-value",currentMana+" / "+maximumMana);fill("combat-hud-mana-fill",currentMana,maximumMana);
+ set("combat-hud-energy-value",currentEnergy+" / "+maximumEnergy);fill("combat-hud-energy-fill",currentEnergy,maximumEnergy);
+ set("combat-hud-level",String(characterLevel));set("combat-hud-xp",experiencePoints+" XP");set("combat-hud-gold",String(currentGold));
+ const conditions=[];if(diseaseRemainingMs>0)conditions.push("Недуг");if(hiddenTurns>0)conditions.push("Скрытность · "+hiddenTurns);
+ set("combat-hud-condition",conditions.length?conditions.join(" · "):"Нет особых эффектов");
 }
 function combatLog(message){document.querySelector("#combat-log").textContent=message;}
 function finishCombat(victory){
@@ -1289,12 +1310,30 @@ function playerCombatAction(action){
  renderCombatVitals();updateHealthHud();updateForestStatus();scheduleSave();
 }
 document.querySelectorAll("[data-combat-action]").forEach(button=>button.addEventListener("click",()=>playerCombatAction(button.dataset.combatAction)));
+const combatHudToggle=document.querySelector("#combat-hud-toggle");
+combatHudToggle.addEventListener("click",()=>{
+ const details=document.querySelector("#combat-hud-details"),expanded=combatHudToggle.getAttribute("aria-expanded")==="true";
+ details.hidden=expanded;combatHudToggle.setAttribute("aria-expanded",String(!expanded));
+ combatHudToggle.querySelector("span").textContent=expanded?"⌄":"⌃";
+});
+document.querySelector("#combat-overlay").addEventListener("keydown",event=>{
+ if(event.key!=="Tab")return;
+ const overlay=event.currentTarget;
+ const focusable=[...overlay.querySelectorAll("button:not(:disabled):not([hidden]),[href],input:not(:disabled),[tabindex]:not([tabindex=\"-1\"])")].filter(el=>!el.closest("[hidden]"));
+ if(!focusable.length)return;
+ const first=focusable[0],last=focusable[focusable.length-1];
+ if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}
+ else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}
+});
 document.querySelector("#combat-finish").addEventListener("click",()=>{
  if(!combatFinished)return;
  if(currentHealth<=0)currentHealth=1;
- document.querySelector("#combat-overlay").hidden=true;
- document.querySelector(".game-shell").classList.remove("combat-active");
- activeEnemy=null;updateHealthHud();updateForestStatus();scheduleSave();
+ const overlay=document.querySelector("#combat-overlay"),gameShell=document.querySelector(".game-shell");
+ overlay.hidden=true;gameShell.classList.remove("combat-active");gameShell.removeAttribute("aria-hidden");
+ document.body.classList.remove("combat-screen-open");
+ activeEnemy=null;updateHealthHud();updateManaHud();updateEnergyHud();updateForestStatus();scheduleSave();
+ const returnTarget=combatReturnFocus;combatReturnFocus=null;
+ if(returnTarget?.isConnected)window.requestAnimationFrame(()=>returnTarget.focus());
 });
 
 /* Investigation journal UI */
