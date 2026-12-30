@@ -1,4 +1,4 @@
-const CACHE_NAME="ashes-kingdom-v36";;
+const CACHE_NAME="ashes-kingdom-v36";
 const APP_SHELL=[
  "./",
  "./index.html",
