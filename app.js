@@ -1151,10 +1151,10 @@ function playCombatEffect(target,type,label){
 function playPanelImpact(){const panel=document.querySelector(".combat-panel");if(!panel)return;panel.classList.remove("combat-impact");void panel.offsetWidth;panel.classList.add("combat-impact");window.setTimeout(()=>panel.classList.remove("combat-impact"),430);}
 function startForestCombat(kind){
  const templates={
-  gremlin:{name:"Гремлин",icon:"♟",maxHp:12,damageMin:2,damageMax:4,xp:4,dropChance:.18,drop:"gremlinJunk"},
-  keykeeper:{name:"Гремлин-ключник",icon:"♜",maxHp:18,damageMin:2,damageMax:4,damageMultiplier:1.35,xp:8,dropChance:.18,drop:"gremlinJunk"},
-  thornStalker:{name:"Шипастый лазутчик",icon:"♣",maxHp:15,damageMin:2,damageMax:5,damageMultiplier:1.1,xp:6,dropChance:.42,drop:"thornCore"},
-  rat:{name:"Крыса",icon:"🐀",maxHp:3,damageMin:1,damageMax:2,xp:1,dropChance:.08,drop:"ratJunk"}
+  gremlin:{name:"Гремлин",icon:"♟",maxHp:12,damageMin:2,damageMax:4,xp:4,dropChance:.18,drop:"gremlinJunk",attackVerb:"обычным размашистым ударом"},
+  keykeeper:{name:"Гремлин-ключник",icon:"♜",maxHp:18,damageMin:2,damageMax:4,damageMultiplier:1.35,xp:8,dropChance:.18,drop:"gremlinJunk",attackVerb:"подготовленным тяжёлым ударом",prepareMessage:"Гремлин-ключник отступает на шаг и собирается с силами. Он не атакует в этот ход."},
+  thornStalker:{name:"Шипастый лазутчик",icon:"♣",maxHp:15,damageMin:2,damageMax:5,damageMultiplier:1.1,xp:6,dropChance:.42,drop:"thornCore",attackVerb:"резким шипастым наскоком"},
+  rat:{name:"Крыса",icon:"🐀",maxHp:3,damageMin:1,damageMax:2,xp:1,dropChance:.08,drop:"ratJunk",attackVerb:"быстрым укусом"}
  };
  const nightBoosted=getTimePeriod()==="Ночь";
  activeEnemy={...templates[kind],kind,hp:templates[kind].maxHp,damageMultiplier:(templates[kind].damageMultiplier||1)*(nightBoosted?1.15:1),nightBoosted,enemyActionCount:0,intent:"attack"};
@@ -1210,10 +1210,10 @@ function setEnemyIntent(intent){
  activeEnemy.intent=intent;
  activeEnemy.intentKnown=Math.random()<.55;
  const label={
-  rat:"Готовится к быстрому укусу",
-  gremlin:"Замахивается для удара",
+  rat:"Подбирается для быстрого укуса",
+  gremlin:"Готовит обычный размашистый удар",
   keykeeper:intent==="prepare"?"Собирается с силами":"Готовит тяжёлый удар",
-  thornStalker:"Готовится к резкому наскоку"
+  thornStalker:"Прижимается к земле перед шипастым наскоком"
  };
  const element=document.querySelector("#enemy-intent");if(!element)return;
  element.dataset.intent=intent;
@@ -1264,7 +1264,7 @@ function finishCombat(victory){
 function enemyTurn(damageScale=1,forceHit=false){
  if(activeEnemy.intent==="prepare"){
   advanceEnemyIntent();
-  combatLog("Гремлин-ключник отступает на шаг и собирается с силами. Он не атакует в этот ход.");
+  combatLog(activeEnemy.prepareMessage||activeEnemy.name+" тратит ход на подготовку и не атакует.");
   return;
  }
  if(hiddenTurns>0){
@@ -1283,7 +1283,7 @@ function enemyTurn(damageScale=1,forceHit=false){
  const armorDefense=["helmet","chest","pants","boots"].reduce((total,slot)=>{const item=inventoryState.equipment[slot];return total+(item&&Number.isFinite(item.defense)?item.defense:0);},0);
  const damage=Math.max(1,boosted-armorDefense);
  currentHealth=Math.max(0,currentHealth-damage);
- let message=activeEnemy.name+" атакует и наносит "+damage+" урона.";
+ let message=activeEnemy.name+" атакует "+(activeEnemy.attackVerb||"") +" и наносит "+damage+" урона.";
  if(activeEnemy.kind==="rat"&&diseaseRemainingMs<=0&&Math.random()<.05){
   diseaseRemainingMs=180000;
   message+=" Крыса заражает тебя болезнью! Недуг продлится 3 минуты игрового времени.";
