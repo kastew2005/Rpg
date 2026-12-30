@@ -1,0 +1,164 @@
+/* Ashes of the Kingdom — shared visual system, pass 01.
+   Additive layer: keeps gameplay styles intact while unifying interaction feedback. */
+:root{
+  --ui-gold:#d4b17b;
+  --ui-gold-soft:#a98758;
+  --ui-ink:#100e0b;
+  --ui-motion-fast:150ms;
+  --ui-motion-base:240ms;
+  --ui-ease:cubic-bezier(.22,1,.36,1);
+}
+
+/* Consistent keyboard and touch feedback. */
+:where(button,[role="button"],a,input,select,textarea):focus-visible{
+  outline:2px solid var(--ui-gold);
+  outline-offset:3px;
+}
+:where(button,[role="button"]){
+  -webkit-tap-highlight-color:transparent;
+}
+:where(button:not(:disabled),[role="button"]:not([aria-disabled="true"])){
+  transition:
+    transform var(--ui-motion-fast) var(--ui-ease),
+    border-color var(--ui-motion-base) ease,
+    background-color var(--ui-motion-base) ease,
+    box-shadow var(--ui-motion-base) ease,
+    filter var(--ui-motion-base) ease;
+}
+:where(button:not(:disabled),[role="button"]:not([aria-disabled="true"])):active{
+  transform:translateY(1px) scale(.985);
+}
+:where(button:disabled,[aria-disabled="true"]){
+  cursor:not-allowed;
+}
+
+/* The five main destinations feel like one navigation system. */
+.bottom-game-nav{
+  isolation:isolate;
+  background:linear-gradient(180deg,#211a13f5,#100e0cf7);
+  box-shadow:0 -8px 28px #0007,inset 0 1px #d4b17b20;
+  backdrop-filter:blur(14px);
+  -webkit-backdrop-filter:blur(14px);
+}
+.nav-item{
+  position:relative;
+  overflow:hidden;
+  min-width:0;
+  border:1px solid transparent;
+  color:#a99a80;
+  transition:color var(--ui-motion-base),background var(--ui-motion-base),border-color var(--ui-motion-base),transform var(--ui-motion-fast);
+}
+.nav-item::before{
+  content:"";
+  position:absolute;
+  inset:5px 8px auto;
+  height:2px;
+  border-radius:2px;
+  background:linear-gradient(90deg,transparent,var(--ui-gold),transparent);
+  opacity:0;
+  transform:scaleX(.35);
+  transition:opacity var(--ui-motion-base),transform var(--ui-motion-base) var(--ui-ease);
+}
+.nav-item.is-active{
+  color:#f0d7aa;
+  border-color:#9c794b55;
+  background:linear-gradient(180deg,#55402755,#241b12aa);
+  box-shadow:inset 0 1px #f4d7a322,0 3px 12px #0004;
+}
+.nav-item.is-active::before{opacity:1;transform:scaleX(1)}
+.nav-item svg{
+  transition:transform var(--ui-motion-base) var(--ui-ease),filter var(--ui-motion-base);
+}
+.nav-item.is-active svg{
+  filter:drop-shadow(0 0 5px #d4b17b77);
+}
+.nav-item:not(.is-active):hover{color:#e2c89c;border-color:#8f704633;background:#ffffff08}
+@media(min-width:761px){
+  .bottom-game-nav{box-shadow:8px 0 28px #0006,inset 0 1px #d4b17b20}
+  .nav-item::before{inset:8px auto 8px 0;width:2px;height:auto}
+  .nav-item.is-active::before{transform:scaleY(1)}
+}
+
+/* Shared screen entrance: short, restrained, and never changes layout geometry. */
+.game-screen:not([hidden]){
+  animation:kingdom-screen-enter 260ms var(--ui-ease) both;
+}
+@keyframes kingdom-screen-enter{
+  from{opacity:0;transform:translateY(7px)}
+  to{opacity:1;transform:translateY(0)}
+}
+
+/* Panels and actionable cards gain depth without excessive movement. */
+:where(.city-place-card,.gather-button,.trait-panel,.location-panel,.forest-progress-card,.inventory-screen,.progression-card){
+  transition:border-color var(--ui-motion-base),box-shadow var(--ui-motion-base),background-color var(--ui-motion-base),transform var(--ui-motion-base) var(--ui-ease);
+}
+:where(.city-place-card,.gather-button):not(:disabled):hover{
+  transform:translateY(-2px);
+  box-shadow:0 9px 22px #0005, inset 0 1px #fff2;
+}
+:where(.city-place-card,.gather-button):not(:disabled):active{transform:translateY(0) scale(.99)}
+
+/* Dialog-like combat screen gets a clean entrance and stable mobile safe areas. */
+.combat-overlay:not([hidden]){
+  animation:kingdom-overlay-in 180ms ease-out both;
+}
+.combat-overlay:not([hidden]) .combat-panel{
+  animation:kingdom-panel-in 300ms var(--ui-ease) both;
+}
+@keyframes kingdom-overlay-in{from{opacity:0}to{opacity:1}}
+@keyframes kingdom-panel-in{
+  from{opacity:0;transform:translateY(12px) scale(.992)}
+  to{opacity:1;transform:translateY(0) scale(1)}
+}
+.combat-panel{border-radius:clamp(8px,1.2vw,14px)}
+.combat-action:focus-visible,.combat-items-toggle:focus-visible{outline-offset:2px}
+
+/* Status messages arrive clearly and do not obscure the bottom navigation. */
+.investigation-toast:not([hidden]){
+  animation:kingdom-toast-in 220ms var(--ui-ease) both;
+  border-radius:8px;
+  backdrop-filter:blur(10px);
+  -webkit-backdrop-filter:blur(10px);
+}
+@keyframes kingdom-toast-in{
+  from{opacity:0;transform:translate(-50%,8px) scale(.98)}
+  to{opacity:1;transform:translate(-50%,0) scale(1)}
+}
+
+/* Inputs get a consistent readable focus state. */
+:where(input,select,textarea):focus-visible{
+  border-color:#c49a61;
+  box-shadow:0 0 0 3px #c49a612b,0 0 20px #c49a6117;
+}
+
+/* Small-screen comfort: safe-area aware controls and less cramped hit targets. */
+@media(max-width:760px){
+  .bottom-game-nav{
+    padding-bottom:calc(7px + env(safe-area-inset-bottom));
+    padding-left:max(7px,env(safe-area-inset-left));
+    padding-right:max(7px,env(safe-area-inset-right));
+  }
+  .nav-item{min-height:56px}
+  .settings-open-button,.settings-back-button{min-height:42px}
+  .location-details-toggle,.travel-button,.forest-scout-button{min-height:44px}
+}
+@media(max-width:380px){
+  .nav-item{min-height:52px}
+  .nav-item span{letter-spacing:-.02em}
+}
+
+/* Respect device accessibility preferences across the entire new layer. */
+@media(prefers-reduced-motion:reduce){
+  :root{--ui-motion-fast:0ms;--ui-motion-base:0ms}
+  .game-screen:not([hidden]),
+  .combat-overlay:not([hidden]),
+  .combat-overlay:not([hidden]) .combat-panel,
+  .investigation-toast:not([hidden]){
+    animation:none!important;
+  }
+  :where(button:not(:disabled),[role="button"]:not([aria-disabled="true"])){
+    transition:none!important;
+  }
+  .nav-item::before,.nav-item svg{transition:none!important}
+  :where(.city-place-card,.gather-button):not(:disabled):hover{transform:none}
+}
