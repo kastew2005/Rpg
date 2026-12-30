@@ -1157,7 +1157,9 @@ function startForestCombat(kind){
   rat:{name:"Крыса",icon:"🐀",maxHp:3,damageMin:1,damageMax:2,xp:1,dropChance:.08,drop:"ratJunk"}
  };
  const nightBoosted=getTimePeriod()==="Ночь";
- activeEnemy={...templates[kind],kind,hp:templates[kind].maxHp,damageMultiplier:(templates[kind].damageMultiplier||1)*(nightBoosted?1.15:1),nightBoosted};
+ activeEnemy={...templates[kind],kind,hp:templates[kind].maxHp,damageMultiplier:(templates[kind].damageMultiplier||1)*(nightBoosted?1.15:1),nightBoosted,enemyActionCount:0,intent:"attack"};
+ if(kind==="keykeeper")activeEnemy.intent="prepare";
+ setEnemyIntent(activeEnemy.intent);
  combatRound=1;hiddenTurns=0;combatFinished=false;
  combatReturnFocus=document.activeElement instanceof HTMLElement?document.activeElement:null;
  const combatOverlay=document.querySelector("#combat-overlay"),gameShell=document.querySelector(".game-shell");
@@ -1203,6 +1205,29 @@ function updateCombatHud(){
  set("combat-hud-condition",conditions.length?conditions.join(" · "):"Нет особых эффектов");
 }
 function combatLog(message){document.querySelector("#combat-log").textContent=message;}
+function setEnemyIntent(intent){
+ if(!activeEnemy)return;
+ activeEnemy.intent=intent;
+ activeEnemy.intentKnown=Math.random()<.55;
+ const label={
+  rat:"Готовится к быстрому укусу",
+  gremlin:"Замахивается для удара",
+  keykeeper:intent==="prepare"?"Собирается с силами":"Готовит тяжёлый удар",
+  thornStalker:"Готовится к резкому наскоку"
+ };
+ const element=document.querySelector("#enemy-intent");if(!element)return;
+ element.dataset.intent=intent;
+ element.textContent=activeEnemy.intentKnown?"Намерение: "+(label[activeEnemy.kind]||"Готовится атаковать"):"Намерение неясно · следи за движениями";
+}
+function advanceEnemyIntent(){
+ if(!activeEnemy)return;
+ activeEnemy.enemyActionCount=(activeEnemy.enemyActionCount||0)+1;
+ if(activeEnemy.kind==="keykeeper"){
+  setEnemyIntent(activeEnemy.intent==="prepare"?"attack":"prepare");
+ }else{
+  setEnemyIntent("attack");
+ }
+}
 function finishCombat(victory){
  combatFinished=true;
  document.querySelector("#combat-actions").hidden=true;
@@ -1237,15 +1262,20 @@ function finishCombat(victory){
  renderCombatVitals();updateHealthHud();updateForestStatus();scheduleSave();
 }
 function enemyTurn(damageScale=1,forceHit=false){
+ if(activeEnemy.intent==="prepare"){
+  advanceEnemyIntent();
+  combatLog("Гремлин-ключник отступает на шаг и собирается с силами. Он не атакует в этот ход.");
+  return;
+ }
  if(hiddenTurns>0){
   hiddenTurns--;
   const healed=Math.min(2,maximumHealth-currentHealth);
   currentHealth+=healed;
   combatLog("Ты остаёшься незамеченным. Враг теряет тебя из виду, ты восстанавливаешь "+healed+" HP. Безопасных ходов осталось: "+hiddenTurns+".");
-  renderCombatVitals();updateHealthHud();return;
+  advanceEnemyIntent();renderCombatVitals();updateHealthHud();return;
  }
  if(!forceHit&&Math.random()<Math.min(.5,getSkillLevel("dodge")*.04)){
-  playCombatEffect(".player-combatant .combatant-art","dodge","УКЛОНЕНИЕ");combatLog("Ты уходишь от удара благодаря Шагу сумрака.");return;
+  playCombatEffect(".player-combatant .combatant-art","dodge","УКЛОНЕНИЕ");combatLog("Ты уходишь от удара благодаря Шагу сумрака.");advanceEnemyIntent();return;
  }
  const raw=activeEnemy.damageMin+Math.floor(Math.random()*(activeEnemy.damageMax-activeEnemy.damageMin+1));
  const enemyPower=activeEnemy.damageMultiplier||1;
@@ -1261,7 +1291,7 @@ function enemyTurn(damageScale=1,forceHit=false){
  renderCombatVitals();updateHealthHud();updateForestStatus();
  playCombatEffect(".player-combatant .combatant-art","hit","-"+damage+" HP");playPanelImpact();
  if(currentHealth<=0){finishCombat(false);return;}
- combatLog(message);
+ advanceEnemyIntent();combatLog(message);
 }
 function playerCombatAction(action){
  if(!activeEnemy||combatFinished)return;

@@ -905,3 +905,8 @@ body.combat-screen-open{overflow:hidden;overscroll-behavior:none}
 .combat-item-copy small{color:#c3ad89;font-size:9px;line-height:1.35}
 .combat-items-empty{margin:0;padding:10px;border:1px dashed #665238;color:#ad9d83;font-size:10px;line-height:1.5}
 @media(max-width:700px){.combat-items-list{grid-template-columns:1fr}.combat-items-panel{grid-column:1/-1}}
+
+.enemy-intent{max-width:180px;min-height:26px;margin:3px 0 0;padding:5px 7px;border:1px solid #80613d;background:linear-gradient(110deg,#35291b,#201b14);color:#e1c18b;font-size:9px;line-height:1.35;text-align:center}
+.enemy-intent[data-intent="prepare"]{border-color:#9b8052;color:#e8d39e}
+.enemy-intent[data-intent="attack"]{border-color:#875342;color:#e4a68d}
+@media(max-width:420px){.enemy-intent{max-width:150px;font-size:8px}}
