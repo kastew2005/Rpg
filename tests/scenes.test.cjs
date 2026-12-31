@@ -22,6 +22,8 @@ function check(){
    const positions=selector=>new Set([...document.querySelectorAll(selector)].map(el=>getComputedStyle(el).backgroundPosition));
    assert(positions(".portrait .likeness").size===6,"six distinct portraits");
    assert(document.querySelectorAll(".nav-item .etch").length===5,"navigation");
+   assert(!find("#title-screen").hidden && find("#continue-game").hidden,"initial menu");
+   find("#new-game").click();
    find("#character-name").value="Лира";
    find('[data-race="elf"]').click();
    find("#start-button").click();
@@ -54,9 +56,14 @@ function check(){
    assert(find(".tavern-room-art .mote").parentElement.offsetWidth>0,"tavern");
    assert(positions(".tavern-occupants .local-portrait").size===4,"four local portraits");
    const keeper=[...document.querySelectorAll("#place-actions button")].find(b=>b.textContent.includes("хозяином"));
-   keeper.click();keeper.click();
+   keeper.click();
+   assert(find("#talk").open,"dialog visible");
+   find("#choices button").click();
+   assert(!find("#transcript").hidden,"conversation history");
    assert(document.querySelectorAll(".investigation-witnesses .local-portrait").length===3,"witness conversations");
-   find(".investigation-witnesses button").click();
+   find("#choices button:not(.primary)").click();
+   assert(find("#speaker").textContent==="Старожил","source speaker");
+   find("#talk").close();
    assert(find(".witness-heading .local-portrait"),"source attribution");
    worldState.current="forest";
    renderAdventuresLocation();

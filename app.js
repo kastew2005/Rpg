@@ -98,6 +98,7 @@ function selectRace(key){const race=races[key];if(!race)return;selectedRace=key;
   // has finished changing the panel's geometry. Scroll after that layout settles.
   const reduceMotion=(document.documentElement?.dataset.motion==="off"||window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   window.setTimeout(()=>{
+    if(selectedRace!==key||!document.querySelector("#game-menu").hidden||document.querySelector("#play-view").hidden)return;
     const top=details.getBoundingClientRect().top+(window.scrollY||document.documentElement.scrollTop)-18;
     window.scrollTo({top:Math.max(0,top),behavior:reduceMotion?"auto":"smooth"});
   },420);}
@@ -131,8 +132,9 @@ function renderLocation(key){
  document.querySelector("#current-location-name").textContent=worldLocations[worldState.current].title;
  const travelButton=document.querySelector("#travel-button");
  travelButton.hidden=key===worldState.current||place.locked;
+ document.querySelector("#travel-label").textContent="В путь · "+place.title+" · 30 мин";
 
- locationButtons.forEach(button=>{const active=button.dataset.location===key;button.classList.toggle("is-selected",active);});
+ locationButtons.forEach(button=>{const active=button.dataset.location===key;button.classList.toggle("is-selected",active);button.setAttribute("aria-pressed",String(active));});
  document.querySelector("#location-kicker").textContent=place.kicker;
  document.querySelector("#location-title").textContent=place.title;
  document.querySelector("#location-state").textContent=place.state;
@@ -155,18 +157,19 @@ travelButton.addEventListener("click",()=>{
  if(isTravelling||worldState.selected===worldState.current)return;
  const destination=worldState.selected;
  if(!worldLocations[destination]||worldLocations[destination].locked)return;
- isTravelling=true;travelButton.disabled=true;
+ isTravelling=true;travelButton.disabled=true;travelButton.setAttribute("aria-busy","true");
  document.querySelector("#travel-fog").dataset.destination=destination;
  const fog=document.querySelector("#travel-fog");
  document.querySelector("#travel-destination").textContent="Направление: "+worldLocations[destination].title;
  fog.classList.remove("is-arriving");fog.classList.add("is-active");
  window.setTimeout(()=>{
   worldState.current=destination;
+  window.resetAdventureView?.();
   advanceGameTime(30);
   renderLocation(destination);
   document.querySelector("#current-location-name").textContent=worldLocations[destination].title;
   fog.classList.add("is-arriving");
-  window.setTimeout(()=>{fog.classList.remove("is-active","is-arriving");isTravelling=false;travelButton.disabled=false;saveGame();},650);
+  window.setTimeout(()=>{fog.classList.remove("is-active","is-arriving");isTravelling=false;travelButton.disabled=false;travelButton.removeAttribute("aria-busy");saveGame();},650);
  },2300);
 });
 locationAction.addEventListener("click",()=>{
@@ -479,7 +482,7 @@ function renderQuestJournal(){
   const empty=document.createElement("div");empty.className="quest-empty-state";
   const mark=document.createElement("span");mark.className="quest-empty-mark";mark.textContent=history?"📜":"✦";
   const title=document.createElement("strong");title.textContent=history?"Записей пока нет":"Пока нет активных заданий";
-  const copy=document.createElement("p");copy.textContent=history?"Здесь будут храниться выполненные, проваленные и оставленные задания.":"Новые поручения и сюжетные задания появятся по мере знакомства с жителями королевства.";
+  const copy=document.createElement("p");copy.textContent=history?"Здесь будут храниться выполненные, проваленные и оставленные задания.":"Слухи и показания жителей находятся в разделе «Улики и слухи».";
   empty.append(mark,title,copy);list.append(empty);return;
  }
  items.forEach(q=>{
@@ -707,6 +710,7 @@ const placeFeedback=document.querySelector("#place-feedback");
 function showPlaceFeedback(message){
  placeFeedback.textContent=message;
  placeFeedback.hidden=false;
+ window.actionMessage?.(placeFeedback);
 }
 function renderBuyerInventory(){
  const actions=document.querySelector("#place-actions");actions.replaceChildren();
@@ -754,7 +758,7 @@ function sellBuyerItem(all){
 function renderTavernInvestigationSummary(actions){
  const investigation=window.AshesInvestigation;
  if(!investigation)return;
- const previous=actions.querySelector(".investigation-entry-note");
+ const previous=actions.querySelector(".investigation-entry-note:not(.investigation-witnesses)");
  if(previous)previous.remove();
  const snapshot=investigation.getSnapshot();
  const panel=document.createElement("section");panel.className="investigation-entry-note";
@@ -796,7 +800,7 @@ function renderTavernWitnessButtons(actions){
   button.addEventListener("click",()=>{
    const current=investigation.getSnapshot();
    if(current.dialogueFlags["tavern_witness_"+witness.key])return;
-   investigation.setFlag("tavern_witness_"+witness.key,true);
+   if(!investigation.setFlag("tavern_witness_"+witness.key,true))return window.TavernUI.show(witness.name,witness.sourceId,"Журнал недоступен. Сначала восстанови его из резервной копии.");
    investigation.addSource({id:witness.sourceId,title:witness.source,description:witness.sourceDescription});
    investigation.addRumor({id:witness.rumorId,title:witness.rumorTitle,description:witness.rumorDescription,sourceId:witness.sourceId,status:"unverified"});
    const oldRumor=current.rumors.find(item=>item.id==="rumor-family-left-voluntarily");
@@ -806,12 +810,12 @@ function renderTavernWitnessButtons(actions){
    if(hasOld&&hasWorker)investigation.addContradiction("rumor-family-left-voluntarily","rumor-family-forced-out","Два свидетеля по-разному описывают отъезд прежней семьи: добровольный отъезд или вынужденное изгнание.");
    renderTavernInvestigationSummary(actions);
    renderTavernWitnessButtons(actions);
-   showPlaceFeedback(witness.dialogue+" Запись добавлена в расследование как неподтверждённое свидетельство.");
+   window.TavernUI.show(witness.name,witness.sourceId,witness.dialogue);
   });
   button.prepend(witnessPortrait(witness.sourceId));
   panel.append(button);
  });
- actions.append(panel);
+ actions.insertBefore(panel,actions.querySelector(".investigation-entry-note"));
 }
 function witnessPortrait(id){
  if(!["source-tavern-keeper","source-tavern-old-timer","source-tavern-former-worker","source-tavern-traveler"].includes(id))return null;
@@ -890,27 +894,32 @@ function openCityPlace(key){
    currentMana=maximumMana;updateManaHud();scheduleSave();showPlaceFeedback("Ты отдохнул у очага. Запас маны полностью восстановлен.");
   });
   const rumorButton=document.createElement("button");
+  window.TavernUI.reset();
+  rumorButton.id="innkeeper";
   rumorButton.type="button";rumorButton.className="place-action-button secondary";
-  rumorButton.textContent="Поговорить с хозяином таверны";
+  const keeperFlags=window.AshesInvestigation?.getSnapshot().dialogueFlags;
+  rumorButton.textContent=keeperFlags?.tavern_keeper_greeted&&!keeperFlags.tavern_estate_first_question
+   ?"Расспросить о старом поместье":"Поговорить с хозяином таверны";
+  const speak=(line,next)=>window.TavernUI.show("Хозяин таверны","source-tavern-keeper",line,next);
   rumorButton.addEventListener("click",()=>{
    const investigation=window.AshesInvestigation;
    if(!investigation){showPlaceFeedback("Сейчас не удаётся открыть записи расследования. Попробуй позже.");return;}
    const flags=investigation.getSnapshot().dialogueFlags||{};
    if(!flags.tavern_keeper_greeted){
-    investigation.setFlag("tavern_keeper_greeted",true);
+    if(!investigation.setFlag("tavern_keeper_greeted",true))return speak("Журнал недоступен. Сначала восстанови его из резервной копии.");
     investigation.addSource({id:"source-tavern-keeper",title:"Хозяин таверны",description:"Давно живёт в Златоборе, знает городские истории и собирает рассказы старожилов. Его сведения требуют проверки."});
-    showPlaceFeedback("Хозяин вытирает кружку и приветливо кивает. «Добро пожаловать в Златобор. Дорога нынче неспокойная. Если задержишься, у моего очага услышишь немало городских историй». За разговором он вскользь упоминает старое поместье на окраине.");
     rumorButton.textContent="Расспросить о старом поместье";
+    speak("Хозяин вытирает кружку и приветливо кивает. «Добро пожаловать в Златобор. Дорога нынче неспокойная. Если задержишься, у моего очага услышишь немало городских историй». За разговором он вскользь упоминает старое поместье на окраине.",rumorButton);
     return;
    }
    if(!flags.tavern_estate_first_question){
-    investigation.setFlag("tavern_estate_first_question",true);
+    if(!investigation.setFlag("tavern_estate_first_question",true))return speak("Журнал недоступен. Сначала восстанови его из резервной копии.");
     investigation.addRumor({id:"rumor-estate-prominent-family",title:"Прежняя влиятельная семья",description:"По словам хозяина таверны, когда-то в старом поместье жила влиятельная семья, имевшая вес в делах Златобора. Почему дом опустел, хозяин пока не знает. Сведения основаны на городских рассказах и не подтверждены.",sourceId:"source-tavern-keeper",status:"unverified"});
-    renderTavernInvestigationSummary(actions);renderTavernWitnessButtons(actions);showPlaceFeedback("«Поместье? Да, прежде там жила влиятельная семья. Не простые люди — к их слову прислушивались в городе. А потом дом опустел. Что именно случилось, я тебе сейчас не скажу: одни говорят одно, другие — совсем другое». Сведения записаны для дальнейшей проверки.");
-    rumorButton.textContent="Продолжить разговор";
+    renderTavernInvestigationSummary(actions);renderTavernWitnessButtons(actions);rumorButton.textContent="Продолжить разговор";
+    speak("«Поместье? Да, прежде там жила влиятельная семья. Не простые люди — к их слову прислушивались в городе. А потом дом опустел. Что именно случилось, я тебе сейчас не скажу: одни говорят одно, другие — совсем другое». Сведения записаны для дальнейшей проверки.",rumorButton);
     return;
    }
-   showPlaceFeedback("Хозяин пожимает плечами: «Я рассказал всё, что знаю наверняка. За подробностями лучше поговорить со старожилами и заглянуть в городской архив. Да и на рынке иной раз слышно занятное». Похоже, стоит проверить его слова в других местах.");
+   speak("Хозяин пожимает плечами: «Я рассказал всё, что знаю наверняка. За подробностями лучше поговорить со старожилами и заглянуть в городской архив. Да и на рынке иной раз слышно занятное». Похоже, стоит проверить его слова в других местах.");
   });
   const questButton=document.createElement("button");
   questButton.type="button";questButton.className="place-action-button secondary";questButton.textContent="Взять задание";
@@ -953,6 +962,7 @@ function renderInventory(){
  document.querySelector("#inventory-character-name").textContent=document.querySelector("#hero-display-name").textContent||"Путник";
  document.querySelector("#weapon-slot-hint").textContent=raceWeaponHints[raceKey]||"Оружие этой расы";
  const capacity=getInventoryCapacity();
+ document.querySelector("#empty-bag").hidden=inventoryState.items.slice(0,capacity).some(Boolean);
  const slots=document.querySelector("#inventory-slots");
  slots.replaceChildren();
  for(let index=0;index<capacity;index++){
@@ -1036,6 +1046,10 @@ function inspectInventorySlot(reference){
   actions.append(eat);
  }
  renderInventory();
+ if(!document.querySelector("#screen-inventory").hidden){
+  panel.focus({preventScroll:true});
+  panel.scrollIntoView({block:"nearest",behavior:"instant"});
+ }
 }
 document.querySelectorAll("[data-equipment-slot]").forEach(button=>button.addEventListener("click",()=>inspectInventorySlot("equipment:"+button.dataset.equipmentSlot)));
 renderInventory();
@@ -1119,7 +1133,7 @@ function updateForestStatus(){
 }
 function setForestFeedback(message){
  const el=document.querySelector("#forest-feedback");
- if(el)el.textContent=message;
+ if(el){el.textContent=message;window.actionMessage?.(el);}
 }
 function forestOdds(minutes){
  const period=getTimePeriod(minutes);
@@ -1537,7 +1551,7 @@ function initInvestigationJournal(){
   if(!s.notes.length)notes.append(make("p","investigation-empty","Личных заметок пока нет."));
   s.notes.slice().sort((a,b)=>b.updatedAt-a.updatedAt).forEach(note=>{const card=make("article","investigation-note-card");card.append(make("p","",note.text));if(note.important)card.append(make("span","investigation-important","★ Важная заметка"));const linked=records.find(x=>x.id===note.relatedId);if(linked)card.append(make("small","", "Связана с: "+linked.title));card.append(make("small","investigation-record-meta",formatTime(note.gameTime)));
    const actions=make("div","investigation-record-controls");const edit=make("button","investigation-inline-button","Изменить");edit.type="button";edit.addEventListener("click",()=>{editingNoteId=note.id;$("#investigation-note-text").value=note.text;$("#investigation-note-related").value=note.relatedId||"";$("#investigation-note-important").checked=note.important;$("#investigation-note-form button[type=submit]").textContent="Сохранить изменения";$("#investigation-note-text").focus();});
-   const del=make("button","investigation-inline-button","Удалить");del.type="button";del.addEventListener("click",()=>{if(window.confirm("Удалить эту личную заметку?"))api.deleteNote(note.id);});actions.append(edit,del);card.append(actions);notes.append(card);});
+   const del=make("button","investigation-inline-button danger","Удалить");del.type="button";del.addEventListener("click",()=>{if(window.confirm("Удалить эту личную заметку?"))api.deleteNote(note.id);});actions.append(edit,del);card.append(actions);notes.append(card);});
   const board=$("#investigation-board-list");board.replaceChildren();
   if(!s.links.length)board.append(make("p","investigation-empty","Пока нет собственных связей. Выбери две записи выше, чтобы соединить их."));
   s.links.forEach(link=>{const a=records.find(x=>x.id===link.fromId),b=records.find(x=>x.id===link.toId);const card=make("article","investigation-link-card");card.append(make("b","",(a&&a.title||"Запись")+" ↔ "+(b&&b.title||"Запись")),make("p","",link.label||"Связь без пояснения"));board.append(card);});
@@ -1546,7 +1560,7 @@ function initInvestigationJournal(){
   s.events.slice().sort((a,b)=>(a.gameTime.day-b.gameTime.day)||(a.gameTime.minutes-b.gameTime.minutes)||(a.createdAt-b.createdAt)).forEach(item=>{const row=make("article","investigation-timeline-item");row.append(make("small","",formatTime(item.gameTime)),make("b","",item.title),make("p","",item.description));timeline.append(row);});
   const unread=$("#investigation-unread");unread.hidden=!s.unreadCount;unread.querySelector("b").textContent=String(s.unreadCount);
   ["records","conflicts","changes"].forEach((key,i)=>{$("#investigation-notify-"+(i===0?"records":i===1?"conflicts":"changes")).checked=s.notificationPrefs[key==="records"?"newRecords":key==="conflicts"?"conflicts":"changes"];});
-  const nav=document.querySelector('.nav-item[data-screen="investigation"]');if(nav)nav.hidden=!(s.rumors.length||s.clues.length||s.documents.length);
+
  }
  function switchTab(tab){activeTab=tab;root.querySelectorAll("[data-investigation-tab]").forEach(b=>{const on=b.dataset.investigationTab===tab;b.classList.toggle("is-active",on);b.setAttribute("aria-pressed",String(on));});root.querySelectorAll("[data-investigation-pane]").forEach(p=>p.hidden=p.dataset.investigationPane!==tab);}
  root.querySelectorAll("[data-investigation-tab]").forEach(b=>b.addEventListener("click",()=>switchTab(b.dataset.investigationTab)));
@@ -1559,7 +1573,11 @@ function initInvestigationJournal(){
  $("#investigation-restore-backup").addEventListener("click",()=>{if(!window.confirm("Заменить текущий журнал последней резервной копией? Перед восстановлением текущее состояние будет сохранено отдельно, а исходная резервная копия останется нетронутой."))return;const ok=api.restoreBackup();$("#investigation-tool-status").textContent=ok?"Резервная копия восстановлена.":"Не удалось восстановить копию. Исходные данные не удалены.";});
  $("#investigation-export").addEventListener("click",()=>{try{const blob=new Blob([api.exportData()],{type:"application/json"}),url=URL.createObjectURL(blob),a=make("a");a.href=url;a.download="ashes-kingdom-investigation.json";document.body.append(a);a.click();a.remove();window.setTimeout(()=>URL.revokeObjectURL(url),1500);$("#investigation-tool-status").textContent="Файл экспорта подготовлен."; }catch(error){$("#investigation-tool-status").textContent="Экспорт не удался.";console.warn(error);}});
  $("#investigation-import-trigger").addEventListener("click",()=>$("#investigation-import-file").click());
- $("#investigation-import-file").addEventListener("change",async e=>{const file=e.target.files&&e.target.files[0];if(!file)return;try{const raw=await file.text();if(!window.confirm("Импорт заменит текущий журнал. Перед заменой будет создана резервная копия. Продолжить?"))return;const ok=api.importData(raw);$("#investigation-tool-status").textContent=ok?"Журнал импортирован.":"Файл не распознан или повреждён.";refresh();}catch(error){$("#investigation-tool-status").textContent="Не удалось прочитать файл.";console.warn(error);}finally{e.target.value="";}});
+ $("#investigation-import-file").addEventListener("change",async e=>{const file=e.target.files&&e.target.files[0];if(!file)return;
+  const trigger=$("#investigation-import-trigger");
+  trigger.disabled=true;trigger.setAttribute("aria-busy","true");
+  trigger.textContent="Чтение файла…";
+  try{const raw=await file.text();if(!window.confirm("Импорт заменит текущий журнал. Перед заменой будет создана резервная копия. Продолжить?"))return;const ok=api.importData(raw);$("#investigation-tool-status").textContent=ok?"Журнал импортирован.":"Файл не распознан или повреждён.";refresh();}catch(error){$("#investigation-tool-status").textContent="Не удалось прочитать файл.";console.warn(error);}finally{e.target.value="";trigger.disabled=false;trigger.removeAttribute("aria-busy");trigger.textContent="Импортировать журнал";}});
  [["records","newRecords"],["conflicts","conflicts"],["changes","changes"]].forEach(([id,key])=>$("#investigation-notify-"+id).addEventListener("change",()=>{const snapshot=api.getSnapshot();snapshot.notificationPrefs[key]= $("#investigation-notify-"+id).checked;api.setNotificationPrefs(snapshot.notificationPrefs);}));
  $("#investigation-unread").addEventListener("click",()=>api.markRead());
  refresh();
@@ -1577,11 +1595,13 @@ const gameNav=document.querySelector("#bottom-game-nav");
 if(gameNav){
  const navButtons=[...gameNav.querySelectorAll(".nav-item")];
  const screenPanels=[...document.querySelectorAll("[data-screen-panel]")];
- const screenScrollPositions={map:0,adventures:0,inventory:0,character:0,investigation:0,settings:0};
+ const screenScrollPositions={map:0,adventures:0,inventory:0,character:0,investigation:0};
  let activeScreen="map";
- let lastMainScreen="map";
+ window.resetAdventureView=()=>{screenScrollPositions.adventures=0;};
+
  let uiAudioContext=null;
  function playNavigationSound(){
+  if(!document.querySelector("#nav-sound").checked)return;
   try{
    const AudioContextClass=window.AudioContext||window.webkitAudioContext;
    if(!AudioContextClass)return;
@@ -1603,9 +1623,12 @@ if(gameNav){
  function switchGameScreen(key){
   const target=screenPanels.find(panel=>panel.dataset.screenPanel===key);
   if(!target)return;
-  if(key===activeScreen&&!target.hidden)return;
-  if(activeScreen!=="settings")screenScrollPositions[activeScreen]=window.scrollY||0;
-  if(key==="settings"&&activeScreen!=="settings")lastMainScreen=activeScreen;
+  if(key===activeScreen&&!target.hidden){
+   window.scrollTo({top:0,behavior:"instant"});
+   return;
+  }
+  screenScrollPositions[activeScreen]=window.scrollY||0;
+
   const previousIndex=navButtons.findIndex(b=>b.dataset.screen===activeScreen);
   const nextIndex=navButtons.findIndex(b=>b.dataset.screen===key);
   target.dataset.direction=nextIndex<previousIndex?"back":"forward";
@@ -1626,29 +1649,14 @@ if(gameNav){
    if(active)button.setAttribute("aria-current","page");
    else button.removeAttribute("aria-current");
   });
-  window.requestAnimationFrame(()=>window.scrollTo({top:screenScrollPositions[key]||0,behavior:"instant"}));
+  window.requestAnimationFrame(()=>{
+   if(activeScreen===key)window.scrollTo({top:screenScrollPositions[key]||0,behavior:"instant"});
+  });
  }
  navButtons.forEach(button=>button.addEventListener("click",()=>{
   playNavigationSound();
   switchGameScreen(button.dataset.screen);
  }));
- const settingsButton=document.querySelector("#settings-open-button");
- const settingsBackButton=document.querySelector("#settings-back-button");
- if(settingsButton)settingsButton.addEventListener("click",()=>{
-  playNavigationSound();
-  switchGameScreen("settings");
-  if(settingsBackButton)settingsBackButton.focus();
- });
- if(settingsBackButton)settingsBackButton.addEventListener("click",()=>{
-  switchGameScreen(lastMainScreen);
-  const previous=navButtons.find(button=>button.dataset.screen===lastMainScreen);
-  if(previous)previous.focus();
- });
- document.addEventListener("keydown",event=>{
-  if(event.key==="Escape"&&activeScreen==="settings"){
-   switchGameScreen(lastMainScreen);
-  }
- });
 }
 // Restore only after all gameplay state and UI handlers are initialized.
 const restoredFromSave=restoreGame();

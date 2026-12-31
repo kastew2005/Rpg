@@ -13,10 +13,68 @@
   <link rel="stylesheet" href="./polish.css?v=2">
   <link rel="stylesheet" href="./scenery.css?v=1">
   <link rel="stylesheet" href="./atlas.css?v=1">
+  <link rel="stylesheet" href="./mobile.css?v=1">
 </head>
 <body>
   <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
+  <main id="title-screen" class="title-screen" hidden>
+    <div class="title-card">
+      <div class="title-art">
+        <img src="./assets/app-icon.svg" alt="" width="58" height="58">
+        <h1>Пепел <em>королевства</em></h1>
+      </div>
+      <div class="title-actions">
+        <p id="hero-summary" role="status"></p>
+        <button type="button" class="ui-button primary" id="continue-game">Продолжить</button>
+        <button type="button" class="ui-button" id="new-game" aria-describedby="hero-summary">Новая игра</button>
+        <button type="button" class="ui-button" id="retry-save" hidden>Повторить загрузку</button>
+        <div class="title-links">
+          <button type="button" class="ui-button ghost" id="title-settings">Настройки</button>
+          <button type="button" class="ui-button ghost" id="about-open">Об игре</button>
+        </div>
+      </div>
+    </div>
+  </main>
+  <dialog class="sheet" id="about-game" aria-labelledby="about-title">
+    <h2 id="about-title">Пепел королевства</h2>
+    <p>В «Мире» выбери место и отправляйся в путь. В «Делах» исследуй лес или загляни в таверну Златобора. Свидетельства ищи в «Журнале».</p>
+    <p>У игры один герой. Прогресс хранится в этом браузере на устройстве. Очистка данных сайта может удалить сохранение.</p>
+    <form method="dialog"><button class="ui-button primary">Назад</button></form>
+  </dialog>
+  <dialog class="sheet preferences" id="screen-settings" aria-labelledby="settings-title">
+    <div class="sheet-heading">
+      <h2 id="settings-title">Настройки</h2>
+      <form method="dialog"><button class="ui-button ghost" id="settings-back-button">Назад</button></form>
+    </div>
+    <fieldset><legend>Звук</legend>
+      <label class="switch-row">Звук при смене раздела<input id="nav-sound" type="checkbox" role="switch" checked></label>
+    </fieldset>
+    <fieldset><legend>Интерфейс и доступность</legend>
+      <label class="switch-row">Крупный текст для чтения<input id="large-text" type="checkbox" role="switch"></label>
+      <p class="sample">Так будут выглядеть реплики, описания и записи в журнале.</p>
+      <label class="switch-row">Анимации и частицы<input type="checkbox" role="switch" id="scene-motion" checked aria-describedby="motion-hint"></label>
+      <p id="motion-hint" hidden>Движение отключено в настройках устройства.</p>
+    </fieldset>
+    <p id="preferences-status" role="status">Изменения сохраняются автоматически.</p>
+    <button class="ui-button" id="return-title" type="button">Главное меню</button>
+  </dialog>
+  <dialog class="sheet talk" id="talk" aria-labelledby="speaker">
+    <div class="sheet-heading">
+      <div id="speaker"></div>
+      <form method="dialog"><button class="ui-button ghost" autofocus>Закрыть</button></form>
+    </div>
+    <div class="talk-scroll" tabindex="0" role="region" aria-label="Беседа">
+      <p id="reply" aria-live="polite"></p>
+      <div id="choices" aria-label="Продолжение беседы"></div>
+      <details id="transcript" hidden>
+        <summary>Предыдущие реплики</summary>
+        <div id="lines"></div>
+      </details>
+    </div>
+  </dialog>
+  <div id="play-view">
   <main class="creation-shell">
+    <button class="ui-button ghost" id="creation-back" type="button">← В меню</button>
     <header class="masthead">
       <div class="sigil" aria-hidden="true"><img src="./assets/app-icon.svg" alt="" width="50" height="50"></div>
       <p class="eyebrow">ЛЕТОПИСЬ ПЕПЕЛЬНОГО КОРОЛЕВСТВА</p>
@@ -70,14 +128,6 @@
       </div>
     </section>
 
-    <footer class="start-area" id="start-area" hidden>
-      <p class="start-caption" id="start-caption">ТВОЯ ИСТОРИЯ ЖДЁТ</p>
-      <button class="start-button" id="start-button" type="button">
-        <span>Начать</span><span class="start-arrow" aria-hidden="true">➜</span>
-      </button>
-      <p class="start-note">Начало приключения пока не подключено</p>
-    </footer>
-
     <section class="details-section" id="race-details" aria-live="polite" aria-labelledby="details-title" hidden>
       <div class="details-topline"><span class="step">III</span><p class="eyebrow">ОСОБЕННОСТИ ПРОИСХОЖДЕНИЯ</p></div>
       <div class="details-heading"><div><p class="eyebrow" id="details-kicker">РАСА</p><h2 id="details-title"></h2></div><span class="details-emblem" aria-hidden="true">✧</span></div>
@@ -88,6 +138,14 @@
         <div class="trait-panel drawback-panel"><h3><span>−</span> Недостатки</h3><ul id="race-cons"></ul></div>
       </div>
     </section>
+
+    <footer class="start-area" id="start-area" hidden>
+      <p class="start-caption" id="start-caption">ТВОЯ ИСТОРИЯ ЖДЁТ</p>
+      <button class="start-button" id="start-button" type="button">
+        <span>Начать</span><span class="start-arrow" aria-hidden="true">➜</span>
+      </button>
+      <p class="start-note">Прогресс сохраняется на этом устройстве.</p>
+    </footer>
 
     <div class="bottom-ornament" aria-hidden="true"><span></span> ✦ <span></span></div>
   </main>
@@ -100,8 +158,9 @@
         <div class="vital-row mana"><div class="vital-label"><span>✧</span> Мана <b id="mana-value">100 / 100</b></div><div class="vital-track"><span style="width:100%"></span></div></div>
         <div class="vital-row energy"><div class="vital-label"><span>⚡</span> Энергия <b id="energy-value">100 / 100</b></div><div class="vital-track"><span style="width:100%"></span></div></div>
       </div>
-      <div class="gold-purse"><span class="coin-icon" aria-hidden="true"><span class="loot item-texture" data-item="gold"></span></span><div><small>ТВОИ ДЕНЬГИ</small><strong>0 <em>золота</em></strong><div class="game-clock" data-period="день" aria-label="Игровое время"><span class="game-clock-symbol" id="game-clock-icon">☼</span><span class="game-clock-time" id="game-clock-time">08:00</span><span class="game-clock-period" id="game-clock-period">День</span><small id="game-clock-day">День 1</small></div><small class="save-status" id="save-status" role="status">● Автосохранение</small></div></div>
+      <div class="gold-purse"><span class="coin-icon" aria-hidden="true"><span class="loot item-texture" data-item="gold"></span></span><div><small>ТВОИ ДЕНЬГИ</small><strong>0 <em>золота</em></strong></div></div>
       <button type="button" class="settings-open-button" id="settings-open-button" aria-label="Открыть настройки" title="Настройки"><span aria-hidden="true">⚙</span><small>Настройки</small></button>
+      <div class="hud-footer"><div class="game-clock" data-period="день" aria-label="Игровое время"><span class="game-clock-symbol" id="game-clock-icon">☼</span><span class="game-clock-time" id="game-clock-time">08:00</span><span class="game-clock-period" id="game-clock-period">День</span><small id="game-clock-day">День 1</small></div><small class="save-status" id="save-status" role="status">● Автосохранение</small></div>
     </header>
     <section class="world-map-section game-screen is-active" id="screen-map" data-screen-panel="map" aria-label="Карта королевства">
       <div class="map-heading"><div><p class="eyebrow">ЗЕМЛИ, ПОМНЯЩИЕ СТАРЫХ КОРОЛЕЙ</p><h2>Карта королевства</h2></div><span class="map-compass" aria-label="Север">N <b>✥</b></span></div>
@@ -124,15 +183,16 @@
         <div id="map-overlay-note" role="status">Выбери место на карте</div>
         <button id="map-zoom" type="button" aria-controls="map-frame" aria-pressed="false">Увеличить</button>
       </div>
-      <button class="travel-button" id="travel-button" type="button" hidden><span>В путь</span><b aria-hidden="true">➜</b></button>
+      <button class="travel-button" id="travel-button" type="button" hidden><span id="travel-label">В путь</span><b aria-hidden="true">➜</b></button>
+      <button class="location-action" id="location-action" type="button" hidden>Исследовать</button>
       <button class="location-details-toggle" id="location-details-toggle" type="button" aria-expanded="false" aria-controls="location-panel"><span class="details-toggle-icon">＋</span><span>Подробнее о месте</span><span class="details-toggle-chevron">⌄</span></button>
       <div class="location-panel" id="location-panel" aria-live="polite" hidden>
         <div class="location-panel-top"><div><p class="eyebrow" id="location-kicker">ЦЕНТРАЛЬНЫЙ ГОРОД</p><h3 id="location-title">Златобор</h3></div><span class="location-state open" id="location-state">ДОСТУПНО</span></div>
         <p class="location-description" id="location-description">Главный город приграничья. За каменными стенами расположились рынок, торговые ряды, кузницы и постоялые дворы. Здесь можно встретить торговцев, купцов и других жителей королевства.</p>
         <div class="location-details" id="location-details"><span>◆ Рынок и лавки</span><span>◆ Торговцы и купцы</span><span>◆ Городские улицы</span></div>
-        <div class="location-action-row"><p id="location-hint">Безопасное место, где начинается твоё путешествие.</p><button class="location-action" id="location-action" type="button" hidden>Исследовать</button></div>
+        <div class="location-action-row"><p id="location-hint">Безопасное место, где начинается твоё путешествие.</p></div>
       </div>
-      <p class="map-footnote">Неизведанные земли скрыты туманом. Чтобы открыть новые пути, придётся исследовать доступные места и находить ключевые предметы.</p>
+      <p class="map-footnote">Выбери место на карте. После прибытия открой «Дела».</p>
     </section>
     <section class="game-screen adventures-screen" id="screen-adventures" data-screen-panel="adventures" aria-labelledby="adventures-title" hidden>
       <div class="adventures-heading"><div><p class="eyebrow">ПРОИСХОДЯЩЕЕ ВОКРУГ</p><h2 id="adventures-title">Приключения</h2></div><span class="adventure-location" id="adventure-location-name">Златобор</span></div>
@@ -146,7 +206,7 @@
           <button class="city-place-card" type="button" data-city-place="tavern"><span class="city-place-icon">♨</span><span class="city-place-copy"><strong>Таверна</strong><small>Отдых, слухи и свидетели</small></span><span class="city-place-arrow">›</span></button>
           <button class="city-place-card" type="button" data-city-place="home"><span class="city-place-icon">⌂</span><span class="city-place-copy"><strong>Дом</strong><small>Сон и восстановление сил</small></span><span class="city-place-arrow">›</span></button>
         </div>
-        <section class="city-place-detail" id="city-place-detail" aria-live="polite" hidden>
+        <section class="city-place-detail" id="city-place-detail" hidden>
           <button class="place-back-button" id="place-back-button" type="button">← Все места</button>
           <p class="eyebrow" id="place-kicker">ГОРОДСКОЕ МЕСТО</p><h3 id="place-title">Скупщик</h3>
           <p class="city-place-description" id="place-description"></p>
@@ -188,6 +248,15 @@
         <div><p class="eyebrow">СНАРЯЖЕНИЕ И ВЕЩИ</p><h2 id="inventory-title">Инвентарь</h2></div>
         <span class="inventory-count" id="inventory-count">0 / 10</span>
       </div>
+      <section class="backpack-inventory-section">
+        <div class="backpack-heading"><div><h3>Сумка</h3><p>Предметы, которые ты носишь с собой</p></div><span id="bag-capacity">10 ячеек</span></div>
+        <p id="empty-bag" hidden>Сумка пуста. В Дремучем лесу можно собрать травы и ягоды.</p>
+        <div class="inventory-slots" id="inventory-slots" aria-label="Ячейки инвентаря"></div>
+      </section>
+      <section class="item-inspection" id="item-inspection" tabindex="-1" aria-live="polite">
+        <div class="inspection-icon" id="inspection-icon">✧</div>
+        <div class="inspection-copy"><p class="eyebrow" id="inspection-kicker">ОСМОТР ПРЕДМЕТА</p><h3 id="inspection-title">Выбери ячейку</h3><p id="inspection-description">Нажми на слот экипировки или сумки, чтобы посмотреть его содержимое и свойства.</p><div class="inspection-actions" id="inspection-actions"></div></div>
+      </section>
       <div class="inventory-upper">
         <section class="character-display" aria-label="Внешний вид персонажа">
           <div class="character-display-heading"><span>ПЕРСОНАЖ</span><span id="inventory-character-race">—</span></div>
@@ -212,14 +281,6 @@
           </div>
         </section>
       </div>
-      <section class="backpack-inventory-section">
-        <div class="backpack-heading"><div><h3>Сумка</h3><p>Предметы, которые ты носишь с собой</p></div><span id="bag-capacity">10 ячеек</span></div>
-        <div class="inventory-slots" id="inventory-slots" aria-label="Ячейки инвентаря"></div>
-      </section>
-      <section class="item-inspection" id="item-inspection" aria-live="polite">
-        <div class="inspection-icon" id="inspection-icon">✧</div>
-        <div class="inspection-copy"><p class="eyebrow" id="inspection-kicker">ОСМОТР ПРЕДМЕТА</p><h3 id="inspection-title">Выбери ячейку</h3><p id="inspection-description">Нажми на слот экипировки или сумки, чтобы посмотреть его содержимое и свойства.</p><div class="inspection-actions" id="inspection-actions"></div></div>
-      </section>
     </section>
     <section class="game-screen character-screen" id="screen-character" data-screen-panel="character" aria-labelledby="character-title" hidden>
       <header class="progression-heading">
@@ -248,7 +309,7 @@
         <div><p class="eyebrow">ПАМЯТЬ О ПУТИ</p><h2 id="investigation-title">Журнал</h2><p class="investigation-intro">Задания, события, заметки и материалы расследований — всё в одном месте.</p></div>
         <button type="button" class="investigation-unread" id="investigation-unread" hidden>Новые записи: <b>0</b> · отметить прочитанными</button>
       </header>
-      <div class="investigation-tabs" role="tablist" aria-label="Разделы журнала">
+      <div class="investigation-tabs" role="group" aria-label="Разделы журнала">
         <button type="button" class="investigation-tab" data-investigation-tab="quests" aria-pressed="false">Задания</button>
         <button type="button" class="investigation-tab is-active" data-investigation-tab="records" aria-pressed="true">Улики и слухи</button>
         <button type="button" class="investigation-tab" data-investigation-tab="notes" aria-pressed="false">Мои заметки</button>
@@ -296,12 +357,6 @@
       </section>
     </section>
 
-    <section class="game-screen future-screen" id="screen-settings" data-screen-panel="settings" aria-labelledby="settings-title" hidden>
-      <button type="button" class="settings-back-button" id="settings-back-button">← Назад</button>
-      <div class="future-screen-icon">⚙</div><p class="eyebrow">ПАРАМЕТРЫ ИГРЫ</p><h2 id="settings-title">Настройки</h2>
-      <label class="motion-choice"><input type="checkbox" id="scene-motion" checked> Анимации и частицы</label>
-      <p id="motion-hint" hidden>Движение отключено в настройках устройства.</p>
-    </section>
     <nav class="bottom-game-nav" id="bottom-game-nav" aria-label="Основная навигация">
       <button class="nav-item is-active" type="button" data-screen="map" aria-label="Мир" aria-current="page">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg><span>Мир</span>
@@ -319,6 +374,7 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5M8 10.8h5.6M10.8 8v5.6"/></svg><span>Журнал</span>
       </button>
     </nav>
+  <div id="action-message" hidden></div>
   <div id="investigation-toast" class="investigation-toast" role="status" aria-live="polite" hidden></div>
   </main>
   <section class="combat-overlay" id="combat-overlay" hidden aria-modal="true" role="dialog" aria-labelledby="combat-title" aria-describedby="combat-log">
@@ -362,9 +418,11 @@
     </div>
   </section>
   <div class="travel-fog" id="travel-fog" aria-hidden="true"><div class="travel-scene"><div class="travel-horizon"></div><div class="travel-trees"></div><div class="travel-trail"></div><div class="travel-particles"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div><div class="travel-fog-copy"><span class="travel-compass">✦</span><p>Путь сквозь туман</p><small id="travel-destination">Королевство меняется вокруг тебя…</small><div class="travel-progress"><i></i></div></div></div>
+  </div>
   <script src="./atlas.js?v=1" defer></script>
-  <script src="./scenery.js?v=1" defer></script>
-  <script src="./app.js?v=atlas-1" defer></script>
+  <script src="./scenery.js?v=2" defer></script>
+  <script src="./app.js?v=touch-1" defer></script>
   <script src="./investigation.js?v=2" defer></script>
+  <script src="./mobile.js?v=1" defer></script>
 </body>
 </html>
