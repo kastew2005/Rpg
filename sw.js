@@ -1,10 +1,10 @@
-const CACHE_NAME="ashes-kingdom-v39";
+const CACHE_NAME="ashes-kingdom-v40";
 const APP_SHELL=[
  "./",
  "./index.html",
  "./styles.css?v=full-combat-screen-1",
  "./polish.css?v=2",
- "./visual-system.css?v=2",
+ "./visual-system.css?v=3",
  "./app.js?v=full-combat-screen-1",
  "./investigation.js?v=2",
  "./manifest.webmanifest",
@@ -20,7 +20,7 @@ const REQUIRED_SHELL=[
  "./index.html",
  "./styles.css?v=full-combat-screen-1",
  "./polish.css?v=2",
- "./visual-system.css?v=2",
+ "./visual-system.css?v=3",
  "./app.js?v=full-combat-screen-1",
  "./investigation.js?v=2"
 ];
