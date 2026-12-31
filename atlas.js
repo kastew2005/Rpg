@@ -28,6 +28,9 @@ window.Atlas=(()=>{
   health:"M12 21 3 12Q-1 5 6 4q4-1 6 4 3-5 6-4 7 1 3 8z",
   mana:"M12 2 4 10l8 12 8-12zM4 10h16M12 2v20",
   energy:"M14 1 4 14h7l-1 9 10-14h-7z",
+  sun:"M12 7a5 5 0 1 0 .1 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2",
+  moon:"M19 18A10 10 0 0 1 8 3Q4 17 19 18z M16 3v6m-3-3h6",
+  horizon:"M2 16h20M6 16a6 6 0 0 1 12 0M12 3v4M3 7l3 3m12 0 3-3M5 20h14",
   compass:"M2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0M16 7l-2 7-7 3 3-7z"
  };
  function glyph(name){
@@ -85,5 +88,5 @@ window.Atlas=(()=>{
   frame.scrollTop=drag.y-e.clientY;
  });
  frame.addEventListener("lostpointercapture",()=>{drag=null;frame.querySelector(".map-canvas").classList.remove("dragging")});
- return {pin,equipment};
+ return {pin,equipment,glyph};
 })();

@@ -11,6 +11,7 @@ const APP_SHELL=[
  "./app.js?v=atlas-1",
  "./investigation.js?v=2",
  "./manifest.webmanifest",
+ "./assets/locals.webp",
  "./assets/heroes.webp",
  "./assets/figures.webp",
  "./assets/city.webp",

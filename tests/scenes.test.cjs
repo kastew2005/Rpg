@@ -16,7 +16,7 @@ function check(){
     const image=find("#preload-"+name);
     assert(image.complete && image.naturalWidth===1086 && image.naturalHeight===478,name+" panorama");
    }
-   for(const name of ["heroes","figures","foes","loot","realm"]){
+   for(const name of ["heroes","figures","foes","loot","realm","locals"]){
     assert(find("#preload-"+name).naturalWidth>0,name+" artwork");
    }
    const positions=selector=>new Set([...document.querySelectorAll(selector)].map(el=>getComputedStyle(el).backgroundPosition));
@@ -52,6 +52,12 @@ function check(){
    find('[data-screen="adventures"]').click();
    find('[data-city-place="tavern"]').click();
    assert(find(".tavern-room-art .mote").parentElement.offsetWidth>0,"tavern");
+   assert(positions(".tavern-occupants .local-portrait").size===4,"four local portraits");
+   const keeper=[...document.querySelectorAll("#place-actions button")].find(b=>b.textContent.includes("хозяином"));
+   keeper.click();keeper.click();
+   assert(document.querySelectorAll(".investigation-witnesses .local-portrait").length===3,"witness conversations");
+   find(".investigation-witnesses button").click();
+   assert(find(".witness-heading .local-portrait"),"source attribution");
    worldState.current="forest";
    renderAdventuresLocation();
    advanceGameTime(12*60);
@@ -74,7 +80,7 @@ function check(){
  });
 }
 try{
- const preload=["city","forest","tavern","heroes","figures","foes","loot","realm"].map(name=>'<img hidden id="preload-'+name+'" src="./assets/'+name+'.webp">').join("");
+ const preload=["city","forest","tavern","heroes","figures","foes","loot","realm","locals"].map(name=>'<img hidden id="preload-'+name+'" src="./assets/'+name+'.webp">').join("");
  const source=fs.readFileSync("index.html","utf8");
  fs.writeFileSync(file,source.replace("</body>",preload+"<script>("+check.toString()+")()</script></body>"),{flag:"wx"});
  for(const width of [390,1280]){

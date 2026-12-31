@@ -256,7 +256,7 @@ function updateGameClockHud(){
  if(time)time.textContent=String(hour).padStart(2,"0")+":"+String(minute).padStart(2,"0");
  if(period)period.textContent=getTimePeriod();
  if(day)day.textContent="День "+gameDay;
- if(icon)icon.textContent=hour>=5&&hour<19?"☼":hour>=19&&hour<20?"◒":"☾";
+ if(icon&&window.Atlas)icon.replaceChildren(window.Atlas.glyph(hour<5||hour>=20?"moon":hour===5||hour===19?"horizon":"sun"));
  const clock=document.querySelector(".game-clock");if(clock)clock.dataset.period=getTimePeriod().toLowerCase();
 }
 function advanceGameTime(minutes,options={}){
@@ -808,9 +808,16 @@ function renderTavernWitnessButtons(actions){
    renderTavernWitnessButtons(actions);
    showPlaceFeedback(witness.dialogue+" Запись добавлена в расследование как неподтверждённое свидетельство.");
   });
+  button.prepend(witnessPortrait(witness.sourceId));
   panel.append(button);
  });
  actions.append(panel);
+}
+function witnessPortrait(id){
+ if(!["source-tavern-keeper","source-tavern-old-timer","source-tavern-former-worker","source-tavern-traveler"].includes(id))return null;
+ const face=makeSprite("local-portrait");
+ face.dataset.person=id;
+ return face;
 }
 function createTavernInterior(){
  const scene=document.createElement("section");scene.className="tavern-interior";scene.setAttribute("aria-label","Зал таверны");
@@ -821,10 +828,15 @@ function createTavernInterior(){
  const roomCaption=document.createElement("div");roomCaption.className="tavern-room-caption";roomCaption.textContent="У очага можно согреться и перевести дух. За соседними столами обсуждают новости Златобора.";
  window.AshesArt?.atmosphere(room,"tavern");
  const occupants=document.createElement("div");occupants.className="tavern-occupants";
- const people=[["♨","Хозяин таверны","За стойкой · знает городские истории"],["◉","Старожил","У очага · помнит прежний Златобор"],["⌁","Бывший работник","У дальнего стола · не любит лишних вопросов"],["✧","Путешественник","У окна · собирает дорожные байки"]];
- people.forEach(([symbol,name,detail])=>{
+ const people=[
+  ["keeper","Хозяин таверны","За стойкой · знает городские истории"],
+  ["old-timer","Старожил","У очага · помнит прежний Златобор"],
+  ["former-worker","Бывший работник","У дальнего стола · не любит лишних вопросов"],
+  ["traveler","Путешественник","У окна · собирает дорожные байки"]
+ ];
+ people.forEach(([person,name,detail])=>{
   const card=document.createElement("div");card.className="tavern-occupant";
-  const mark=document.createElement("span");mark.className="tavern-occupant-mark";mark.textContent=symbol;
+  const mark=witnessPortrait("source-tavern-"+person);
   const copy=document.createElement("span");copy.className="tavern-occupant-copy";
   const title=document.createElement("strong");title.textContent=name;
   const note=document.createElement("small");note.textContent=detail;
@@ -989,7 +1001,8 @@ function inspectInventorySlot(reference){
   kicker.textContent=isEquipment?"СЛОТ ЭКИПИРОВКИ":"ЯЧЕЙКА СУМКИ";
   title.textContent=isEquipment?equipmentLabels[key]:"Ячейка "+(Number(key)+1);
   description.textContent=isEquipment?"Здесь пока ничего нет. Когда найдёшь подходящий предмет, его можно будет экипировать в этот слот.":"Эта ячейка пуста. Найденные предметы будут появляться здесь.";
-  icon.textContent=isEquipment?"◇":"＋";
+  if(isEquipment&&window.Atlas)icon.replaceChildren(window.Atlas.glyph(key==="backpack"?"inventory":key));
+  else icon.textContent="＋";
  }
  const actions=document.querySelector("#inspection-actions");
  actions.replaceChildren();
@@ -1497,7 +1510,10 @@ function initInvestigationJournal(){
  function addRecordCard(item){
   const card=make("article","investigation-record");const top=make("div","investigation-record-top");
   top.append(make("span","investigation-record-category",categoryName[item.category]||"Запись"),make("span","investigation-record-status status-"+item.status,statusName[item.status]));
-  card.append(top,make("h4","",item.title),make("p","investigation-record-description",item.description||"Описание пока отсутствует."));
+  const face=witnessPortrait(item.category==="sources"?item.id:item.sourceId);
+  const title=make("h4","",item.title);
+  if(face){title.className="witness-heading";title.prepend(face);}
+  card.append(top,title,make("p","investigation-record-description",item.description||"Описание пока отсутствует."));
   const source=item.sourceId?allRecords().find(x=>x.id===item.sourceId):null;
   card.append(make("small","investigation-record-meta",(source?"Источник: "+source.title+" · ":"")+formatTime(item.gameTime)));
   const controls=make("div","investigation-record-controls");const select=make("select","investigation-status-select");select.setAttribute("aria-label","Изменить статус записи");

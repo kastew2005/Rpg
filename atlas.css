@@ -87,3 +87,18 @@ html[data-motion="on"] .inspection-icon .loot{animation:open-card .22s ease-out}
 @keyframes open-card{from{opacity:.3;transform:translateY(6px)}to{opacity:1;transform:none}}
 html[data-motion="on"] .nav-item.is-active .etch{animation:sigil-in .27s ease-out}
 @keyframes sigil-in{from{transform:translateY(3px) scale(.87)}to{transform:translateY(-1px) scale(1)}}
+.masthead .sigil{width:54px;height:54px;transform:none;border-radius:13px;animation:none}
+.masthead .sigil img{border-radius:11px}
+.local-portrait{display:inline-block;flex:none;width:44px;height:44px;border:1px solid #bc9863;box-shadow:0 0 0 2px #15110c;border-radius:50%;background:url("./assets/locals.webp") 0 0/200% 200%}
+.local-portrait[data-person="source-tavern-old-timer"]{background-position:100% 0}
+.local-portrait[data-person="source-tavern-former-worker"]{background-position:0 100%}
+.local-portrait[data-person="source-tavern-traveler"]{background-position:100% 100%}
+.witness-heading{display:flex;align-items:center;gap:12px}
+.investigation-witnesses .local-portrait{width:30px;height:30px;vertical-align:middle;margin-right:10px}
+.tavern-occupant-copy strong{font-size:13px}
+.tavern-occupant-copy small{font-size:10px}
+.game-clock-symbol .etch{width:18px;height:18px}
+.map-legend .legend-dot.discovered{background:#ffdf91;box-shadow:0 0 0 2px #ffdf9155}
+.map-legend .legend-dot.available{background:#c78d53}
+.map-legend .legend-dot.hidden{background:#a9a599}
+@media(max-width:600px){.tavern-occupants{grid-template-columns:1fr}}

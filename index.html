@@ -18,7 +18,7 @@
   <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
   <main class="creation-shell">
     <header class="masthead">
-      <div class="sigil" aria-hidden="true"><span>✦</span></div>
+      <div class="sigil" aria-hidden="true"><img src="./assets/app-icon.svg" alt="" width="50" height="50"></div>
       <p class="eyebrow">ЛЕТОПИСЬ ПЕПЕЛЬНОГО КОРОЛЕВСТВА</p>
       <h1>Создание <em>персонажа</em></h1>
       <p class="intro">Выбери происхождение. Оно определит не только твою внешность, но и дар, с которым ты встретишь этот мир.</p>
@@ -107,7 +107,7 @@
       <div class="map-heading"><div><p class="eyebrow">ЗЕМЛИ, ПОМНЯЩИЕ СТАРЫХ КОРОЛЕЙ</p><h2>Карта королевства</h2></div><span class="map-compass" aria-label="Север">N <b>✥</b></span></div>
       <div class="current-location" aria-live="polite"><span class="current-location-icon">⌖</span><span>ТЫ НАХОДИШЬСЯ:</span><strong id="current-location-name">Златобор</strong></div>
       <div class="map-legend" aria-label="Обозначения карты">
-        <span><i class="legend-dot discovered"></i> Изучено</span><span><i class="legend-dot available"></i> Доступно</span><span><i class="legend-dot hidden"></i> Неизведано</span>
+        <span><i class="legend-dot discovered"></i> Ты здесь</span><span><i class="legend-dot available"></i> Доступно</span><span><i class="legend-dot hidden"></i> Закрыто</span>
       </div>
       <div class="map-frame" id="map-frame" tabindex="0" role="region" aria-label="Карта королевства">
        <div class="map-canvas">
@@ -142,9 +142,9 @@
         <div class="vista" data-scene="city"><img class="location-art city-location-art" src="./assets/city.webp" width="1086" height="478" alt="Каменные стены, башни и крыши приграничного города Златобор" loading="lazy" decoding="async"></div>
         <div class="city-place-grid">
           <button class="city-place-card" type="button" data-city-place="buyer"><span class="city-place-icon">⚖</span><span class="city-place-copy"><strong>Скупщик</strong><small>Продажа ненужных вещей</small></span><span class="city-place-arrow">›</span></button>
-          <button class="city-place-card" type="button" data-city-place="merchant"><span class="city-place-icon">♙</span><span class="city-place-copy"><strong>Продавец</strong><small>Покупка предметов</small></span><span class="city-place-arrow">›</span></button>
-          <button class="city-place-card" type="button" data-city-place="tavern"><span class="city-place-icon">♨</span><span class="city-place-copy"><strong>Таверна</strong><small>Отдых, слухи и задания</small></span><span class="city-place-arrow">›</span></button>
-          <button class="city-place-card" type="button" data-city-place="home"><span class="city-place-icon">⌂</span><span class="city-place-copy"><strong>Дом</strong><small>Будущее личное жилище</small></span><span class="city-place-arrow">›</span></button>
+          <button class="city-place-card" type="button" data-city-place="merchant"><span class="city-place-icon">♙</span><span class="city-place-copy"><strong>Продавец</strong><small>Лавка скоро откроется</small></span><span class="city-place-arrow">›</span></button>
+          <button class="city-place-card" type="button" data-city-place="tavern"><span class="city-place-icon">♨</span><span class="city-place-copy"><strong>Таверна</strong><small>Отдых, слухи и свидетели</small></span><span class="city-place-arrow">›</span></button>
+          <button class="city-place-card" type="button" data-city-place="home"><span class="city-place-icon">⌂</span><span class="city-place-copy"><strong>Дом</strong><small>Сон и восстановление сил</small></span><span class="city-place-arrow">›</span></button>
         </div>
         <section class="city-place-detail" id="city-place-detail" aria-live="polite" hidden>
           <button class="place-back-button" id="place-back-button" type="button">← Все места</button>
