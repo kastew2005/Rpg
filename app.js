@@ -537,6 +537,7 @@ function setSaveStatus(message,isError=false){
  if(el){el.textContent=(isError?"! ":"● ")+message;el.classList.toggle("save-error",isError);}
 }
 function saveGame(){
+ if(document.querySelector("#game-menu").hidden||!selectedRace)return;
  if(saveBlocked){
   setSaveStatus("Сохранение повреждено или недоступно — запись заблокирована для защиты данных",true);
   return;
@@ -560,7 +561,12 @@ function restoreGame(){
   const raw=localStorage.getItem(SAVE_KEY);
   if(!raw){saveBlocked=false;return false;}
   saved=JSON.parse(raw);
-  if(!saved||saved.version!==1||!saved.character||typeof saved.character.name!=="string"||!races[saved.character.race]){
+  // Older builds autosaved the creation screen before a race was selected.
+  if(saved?.version===1&&saved.character?.created===false){
+   saveBlocked=false;
+   return false;
+  }
+  if(!saved||saved.version!==1||!saved.character||typeof saved.character.name!=="string"||!Object.hasOwn(races,saved.character.race)){
    saveBlocked=true;
    setSaveStatus("Сохранение повреждено или имеет неизвестную версию — исходные данные защищены",true);
    return false;
@@ -638,11 +644,6 @@ function restoreGame(){
  setSaveStatus("Сохранение загружено");
  return true;
 }
-function clearSaveDraft(){
- scheduleSave();
-}
-nameInput.addEventListener("input",scheduleSave);
-cards.forEach(card=>card.addEventListener("click",scheduleSave));
 locationButtons.forEach(button=>button.addEventListener("click",scheduleSave));
 const originalRenderLocation=renderLocation;
 renderLocation=function(key){originalRenderLocation(key);scheduleSave();};
