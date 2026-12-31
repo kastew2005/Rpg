@@ -12,12 +12,13 @@
   <link rel="stylesheet" href="./styles.css?v=full-combat-screen-1">
   <link rel="stylesheet" href="./polish.css?v=2">
   <link rel="stylesheet" href="./scenery.css?v=1">
+  <link rel="stylesheet" href="./atlas.css?v=1">
 </head>
 <body>
   <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
   <main class="creation-shell">
     <header class="masthead">
-      <div class="sigil" aria-hidden="true"><span>✦</span></div>
+      <div class="sigil" aria-hidden="true"><img src="./assets/app-icon.svg" alt="" width="50" height="50"></div>
       <p class="eyebrow">ЛЕТОПИСЬ ПЕПЕЛЬНОГО КОРОЛЕВСТВА</p>
       <h1>Создание <em>персонажа</em></h1>
       <p class="intro">Выбери происхождение. Оно определит не только твою внешность, но и дар, с которым ты встретишь этот мир.</p>
@@ -43,27 +44,27 @@
       </div>
       <div class="race-grid" id="race-grid" aria-label="Доступные расы">
         <button class="race-card" type="button" data-race="human" aria-pressed="false">
-          <span class="portrait"><svg viewBox="0 0 400 520" role="img" aria-label="Портрет человека"><use href="./assets/races.svg#human"/></svg></span>
+          <span class="portrait"><span class="likeness" data-face="human" role="img" aria-label="Портрет человека"></span></span>
           <span class="race-card-copy"><strong>Человек</strong><small>Наследие королевств</small></span><span class="selected-mark">✦</span>
         </button>
         <button class="race-card" type="button" data-race="elf" aria-pressed="false">
-          <span class="portrait"><svg viewBox="0 0 400 520" role="img" aria-label="Портрет эльфа"><use href="./assets/races.svg#elf"/></svg></span>
+          <span class="portrait"><span class="likeness" data-face="elf" role="img" aria-label="Портрет эльфа"></span></span>
           <span class="race-card-copy"><strong>Эльф</strong><small>Дитя древних лесов</small></span><span class="selected-mark">✦</span>
         </button>
         <button class="race-card" type="button" data-race="dwarf" aria-pressed="false">
-          <span class="portrait"><svg viewBox="0 0 400 520" role="img" aria-label="Портрет дворфа"><use href="./assets/races.svg#dwarf"/></svg></span>
+          <span class="portrait"><span class="likeness" data-face="dwarf" role="img" aria-label="Портрет дворфа"></span></span>
           <span class="race-card-copy"><strong>Дворф</strong><small>Рождённый в камне</small></span><span class="selected-mark">✦</span>
         </button>
         <button class="race-card" type="button" data-race="orc" aria-pressed="false">
-          <span class="portrait"><svg viewBox="0 0 400 520" role="img" aria-label="Портрет орка"><use href="./assets/races.svg#orc"/></svg></span>
+          <span class="portrait"><span class="likeness" data-face="orc" role="img" aria-label="Портрет орка"></span></span>
           <span class="race-card-copy"><strong>Орк</strong><small>Кровь древних воителей</small></span><span class="selected-mark">✦</span>
         </button>
         <button class="race-card" type="button" data-race="dark-elf" aria-pressed="false">
-          <span class="portrait"><svg viewBox="0 0 400 520" role="img" aria-label="Портрет тёмного эльфа"><use href="./assets/races.svg#dark-elf"/></svg></span>
+          <span class="portrait"><span class="likeness" data-face="dark-elf" role="img" aria-label="Портрет тёмного эльфа"></span></span>
           <span class="race-card-copy"><strong>Тёмный эльф</strong><small>Порождение сумрака</small></span><span class="selected-mark">✦</span>
         </button>
         <button class="race-card" type="button" data-race="demonkin" aria-pressed="false">
-          <span class="portrait"><svg viewBox="0 0 400 520" role="img" aria-label="Портрет полукровки демонов"><use href="./assets/races.svg#demonkin"/></svg></span>
+          <span class="portrait"><span class="likeness" data-face="demonkin" role="img" aria-label="Портрет полукровки демонов"></span></span>
           <span class="race-card-copy"><strong>Полукровка демонов</strong><small>Наследие запретной крови</small></span><span class="selected-mark">✦</span>
         </button>
       </div>
@@ -93,31 +94,35 @@
 
   <main class="game-shell" id="game-menu" hidden>
     <header class="game-topbar">
-      <div class="hero-identity"><span class="hero-avatar" id="hero-avatar" aria-label="Портрет персонажа"><svg viewBox="0 0 400 520" role="img" aria-label="Аватар выбранной расы"><use id="hero-avatar-art" href="./assets/races.svg#human"/></svg></span><div><p class="eyebrow">ПЕПЕЛ КОРОЛЕВСТВА</p><h1 id="hero-display-name">Путник</h1><p class="hero-race" id="hero-display-race">Странник</p><p class="hero-level">УРОВЕНЬ <b id="hero-level-value">1</b></p></div></div>
+      <div class="hero-identity"><span class="hero-avatar" id="hero-avatar" aria-label="Портрет персонажа"><span id="hero-avatar-art" class="likeness" data-face="human"></span></span><div><p class="eyebrow">ПЕПЕЛ КОРОЛЕВСТВА</p><h1 id="hero-display-name">Путник</h1><p class="hero-race" id="hero-display-race">Странник</p><p class="hero-level">УРОВЕНЬ <b id="hero-level-value">1</b></p></div></div>
       <div class="vitals" aria-label="Состояние персонажа">
         <div class="vital-row health"><div class="vital-label"><span>♥</span> Здоровье <b id="health-value">100 / 100</b></div><div class="vital-track"><span style="width:100%"></span></div></div>
         <div class="vital-row mana"><div class="vital-label"><span>✧</span> Мана <b id="mana-value">100 / 100</b></div><div class="vital-track"><span style="width:100%"></span></div></div>
         <div class="vital-row energy"><div class="vital-label"><span>⚡</span> Энергия <b id="energy-value">100 / 100</b></div><div class="vital-track"><span style="width:100%"></span></div></div>
       </div>
-      <div class="gold-purse"><span class="coin-icon">◈</span><div><small>ТВОИ ДЕНЬГИ</small><strong>0 <em>золота</em></strong><div class="game-clock" data-period="день" aria-label="Игровое время"><span class="game-clock-symbol" id="game-clock-icon">☼</span><span class="game-clock-time" id="game-clock-time">08:00</span><span class="game-clock-period" id="game-clock-period">День</span><small id="game-clock-day">День 1</small></div><small class="save-status" id="save-status" role="status">● Автосохранение</small></div></div>
+      <div class="gold-purse"><span class="coin-icon" aria-hidden="true"><span class="loot item-texture" data-item="gold"></span></span><div><small>ТВОИ ДЕНЬГИ</small><strong>0 <em>золота</em></strong><div class="game-clock" data-period="день" aria-label="Игровое время"><span class="game-clock-symbol" id="game-clock-icon">☼</span><span class="game-clock-time" id="game-clock-time">08:00</span><span class="game-clock-period" id="game-clock-period">День</span><small id="game-clock-day">День 1</small></div><small class="save-status" id="save-status" role="status">● Автосохранение</small></div></div>
       <button type="button" class="settings-open-button" id="settings-open-button" aria-label="Открыть настройки" title="Настройки"><span aria-hidden="true">⚙</span><small>Настройки</small></button>
     </header>
     <section class="world-map-section game-screen is-active" id="screen-map" data-screen-panel="map" aria-label="Карта королевства">
       <div class="map-heading"><div><p class="eyebrow">ЗЕМЛИ, ПОМНЯЩИЕ СТАРЫХ КОРОЛЕЙ</p><h2>Карта королевства</h2></div><span class="map-compass" aria-label="Север">N <b>✥</b></span></div>
       <div class="current-location" aria-live="polite"><span class="current-location-icon">⌖</span><span>ТЫ НАХОДИШЬСЯ:</span><strong id="current-location-name">Златобор</strong></div>
       <div class="map-legend" aria-label="Обозначения карты">
-        <span><i class="legend-dot discovered"></i> Изучено</span><span><i class="legend-dot available"></i> Доступно</span><span><i class="legend-dot hidden"></i> Неизведано</span>
+        <span><i class="legend-dot discovered"></i> Ты здесь</span><span><i class="legend-dot available"></i> Доступно</span><span><i class="legend-dot hidden"></i> Закрыто</span>
       </div>
-      <div class="map-frame" id="map-frame">
+      <div class="map-frame" id="map-frame" tabindex="0" role="region" aria-label="Карта королевства">
        <div class="map-canvas">
-        <img class="kingdom-map" src="./assets/kingdom-map.svg" width="1200" height="760" alt="Старинная иллюстрированная карта приграничных земель: Златобор, Дремучий лес, Серый хребет и забытые руины" decoding="async" fetchpriority="high">
+        <img class="kingdom-map" src="./assets/realm.webp" width="1440" height="960" alt="Старинная иллюстрированная карта приграничных земель: Златобор, Дремучий лес, Серый хребет и забытые руины" decoding="async" fetchpriority="high">
         <svg class="map-route" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path id="journey-line" vector-effect="non-scaling-stroke"/></svg>
-        <button class="map-pin city-pin is-selected" type="button" data-location="city" style="--x:46%;--y:45%" aria-label="Златобор, доступно"><span class="pin-symbol">⌂</span><span class="pin-label">Златобор</span></button>
-        <button class="map-pin forest-pin" type="button" data-location="forest" style="--x:23%;--y:49%" aria-label="Дремучий лес, доступно"><span class="pin-symbol">♣</span><span class="pin-label">Дремучий лес</span></button>
-        <button class="map-pin ruins-pin is-locked" type="button" data-location="ruins" style="--x:77%;--y:73%" aria-label="Забытые руины, закрыто" disabled><span class="pin-symbol">?</span><span class="pin-label">Неизведанные земли</span></button>
-        <button class="map-pin lair-pin is-locked" type="button" data-location="gremlinLair" style="--x:80%;--y:30%" aria-label="Гниющие недра, закрыто" disabled><span class="pin-symbol">?</span><span class="pin-label">Неизведанные земли</span></button>
-        <div class="map-overlay-note" id="map-overlay-note"><span>✦</span> Выбери место на карте</div>
+        <button class="map-pin city-pin is-selected" type="button" data-location="city" style="--x:51%;--y:46%" aria-label="Златобор, доступно"><span class="pin-symbol">⌂</span><span class="pin-label">Златобор</span></button>
+        <button class="map-pin forest-pin" type="button" data-location="forest" style="--x:18%;--y:51%" aria-label="Дремучий лес, доступно"><span class="pin-symbol">♣</span><span class="pin-label">Дремучий лес</span></button>
+        <button class="map-pin ruins-pin is-locked" type="button" data-location="ruins" style="--x:79%;--y:69%" aria-label="Забытые руины, закрыто" disabled><span class="pin-symbol">?</span><span class="pin-label">Закрыто</span></button>
+        <button class="map-pin lair-pin is-locked" type="button" data-location="gremlinLair" style="--x:84%;--y:31%" aria-label="Гниющие недра, закрыто" disabled><span class="pin-symbol">?</span><span class="pin-label">Закрыто</span></button>
+
        </div>
+      </div>
+      <div class="atlas-tools">
+        <div id="map-overlay-note" role="status">Выбери место на карте</div>
+        <button id="map-zoom" type="button" aria-controls="map-frame" aria-pressed="false">Увеличить</button>
       </div>
       <button class="travel-button" id="travel-button" type="button" hidden><span>В путь</span><b aria-hidden="true">➜</b></button>
       <button class="location-details-toggle" id="location-details-toggle" type="button" aria-expanded="false" aria-controls="location-panel"><span class="details-toggle-icon">＋</span><span>Подробнее о месте</span><span class="details-toggle-chevron">⌄</span></button>
@@ -137,9 +142,9 @@
         <div class="vista" data-scene="city"><img class="location-art city-location-art" src="./assets/city.webp" width="1086" height="478" alt="Каменные стены, башни и крыши приграничного города Златобор" loading="lazy" decoding="async"></div>
         <div class="city-place-grid">
           <button class="city-place-card" type="button" data-city-place="buyer"><span class="city-place-icon">⚖</span><span class="city-place-copy"><strong>Скупщик</strong><small>Продажа ненужных вещей</small></span><span class="city-place-arrow">›</span></button>
-          <button class="city-place-card" type="button" data-city-place="merchant"><span class="city-place-icon">♙</span><span class="city-place-copy"><strong>Продавец</strong><small>Покупка предметов</small></span><span class="city-place-arrow">›</span></button>
-          <button class="city-place-card" type="button" data-city-place="tavern"><span class="city-place-icon">♨</span><span class="city-place-copy"><strong>Таверна</strong><small>Отдых, слухи и задания</small></span><span class="city-place-arrow">›</span></button>
-          <button class="city-place-card" type="button" data-city-place="home"><span class="city-place-icon">⌂</span><span class="city-place-copy"><strong>Дом</strong><small>Будущее личное жилище</small></span><span class="city-place-arrow">›</span></button>
+          <button class="city-place-card" type="button" data-city-place="merchant"><span class="city-place-icon">♙</span><span class="city-place-copy"><strong>Продавец</strong><small>Лавка скоро откроется</small></span><span class="city-place-arrow">›</span></button>
+          <button class="city-place-card" type="button" data-city-place="tavern"><span class="city-place-icon">♨</span><span class="city-place-copy"><strong>Таверна</strong><small>Отдых, слухи и свидетели</small></span><span class="city-place-arrow">›</span></button>
+          <button class="city-place-card" type="button" data-city-place="home"><span class="city-place-icon">⌂</span><span class="city-place-copy"><strong>Дом</strong><small>Сон и восстановление сил</small></span><span class="city-place-arrow">›</span></button>
         </div>
         <section class="city-place-detail" id="city-place-detail" aria-live="polite" hidden>
           <button class="place-back-button" id="place-back-button" type="button">← Все места</button>
@@ -188,46 +193,10 @@
           <div class="character-display-heading"><span>ПЕРСОНАЖ</span><span id="inventory-character-race">—</span></div>
           <div class="character-stage">
             <div class="character-aura"></div>
-            <svg class="inventory-character-art" viewBox="0 0 400 720" role="img" aria-label="Персонаж во весь рост без экипировки" xmlns="http://www.w3.org/2000/svg">
-              <defs>
-                <linearGradient id="paper-tunic" x2="0" y2="1"><stop stop-color="#6b5941"/><stop offset="1" stop-color="#30251b"/></linearGradient>
-                <linearGradient id="paper-trousers" x2="0" y2="1"><stop stop-color="#514332"/><stop offset="1" stop-color="#211b16"/></linearGradient>
-                <linearGradient id="paper-boots" x2="0" y2="1"><stop stop-color="#795b39"/><stop offset="1" stop-color="#241910"/></linearGradient>
-                <linearGradient id="paper-leather" x2="0" y2="1"><stop stop-color="#b18a55"/><stop offset="1" stop-color="#50351f"/></linearGradient>
-                <filter id="paper-shadow"><feGaussianBlur stdDeviation="10"/></filter>
-                <clipPath id="face-crop"><rect x="0" y="0" width="400" height="720"/></clipPath>
-              </defs>
-              <ellipse cx="200" cy="680" rx="100" ry="15" fill="#000" opacity=".5" filter="url(#paper-shadow)"/>
-              <!-- Legs and boots -->
-              <path d="M143 430Q200 450 257 430L248 594 225 640 205 640 192 510 178 640 155 640 132 594Z" fill="url(#paper-trousers)" stroke="#a88960" stroke-width="5"/>
-              <path d="M155 625l24 0 12 35-5 19h-83l8-26zM205 625h23l29 28 8 26h-83l-5-19z" fill="url(#paper-boots)" stroke="#b18b5b" stroke-width="5"/>
-              <path d="M112 660h77m17 0h83" stroke="#d1ad76" stroke-width="5" stroke-linecap="round"/>
-              <!-- Torso, shoulders and arms -->
-              <path class="base-sleeves" d="M145 225Q117 231 102 264L73 390Q68 417 91 424L119 431 158 318 242 318 281 431 309 424Q332 417 327 390L298 264Q283 231 255 225Z" fill="#4a4b4a" stroke="#a88960" stroke-width="6"/>
-              <path class="base-tunic" d="M145 215Q169 226 200 226Q231 226 255 215L281 255 260 453Q200 475 140 453L119 255Z" fill="url(#paper-tunic)" stroke="#b39365" stroke-width="6"/>
-              <path d="M145 240L126 420M255 240l19 180M200 238v209" fill="none" stroke="#d0b181" stroke-opacity=".45" stroke-width="4"/>
-              <path d="M139 431Q200 453 261 431L254 462Q200 481 146 462Z" fill="url(#paper-leather)" stroke="#3b2b1d" stroke-width="4"/>
-              <rect x="185" y="438" width="30" height="26" rx="4" fill="#332419" stroke="#d4b176" stroke-width="4"/>
-              <!-- Neck and head: crop only the face, never the portrait frame or bust -->
-              <path d="M174 190h52v53q-26 20-52 0z" fill="#8a654d" stroke="#3b2a20" stroke-width="4"/>
-              <g class="race-head">
-                <path class="race-ears" d="M151 116Q116 92 101 104Q115 148 157 157ZM249 116Q284 92 299 104Q285 148 243 157Z" fill="#986e52" stroke="#3b2a20" stroke-width="5"/>
-                <path class="race-face" d="M145 105Q151 48 200 47Q249 48 255 105L247 171Q236 213 200 220Q164 213 153 171Z" fill="#a87959" stroke="#3b2a20" stroke-width="5"/>
-                <path class="race-hair" d="M145 121Q130 63 174 38Q214 18 250 61Q266 82 255 126L239 104Q219 112 202 89Q181 113 157 105Z" fill="#30231e" stroke="#17110e" stroke-width="5"/>
-                <path d="M162 137q15-10 29 0m18 0q14-10 29 0" fill="none" stroke="#3b2922" stroke-width="5" stroke-linecap="round"/>
-                <ellipse cx="177" cy="145" rx="5" ry="7" fill="#d9c49b"/><ellipse cx="223" cy="145" rx="5" ry="7" fill="#d9c49b"/>
-                <path d="M200 148l-8 31 16 2" fill="none" stroke="#80543e" stroke-width="4" stroke-linecap="round"/>
-                <path d="M181 190q19 12 38 0" fill="none" stroke="#603b32" stroke-width="5" stroke-linecap="round"/>
-                <path class="race-beard" d="M158 174Q164 210 200 229Q236 210 242 174L229 190 216 185 200 203 184 185 171 190Z" fill="#493127" stroke="#241a16" stroke-width="4"/>
-                <path class="race-tusks" d="M166 174l8 24 7-14m53-10-8 24-7-14" fill="#e5d7b8" stroke="#78654b" stroke-width="2"/>
-                <path class="race-horns" d="M157 79Q123 48 139 18Q163 39 176 61M243 79Q277 48 261 18Q237 39 224 61" fill="#432329" stroke="#b77a5b" stroke-width="6" stroke-linejoin="round"/>
-              </g>
-              <!-- Simple hands visible below the sleeves -->
-              <path d="M82 410q-12 8-11 27l8 24q9 10 18-1l9-27q-2-20-24-23zM318 410q12 8 11 27l-8 24q-9 10-18-1l-9-27q2-20 24-23z" fill="#8b654b" stroke="#3e2b20" stroke-width="4"/>
-            </svg>
+            <span class="figure" role="img" aria-label="Герой во весь рост"></span>
             <div class="character-stage-caption" id="inventory-character-name">Путник</div>
           </div>
-          <p class="character-display-note">Внешний вид изменится вместе с экипировкой.</p>
+          <p class="character-display-note">Выбери ячейку, чтобы осмотреть снаряжение.</p>
         </section>
         <section class="equipment-section" aria-label="Слоты экипировки">
           <div class="equipment-heading"><h3>Экипировка</h3><span>СЛОТЫ СНАРЯЖЕНИЯ</span></div>
@@ -255,7 +224,7 @@
     <section class="game-screen character-screen" id="screen-character" data-screen-panel="character" aria-labelledby="character-title" hidden>
       <header class="progression-heading">
         <div><p class="eyebrow">ПУТЬ СТАНОВЛЕНИЯ ГЕРОЯ</p><h2 id="character-title">Развитие персонажа</h2><p class="progression-subtitle" id="progression-race-name">—</p></div>
-        <span class="progression-emblem">✦</span>
+        <span class="progression-emblem likeness" data-face="human" aria-hidden="true"></span>
       </header>
       <section class="character-level-card" aria-live="polite"><div class="character-level-top"><strong>УРОВЕНЬ <span id="character-level-value">1</span> / 100</strong><span id="character-level-progress">0 / 25 XP до следующего уровня</span></div><div class="character-level-track"><span id="character-level-fill" style="width:0%"></span></div><p>За каждый новый уровень: +5 к здоровью, +2 к мане и +2 к энергии.</p></section>
       <section class="progression-xp-card" aria-live="polite">
@@ -393,8 +362,9 @@
     </div>
   </section>
   <div class="travel-fog" id="travel-fog" aria-hidden="true"><div class="travel-scene"><div class="travel-horizon"></div><div class="travel-trees"></div><div class="travel-trail"></div><div class="travel-particles"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div><div class="travel-fog-copy"><span class="travel-compass">✦</span><p>Путь сквозь туман</p><small id="travel-destination">Королевство меняется вокруг тебя…</small><div class="travel-progress"><i></i></div></div></div>
+  <script src="./atlas.js?v=1" defer></script>
   <script src="./scenery.js?v=1" defer></script>
-  <script src="./app.js?v=scenes-1" defer></script>
+  <script src="./app.js?v=atlas-1" defer></script>
   <script src="./investigation.js?v=2" defer></script>
 </body>
 </html>

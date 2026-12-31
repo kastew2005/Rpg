@@ -87,13 +87,16 @@ const details=document.querySelector("#race-details");
 const startArea=document.querySelector("#start-area");
 const startButton=document.querySelector("#start-button");
 let selectedRace=null;
-function updateHeroAvatar(raceKey){const avatarArt=document.querySelector("#hero-avatar-art");if(!avatarArt)return;const raceId=Object.prototype.hasOwnProperty.call(races,raceKey)?raceKey:"human";avatarArt.setAttribute("href","./assets/races.svg#"+raceId);avatarArt.setAttributeNS("http://www.w3.org/1999/xlink","xlink:href","./assets/races.svg#"+raceId);}
+function updateHeroAvatar(raceKey){
+ const face=Object.hasOwn(races,raceKey)?raceKey:"human";
+ document.querySelectorAll("#hero-avatar-art,.progression-emblem").forEach(el=>el.dataset.face=face);
+}
 function fillList(id,items){const list=document.getElementById(id);list.replaceChildren(...items.map(item=>{const li=document.createElement("li");li.textContent=item;return li;}));}
 function updateStart(){const validName=nameInput.value.trim().length>=2;startArea.hidden=!selectedRace;if(selectedRace){document.querySelector("#start-caption").textContent=validName?`ТВОЯ ИСТОРИЯ ЖДЁТ, ${nameInput.value.trim().toLocaleUpperCase("ru-RU")}`:"ВВЕДИ ИМЯ, ЧТОБЫ НАЧАТЬ";}}
 function selectRace(key){const race=races[key];if(!race)return;selectedRace=key;cards.forEach(card=>card.setAttribute("aria-pressed",String(card.dataset.race===key)));document.querySelector("#details-kicker").textContent=race.kicker;document.querySelector("#details-title").textContent=race.name;document.querySelector("#race-lore").textContent=race.lore;fillList("race-abilities",race.abilities);fillList("race-pros",race.pros);fillList("race-cons",race.cons);details.hidden=false;updateStart();
   // iOS Safari/PWA may calculate scroll position before the reveal animation
   // has finished changing the panel's geometry. Scroll after that layout settles.
-  const reduceMotion=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reduceMotion=(document.documentElement?.dataset.motion==="off"||window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   window.setTimeout(()=>{
     const top=details.getBoundingClientRect().top+(window.scrollY||document.documentElement.scrollTop)-18;
     window.scrollTo({top:Math.max(0,top),behavior:reduceMotion?"auto":"smooth"});
@@ -116,7 +119,7 @@ function unlockGremlinLair(){
  worldState.keykeeperKeyFound=true;
  const lair=worldLocations.gremlinLair;lair.locked=false;lair.state="ОТКРЫТО";lair.hint="Ключ гремлина подходит к потайному замку. Проход в логово открыт.";
  const pin=document.querySelector('[data-location="gremlinLair"]');
- if(pin){pin.disabled=false;pin.classList.remove("is-locked");pin.setAttribute("aria-label","Гниющие недра, открыто");pin.querySelector(".pin-symbol").textContent="⚑";pin.querySelector(".pin-label").textContent="Гниющие недра";}
+ if(pin){pin.disabled=false;pin.classList.remove("is-locked");pin.setAttribute("aria-label","Гниющие недра, открыто");window.Atlas?.pin(pin);pin.querySelector(".pin-label").textContent="Гниющие недра";}
  const note=document.querySelector("#map-overlay-note");if(note)note.innerHTML="<span>✦</span> Ключник повержен — гниющие недра открыто";
 }
 const locationButtons=[...document.querySelectorAll(".map-pin")];
@@ -144,7 +147,7 @@ locationButtons.forEach(button=>button.addEventListener("click",()=>{
  const key=button.dataset.location;
  if(key==="ruins"&&!worldState.ruinsUnlocked)return;
  renderLocation(key);
- document.querySelector("#location-panel").scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"nearest"});
+ if(!document.querySelector("#location-panel").hidden)document.querySelector("#location-panel").scrollIntoView({behavior:(document.documentElement?.dataset.motion==="off"||window.matchMedia("(prefers-reduced-motion: reduce)").matches)?"auto":"smooth",block:"nearest"});
 }));
 const travelButton=document.querySelector("#travel-button");
 let isTravelling=false;
@@ -153,6 +156,7 @@ travelButton.addEventListener("click",()=>{
  const destination=worldState.selected;
  if(!worldLocations[destination]||worldLocations[destination].locked)return;
  isTravelling=true;travelButton.disabled=true;
+ document.querySelector("#travel-fog").dataset.destination=destination;
  const fog=document.querySelector("#travel-fog");
  document.querySelector("#travel-destination").textContent="Направление: "+worldLocations[destination].title;
  fog.classList.remove("is-arriving");fog.classList.add("is-active");
@@ -176,7 +180,7 @@ locationAction.addEventListener("click",()=>{
  forest.action="";
  const ruins=worldLocations.ruins;ruins.locked=false;ruins.state="ОТКРЫТО";ruins.hint="Ключ подходит к древнему замку. Теперь можно отправиться к руинам.";
  const ruinsPin=document.querySelector('[data-location="ruins"]');
- ruinsPin.disabled=false;ruinsPin.classList.remove("is-locked");ruinsPin.setAttribute("aria-label","Забытые руины, открыто");ruinsPin.querySelector(".pin-symbol").textContent="✦";ruinsPin.querySelector(".pin-label").textContent="Забытые руины";
+ ruinsPin.disabled=false;ruinsPin.classList.remove("is-locked");ruinsPin.setAttribute("aria-label","Забытые руины, открыто");window.Atlas?.pin(ruinsPin);ruinsPin.querySelector(".pin-label").textContent="Забытые руины";
  document.querySelector("#fog-ruins")?.classList.add("is-cleared");
  document.querySelector("#map-overlay-note").innerHTML="<span>✦</span> Найден ключ — новая область открыта";
  renderLocation("forest");
@@ -252,7 +256,7 @@ function updateGameClockHud(){
  if(time)time.textContent=String(hour).padStart(2,"0")+":"+String(minute).padStart(2,"0");
  if(period)period.textContent=getTimePeriod();
  if(day)day.textContent="День "+gameDay;
- if(icon)icon.textContent=hour>=5&&hour<19?"☼":hour>=19&&hour<20?"◒":"☾";
+ if(icon&&window.Atlas)icon.replaceChildren(window.Atlas.glyph(hour<5||hour>=20?"moon":hour===5||hour===19?"horizon":"sun"));
  const clock=document.querySelector(".game-clock");if(clock)clock.dataset.period=getTimePeriod().toLowerCase();
 }
 function advanceGameTime(minutes,options={}){
@@ -643,7 +647,7 @@ function restoreGame(){
  const ruinsPin=document.querySelector('[data-location="ruins"]');
  if(worldState.ruinsUnlocked){
   const ruins=worldLocations.ruins;ruins.locked=false;ruins.state="ОТКРЫТО";ruins.hint="Ключ подходит к древнему замку. Теперь можно отправиться к руинам.";
-  ruinsPin.disabled=false;ruinsPin.classList.remove("is-locked");ruinsPin.setAttribute("aria-label","Забытые руины, открыто");ruinsPin.querySelector(".pin-symbol").textContent="✦";ruinsPin.querySelector(".pin-label").textContent="Забытые руины";
+  ruinsPin.disabled=false;ruinsPin.classList.remove("is-locked");ruinsPin.setAttribute("aria-label","Забытые руины, открыто");window.Atlas?.pin(ruinsPin);ruinsPin.querySelector(".pin-label").textContent="Забытые руины";
   document.querySelector("#fog-ruins")?.classList.add("is-cleared");
   document.querySelector("#map-overlay-note").innerHTML="<span>✦</span> Найден ключ — новая область открыта";
  }
@@ -804,9 +808,16 @@ function renderTavernWitnessButtons(actions){
    renderTavernWitnessButtons(actions);
    showPlaceFeedback(witness.dialogue+" Запись добавлена в расследование как неподтверждённое свидетельство.");
   });
+  button.prepend(witnessPortrait(witness.sourceId));
   panel.append(button);
  });
  actions.append(panel);
+}
+function witnessPortrait(id){
+ if(!["source-tavern-keeper","source-tavern-old-timer","source-tavern-former-worker","source-tavern-traveler"].includes(id))return null;
+ const face=makeSprite("local-portrait");
+ face.dataset.person=id;
+ return face;
 }
 function createTavernInterior(){
  const scene=document.createElement("section");scene.className="tavern-interior";scene.setAttribute("aria-label","Зал таверны");
@@ -817,10 +828,15 @@ function createTavernInterior(){
  const roomCaption=document.createElement("div");roomCaption.className="tavern-room-caption";roomCaption.textContent="У очага можно согреться и перевести дух. За соседними столами обсуждают новости Златобора.";
  window.AshesArt?.atmosphere(room,"tavern");
  const occupants=document.createElement("div");occupants.className="tavern-occupants";
- const people=[["♨","Хозяин таверны","За стойкой · знает городские истории"],["◉","Старожил","У очага · помнит прежний Златобор"],["⌁","Бывший работник","У дальнего стола · не любит лишних вопросов"],["✧","Путешественник","У окна · собирает дорожные байки"]];
- people.forEach(([symbol,name,detail])=>{
+ const people=[
+  ["keeper","Хозяин таверны","За стойкой · знает городские истории"],
+  ["old-timer","Старожил","У очага · помнит прежний Златобор"],
+  ["former-worker","Бывший работник","У дальнего стола · не любит лишних вопросов"],
+  ["traveler","Путешественник","У окна · собирает дорожные байки"]
+ ];
+ people.forEach(([person,name,detail])=>{
   const card=document.createElement("div");card.className="tavern-occupant";
-  const mark=document.createElement("span");mark.className="tavern-occupant-mark";mark.textContent=symbol;
+  const mark=witnessPortrait("source-tavern-"+person);
   const copy=document.createElement("span");copy.className="tavern-occupant-copy";
   const title=document.createElement("strong");title.textContent=name;
   const note=document.createElement("small");note.textContent=detail;
@@ -933,6 +949,7 @@ function renderInventory(){
  const race=races[raceKey];
  document.querySelector("#inventory-character-race").textContent=race.name;
  document.querySelector("#screen-inventory").dataset.race=raceKey;
+ document.querySelector(".figure").setAttribute("aria-label",race.name+" во весь рост");
  document.querySelector("#inventory-character-name").textContent=document.querySelector("#hero-display-name").textContent||"Путник";
  document.querySelector("#weapon-slot-hint").textContent=raceWeaponHints[raceKey]||"Оружие этой расы";
  const capacity=getInventoryCapacity();
@@ -957,6 +974,7 @@ function renderInventory(){
  document.querySelectorAll("[data-equipment-slot]").forEach(button=>{
   const key=button.dataset.equipmentSlot;
   const item=inventoryState.equipment[key];
+  window.Atlas?.equipment(button,item?createItemTexture(item.id):null);
   button.classList.toggle("has-item",Boolean(item));
   button.classList.toggle("is-selected",inventoryState.selected==="equipment:"+key);
   button.querySelector(".equipment-slot-state").textContent=item?item.name:"Пусто";
@@ -983,7 +1001,8 @@ function inspectInventorySlot(reference){
   kicker.textContent=isEquipment?"СЛОТ ЭКИПИРОВКИ":"ЯЧЕЙКА СУМКИ";
   title.textContent=isEquipment?equipmentLabels[key]:"Ячейка "+(Number(key)+1);
   description.textContent=isEquipment?"Здесь пока ничего нет. Когда найдёшь подходящий предмет, его можно будет экипировать в этот слот.":"Эта ячейка пуста. Найденные предметы будут появляться здесь.";
-  icon.textContent=isEquipment?"◇":"＋";
+  if(isEquipment&&window.Atlas)icon.replaceChildren(window.Atlas.glyph(key==="backpack"?"inventory":key));
+  else icon.textContent="＋";
  }
  const actions=document.querySelector("#inspection-actions");
  actions.replaceChildren();
@@ -1040,26 +1059,26 @@ const forestItems={
  weaponDemonkin:{name:"Обугленный демонический клинок",icon:"†",value:5,maxStack:1,damage:1,race:"demonkin",description:"Короткий клинок с почерневшей кромкой. Его сила почти угасла, но демоническая сталь ещё держит удар."}
 };
 const raceStarterWeapons={human:"weaponHuman",elf:"weaponElf",dwarf:"weaponDwarf",orc:"weaponOrc","dark-elf":"weaponDarkElf",demonkin:"weaponDemonkin"};
-function createItemTexture(itemId){
- const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
- svg.setAttribute("viewBox","0 0 64 64");svg.setAttribute("class","item-texture");svg.setAttribute("aria-hidden","true");
- const use=document.createElementNS("http://www.w3.org/2000/svg","use");
- use.setAttribute("href","./assets/items.svg#"+(Object.prototype.hasOwnProperty.call(itemStackLimits,itemId)?itemId:"scrap"));
- svg.append(use);return svg;
+function makeSprite(classes){
+ const sprite=document.createElement("span");
+ sprite.className=classes;
+ sprite.setAttribute("aria-hidden","true");
+ return sprite;
 }
-function createCombatSvg(source,symbol,viewBox="0 0 64 64"){
- const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
- svg.setAttribute("viewBox",viewBox);svg.setAttribute("class","combat-portrait-svg");svg.setAttribute("aria-hidden","true");
- const use=document.createElementNS("http://www.w3.org/2000/svg","use");
- use.setAttribute("href",source+"#"+symbol);svg.append(use);return svg;
+function createItemTexture(itemId){
+ const sprite=makeSprite("item-texture loot");
+ sprite.dataset.item=Object.hasOwn(itemStackLimits,itemId)||itemId==="keykeeperKey"?itemId:"scrap";
+ return sprite;
 }
 function createCreatureTexture(kind){
- const allowed=["gremlin","keykeeper","thornStalker","rat"];
- return createCombatSvg("./assets/creatures.svg",allowed.includes(kind)?kind:"gremlin");
+ const sprite=makeSprite("combat-portrait-svg foe");
+ sprite.dataset.foe=kind;
+ return sprite;
 }
 function createHeroCombatPortrait(){
- const raceKey=Object.prototype.hasOwnProperty.call(races,selectedRace)?selectedRace:"human";
- return createCombatSvg("./assets/races.svg",raceKey,"0 0 400 520");
+ const sprite=makeSprite("combat-portrait-svg likeness");
+ sprite.dataset.face=selectedRace||"human";
+ return sprite;
 }
 let activeEnemy=null;
 let combatRound=1;
@@ -1303,6 +1322,7 @@ function finishCombat(victory){
    message+=" У гремлина-ключника найден старый железный ключ. На карте открылось Гниющие недра!";
   }
   document.querySelector("#combat-title").textContent="Победа!";
+  if(activeEnemy.kind==="keykeeper")document.querySelector("#combat-title").prepend(createItemTexture("keykeeperKey"));
   playCombatEffect("#enemy-art","defeat","ПОБЕДА");
   combatLog(message);
  }else{
@@ -1490,7 +1510,10 @@ function initInvestigationJournal(){
  function addRecordCard(item){
   const card=make("article","investigation-record");const top=make("div","investigation-record-top");
   top.append(make("span","investigation-record-category",categoryName[item.category]||"Запись"),make("span","investigation-record-status status-"+item.status,statusName[item.status]));
-  card.append(top,make("h4","",item.title),make("p","investigation-record-description",item.description||"Описание пока отсутствует."));
+  const face=witnessPortrait(item.category==="sources"?item.id:item.sourceId);
+  const title=make("h4","",item.title);
+  if(face){title.className="witness-heading";title.prepend(face);}
+  card.append(top,title,make("p","investigation-record-description",item.description||"Описание пока отсутствует."));
   const source=item.sourceId?allRecords().find(x=>x.id===item.sourceId):null;
   card.append(make("small","investigation-record-meta",(source?"Источник: "+source.title+" · ":"")+formatTime(item.gameTime)));
   const controls=make("div","investigation-record-controls");const select=make("select","investigation-status-select");select.setAttribute("aria-label","Изменить статус записи");
@@ -1583,6 +1606,9 @@ if(gameNav){
   if(key===activeScreen&&!target.hidden)return;
   if(activeScreen!=="settings")screenScrollPositions[activeScreen]=window.scrollY||0;
   if(key==="settings"&&activeScreen!=="settings")lastMainScreen=activeScreen;
+  const previousIndex=navButtons.findIndex(b=>b.dataset.screen===activeScreen);
+  const nextIndex=navButtons.findIndex(b=>b.dataset.screen===key);
+  target.dataset.direction=nextIndex<previousIndex?"back":"forward";
   activeScreen=key;
   screenPanels.forEach(panel=>{
    const active=panel===target;
