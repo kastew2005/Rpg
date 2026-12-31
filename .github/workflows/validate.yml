@@ -3,9 +3,11 @@ name: Validate game sources
 on:
   push:
     branches:
+      - main
       - feature/investigation-foundation
   pull_request:
     branches:
+      - main
       - feature/investigation-foundation
   workflow_dispatch:
 
@@ -36,6 +38,9 @@ jobs:
             test -s "$file"
             node --check "$file"
           done
+
+      - name: Run gameplay regression tests
+        run: node tests/gameplay.test.cjs
 
       - name: Run investigation backup regression tests
         run: node tests/investigation-backup.test.cjs
