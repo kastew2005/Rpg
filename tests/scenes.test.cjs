@@ -82,7 +82,7 @@ function check(){
 try{
  const preload=["city","forest","tavern","heroes","figures","foes","loot","realm","locals"].map(name=>'<img hidden id="preload-'+name+'" src="./assets/'+name+'.webp">').join("");
  const source=fs.readFileSync("index.html","utf8");
- fs.writeFileSync(file,source.replace("</body>",preload+"<script>("+check.toString()+")()</script></body>"),{flag:"wx"});
+ fs.writeFileSync(file,source.replace("</body>",preload+"<script>document.addEventListener('DOMContentLoaded',"+check.toString()+")</script></body>"),{flag:"wx"});
  for(const width of [390,1280]){
   const result=spawnSync("google-chrome",["--headless","--disable-gpu","--no-first-run",
     "--user-data-dir="+path.join(profile,String(width)),"--window-size="+width+",844",
