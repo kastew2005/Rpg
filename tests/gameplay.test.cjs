@@ -1,0 +1,38 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const vm = require("node:vm");
+const source = fs.readFileSync(require.resolve("../app.js"), "utf8");
+
+// Minimal DOM for exercising the real startup and event handlers in isolation.
+function boot(saved) {
+  const elements = new Map();
+  function element() {
+    const listeners = {};
+    return {
+      value: "", textContent: "", hidden: true, style: {}, dataset: {},
+      classList: { add() {}, remove() {}, toggle() {} },
+      setAttribute() {}, setAttributeNS() {}, removeAttribute() {}, remove() {},
+      replaceChildren() {}, append() {}, appendChild() {}, focus() {},
+      querySelector: find, querySelectorAll: () => [],
+      addEventListener(type, handler) { (listeners[type] ??= []).push(handler); },
+      click() { for (const handler of listeners.click || []) handler(); }
+    };
+  }
+  function find(key) {
+    if (!elements.has(key)) elements.set(key, element());
+    return elements.get(key);
+  }
+  const document = { ...element(), body: element(), createElement: element,
+    createElementNS: element, getElementById: find };
+  const window = { ...element(), requestAnimationFrame() {}, setTimeout() {},
+    clearTimeout() {}, scrollTo() {}, matchMedia: () => ({ matches: false }) };
+  const localStorage = { getItem: () => saved, setItem(key, value) { saved = value; } };
+  const context = vm.createContext({document, window, localStorage, navigator: {},
+    HTMLElement: class {}, console});
+  const run = script => vm.runInContext(script, context);
+  run(source);
+  return {run, find, save: () => saved};
+}
+const hero = JSON.stringify({version: 1, character: {created: true, name: "Борис", race: "human"}});
+assert.equal(boot().run("hiddenTurns"), 0);
+assert.equal(boot(hero).find("#hero-display-name").textContent, "Борис");

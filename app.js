@@ -649,11 +649,6 @@ renderLocation=function(key){originalRenderLocation(key);scheduleSave();};
 locationAction.addEventListener("click",()=>scheduleSave());
 window.addEventListener("pagehide",saveGame);
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")saveGame();});
-const originalStartHandlerNote="start handler save hook";
-
-const restoredFromSave=restoreGame();
-if(!restoredFromSave)updateStart();
-updateManaHud();updateHealthHud();updateGoldHud();updateEnergyHud();updateForestStatus();updateGameClockHud();
 
 
 /* On-demand location information disclosure. */
@@ -1568,3 +1563,7 @@ if(gameNav){
   }
  });
 }
+// Restore only after all gameplay state and UI handlers are initialized.
+const restoredFromSave=restoreGame();
+if(!restoredFromSave)updateStart();
+updateManaHud();updateHealthHud();updateGoldHud();updateEnergyHud();updateForestStatus();updateGameClockHud();
