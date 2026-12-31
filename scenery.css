@@ -1,0 +1,60 @@
+/* Framed panoramas. Color grading stays behind controls and captions. */
+.vista{position:relative;isolation:isolate;overflow:hidden;aspect-ratio:1086/478;box-shadow:0 6px 16px #0006}
+.city-adventures .vista{margin:8px 0 16px}
+.forest-intro-card .vista{margin:0 -16px 15px}
+@media(max-width:700px){.forest-intro-card .vista{margin:0 -12px 13px}}
+.vista .location-art,.city-adventures .vista .location-art{display:block;width:100%;height:100%;margin:0;border:0;object-fit:cover;transition:filter 1.3s}
+.vista::after,.motes,.spark-field{position:absolute;inset:0;pointer-events:none}
+.vista::after{content:"";box-shadow:inset 0 0 36px #100f0a88,inset 0 0 0 1px #cfb5808c;transition:background 1s}
+body[data-period="Ночь"] .vista img{filter:saturate(.6) brightness(.53)}
+body[data-period="Ночь"] .vista::after{background:linear-gradient(#142e649c,#13285140)}
+body[data-period="Закат"] .vista::after{background:linear-gradient(165deg,#ff842f63,#55152e42 75%)}
+body[data-period="Рассвет"] .vista::after{background:linear-gradient(150deg,#ffe19969,#e898bc26 70%)}
+.vista[data-scene="forest"]::before{content:"";position:absolute;inset:0;background:linear-gradient(56deg,transparent 35%,#fff5b74d 42%,transparent 44%,#fff5b73d 49%,transparent 54%);animation:sunshaft 9s ease-in-out infinite alternate}
+body[data-period="Ночь"] .vista::before{display:none}
+@keyframes sunshaft{from{opacity:.22;transform:translateX(-4%)}to{opacity:.91;transform:translateX(2%)}}
+.motes{overflow:hidden;z-index:1}
+.mote{position:absolute;width:3px;height:3px;border-radius:50%;background:#ffefb1;box-shadow:0 0 6px 1px #ffd876;animation:drift-up linear infinite;opacity:0}
+.mote:nth-child(3n){width:2px;height:2px}
+@keyframes drift-up{0%,100%{opacity:0}27%,65%{opacity:.88}100%{transform:translate(var(--drift),-80px)}}
+body[data-period="Ночь"] [data-scene="forest"] .mote{background:#deff9e;box-shadow:0 0 8px 2px #99fa63;animation-name:firefly}
+@keyframes firefly{0%,100%{opacity:.08}20%,65%{opacity:1}40%{opacity:.3;transform:translate(6px,-16px)}100%{transform:translate(var(--drift),-34px)}}
+.tavern-interior .tavern-room-art{aspect-ratio:1086/478;min-height:0;padding:0;background:url("./assets/tavern.webp") center/cover;border:1px solid #977144}
+.tavern-room-art::before{background:radial-gradient(ellipse 20% 37% at 21% 63%,#ffae3499,transparent);animation:hearth 1.6s ease infinite alternate}
+@keyframes hearth{0%,55%{opacity:.27}22%,100%{opacity:.96}70%{opacity:.6}}
+.tavern-interior .tavern-room-caption{margin:8px 0;max-width:none;color:#dfcbb1;font-size:12px}
+.tavern-room-art .mote{background:#ffcc78;box-shadow:0 0 4px #ff692e}
+.map-route{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;filter:drop-shadow(0 1px 2px #100b04)}
+#journey-line{fill:none;stroke:#ffe19c;stroke-width:2.5;stroke-dasharray:4 7;stroke-linecap:round;animation:journey 1.6s linear infinite}
+@keyframes journey{to{stroke-dashoffset:-22}}
+.map-pin.here .pin-symbol{outline:2px solid #fae3a8;outline-offset:3px}
+body[data-period="Ночь"] .kingdom-map{filter:brightness(.76) saturate(.8)}
+body[data-period="Ночь"] .forest-danger{background:#362126;border-color:#985847;color:#ffceb0}
+.combatants{isolation:isolate;background:linear-gradient(#08161042,#05100ec9 82%),url("./assets/forest.webp") center/cover}
+.combatants::before{opacity:1;background:radial-gradient(ellipse,#06231c12,#08110db0)}
+body[data-period="Ночь"] .combatants::before{background:#07113388}
+.combatant strong,.combatant small,.combatant-subtitle{color:#fff1cf;text-shadow:0 1px 3px #000,0 1px 6px #000}
+.combatant small,.combatant-subtitle,.combatant .enemy-intent{font-size:clamp(10px,1vw,12px)}
+.enemy-intent[data-intent="unknown"]{color:#ddd3b9;background:#221f1ade;border-color:#847865}
+.combatants[data-threat="attack"] #enemy-art{outline:2px solid #fa8b5c;outline-offset:4px}
+.combatants[data-threat="prepare"] #enemy-art{outline:2px dashed #ffe49a;outline-offset:5px}
+.combatants[data-stealth="true"] .player-combatant .combat-portrait-svg{opacity:.64;filter:saturate(.4)}
+.combatant-art .combat-float{top:26%;font-size:14px;background:#100e0cd9;border-radius:4px;padding:2px 6px}
+.combat-float.heal{color:#93ffc0;left:28%}
+.spark-field{z-index:4;color:#ffbc63}
+.spark-field.heavy{color:#ff774e}
+.spark-field.heal{color:#64ffa0}
+.spark-field.magic{color:#a7a5ff}
+.spark-field.defeat{color:#ffe27b}
+.spark{position:absolute;left:50%;top:50%;width:3px;height:3px;border-radius:50%;background:#fff;box-shadow:0 0 5px 2px currentColor;animation:scatter .62s cubic-bezier(.15,.55,.3,1) both}
+@keyframes scatter{0%{opacity:0}12%{opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(.25);opacity:0}}
+#screen-settings .motion-choice{display:flex;align-items:center;justify-content:center;gap:12px;min-height:48px;color:#f6dab0;cursor:pointer}
+#scene-motion{width:21px;height:21px;accent-color:#deb36d}
+html[data-motion="off"] .motes,html[data-motion="off"] .spark-field,html[data-motion="off"] .vista::before{display:none}
+html[data-motion="off"] *,html[data-motion="off"] *::before,html[data-motion="off"] *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+html[data-motion="off"] .combat-float{transform:translateX(-50%)}
+.gather-icon .item-texture{width:32px;height:32px;filter:drop-shadow(0 2px 3px #090f0a)}
+.gather-button .spark-field{color:#bdd790}
+.combatants[data-wounded="true"] .player-combatant .combat-health{outline:2px solid #ff8068;outline-offset:2px}
+.combatants[data-wounded="true"] #player-health-text{color:#ffb6a6;font-weight:800}
+body.combat-screen-open .game-shell .mote,.motes.sleeping .mote{animation-play-state:paused}

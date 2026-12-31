@@ -3,9 +3,12 @@ name: Validate game sources
 on:
   push:
     branches:
+      - main
       - feature/investigation-foundation
   pull_request:
     branches:
+      - main
+      - fix/gameplay-stability
       - feature/investigation-foundation
   workflow_dispatch:
 
@@ -32,10 +35,16 @@ jobs:
       - name: Check JavaScript syntax
         run: |
           set -eu
-          for file in app.js investigation.js save-coordinator.js save-migration.js sw.js; do
+          for file in app.js scenery.js investigation.js save-coordinator.js save-migration.js sw.js; do
             test -s "$file"
             node --check "$file"
           done
+
+      - name: Check scenery in headless Chrome
+        run: node tests/scenes.test.cjs
+
+      - name: Run gameplay regression tests
+        run: node tests/gameplay.test.cjs
 
       - name: Run investigation backup regression tests
         run: node tests/investigation-backup.test.cjs
@@ -50,6 +59,6 @@ jobs:
       - name: Check required application files
         run: |
           set -eu
-          for file in index.html styles.css app.js investigation.js sw.js manifest.webmanifest assets/races.svg assets/items.svg assets/app-icon.svg; do
+          for file in index.html scenery.css assets/city.webp assets/forest.webp assets/tavern.webp styles.css app.js investigation.js sw.js manifest.webmanifest assets/races.svg assets/items.svg assets/app-icon.svg; do
             test -s "$file"
           done
