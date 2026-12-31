@@ -64,3 +64,37 @@ assert.equal(map.find("#location-action").hidden, false);
 map.run("locationAction.click(); locationAction.click(); saveGame()");
 assert.equal(map.run("gameTimeMinutes"), 540);
 assert.equal(boot(map.save()).run("worldState.ruinsUnlocked"), true);
+
+const forest = JSON.stringify({...JSON.parse(hero),world:{current:"forest",selected:"forest"}});
+const low = boot(forest);
+low.run('currentEnergy=5; Math.random=()=>0.01; gatherForest("herb")');
+assert.equal(low.run("activeEnemy.kind"), "keykeeper");
+assert.equal(low.run("currentEnergy"), 0);
+assert.equal(low.find("#combat-finish").hidden, false);
+low.find("#combat-finish").click();
+assert.equal(low.run("activeEnemy"), null);
+assert.equal(low.run("totalExperience"), 0);
+assert.equal(low.run("worldState.keykeeperKeyFound"), false);
+
+const battle = boot(forest);
+battle.run('currentEnergy=6; Math.random=()=>0.01; startForestCombat("keykeeper"); playerCombatAction("normal"); saveGame()');
+const resumed = boot(battle.save());
+assert.equal(resumed.run("activeEnemy.hp"), 16);
+assert.equal(resumed.run("activeEnemy.intent"), "attack");
+assert.equal(resumed.run("combatRound"), 2);
+assert.equal(resumed.find("#combat-finish").hidden, true);
+resumed.run('Math.random=()=>0.01; playerCombatAction("normal")');
+assert.equal(resumed.find("#combat-finish").hidden, false);
+resumed.run('document.querySelector("#combat-finish").click(); saveGame()');
+assert.equal(boot(resumed.save()).run("activeEnemy"), null);
+
+const win = boot(forest);
+win.run('currentEnergy=3; Math.random=()=>0.4; startForestCombat("rat"); playerCombatAction("normal")');
+assert.equal(win.find("#combat-finish").textContent, "Продолжить");
+assert.equal(boot(win.save()).run("totalExperience"), 1);
+assert.equal(boot(win.save()).run("activeEnemy"), null);
+const loss = boot(forest);
+loss.run('currentHealth=1; Math.random=()=>0.9; startForestCombat("rat"); playerCombatAction("normal")');
+assert.equal(loss.run("currentHealth"), 0);
+assert.equal(boot(loss.save()).run("currentHealth"), 1);
+console.log("Gameplay regression checks passed.");
