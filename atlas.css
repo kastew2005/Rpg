@@ -1,0 +1,89 @@
+/* Each atlas uses fixed rows and columns. Keep the cells square. */
+.likeness,.foe,.loot,.figure{display:block;background-repeat:no-repeat;background-position:var(--sx,0%) var(--sy,0%)}
+.likeness{background-image:url("./assets/heroes.webp");background-size:300% 200%}
+[data-face="elf"],[data-face="dark-elf"]{--sx:50%}
+[data-face="dwarf"],[data-face="demonkin"]{--sx:100%}
+[data-face="orc"],[data-face="dark-elf"],[data-face="demonkin"]{--sy:100%}
+.portrait{aspect-ratio:1}
+.portrait .likeness,.hero-avatar .likeness{width:100%;height:100%;transition:transform .35s ease,filter .35s ease}
+.hero-identity .hero-avatar{height:auto;aspect-ratio:1;border-radius:50%;box-shadow:0 0 0 2px #281c12,0 0 0 3px #8f6c43}
+.progression-heading .progression-emblem{flex:none;animation:none}
+.portrait::after{background:linear-gradient(transparent 72%,#151009cc);box-shadow:inset 0 0 0 1px #eac18547}
+.race-card[aria-pressed=true] .likeness,.race-card:hover .likeness{transform:scale(1.05);filter:brightness(1.1)}
+.foe{background-image:url("./assets/foes.webp");background-size:200% 200%}
+[data-foe="gremlin"],[data-foe="thornStalker"]{--sx:100%}
+[data-foe="keykeeper"],[data-foe="thornStalker"]{--sy:100%}
+.combatant-art .combat-portrait-svg{position:absolute;inset:0}
+.loot{background-image:url("./assets/loot.webp");background-size:400% 400%;border-radius:16%;aspect-ratio:1}
+[data-item="berries"],[data-item="ratJunk"],[data-item="weaponElf"],[data-item="weaponDemonkin"]{--sx:33.333333%}
+[data-item="eggs"],[data-item="enchantedShard"],[data-item="weaponDwarf"],[data-item="keykeeperKey"]{--sx:66.666667%}
+[data-item="scrap"],[data-item="thornCore"],[data-item="weaponOrc"],[data-item="gold"]{--sx:100%}
+[data-item="gremlinJunk"],[data-item="ratJunk"],[data-item="enchantedShard"],[data-item="thornCore"]{--sy:33.333333%}
+[data-item="weaponHuman"],[data-item="weaponElf"],[data-item="weaponDwarf"],[data-item="weaponOrc"]{--sy:66.666667%}
+[data-item="weaponDarkElf"],[data-item="weaponDemonkin"],[data-item="keykeeperKey"],[data-item="gold"]{--sy:100%}
+.coin-icon .loot{border-radius:50%}
+.equipment-slot-icon .loot{width:100%;height:auto}
+#combat-title .loot{width:30px;height:30px;display:inline-block;vertical-align:middle;margin-right:8px}
+.inventory-slot.has-item{background:#121313;border-color:#967344}
+.inventory-slot.has-item.is-selected{border-color:#f7dca1;box-shadow:inset 0 0 12px #f4ba4e6b}
+.character-stage{background:radial-gradient(ellipse,#553821,#161210 71%);isolation:isolate}
+.figure{position:relative;width:min(100%,108px);aspect-ratio:1/4;background-image:url("./assets/figures.webp");background-size:600% 100%;mask-image:linear-gradient(90deg,transparent,#000 7% 93%,transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 7% 93%,transparent)}
+[data-race="elf"] .figure{--sx:20%}
+[data-race="dwarf"] .figure{--sx:40%}
+[data-race="orc"] .figure{--sx:60%}
+[data-race="dark-elf"] .figure{--sx:80%}
+[data-race="demonkin"] .figure{--sx:100%}
+.character-stage-caption{text-shadow:0 1px 5px #000;background:linear-gradient(90deg,transparent,#17120cf0,transparent)}
+.etch,.nav-item .etch{display:inline-block;vertical-align:middle;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 2px #0008);pointer-events:none}
+.city-place-icon .etch{width:27px;height:27px}
+.equipment-slot-icon .etch{width:19px;height:19px}
+.vital-label .etch{width:14px;height:14px;vertical-align:-2px;stroke-width:2}
+.combat-action .etch{width:17px;height:17px;margin-right:6px;vertical-align:-4px}
+.nav-item.is-active .etch{color:#ffe0a2;filter:drop-shadow(0 0 5px #e9984577)}
+.bottom-game-nav .nav-item span{font-size:10px;letter-spacing:.025em}
+#map-frame{width:100%;height:auto;min-height:0;max-height:none;aspect-ratio:3/2;overflow:hidden!important;border:3px solid #9a7a4c;box-shadow:0 0 0 2px #261d13,0 6px 21px #0008}
+#map-frame.magnified{overflow:auto!important;touch-action:pan-x pan-y pinch-zoom;overscroll-behavior:contain}
+#map-frame.magnified .map-canvas{width:190%!important;max-width:none;cursor:grab}
+#map-frame.magnified .map-canvas.dragging{cursor:grabbing}
+#map-frame .map-canvas{height:auto;isolation:isolate}
+#map-frame .kingdom-map{width:100%;aspect-ratio:3/2;height:auto;display:block;user-select:none;-webkit-user-drag:none}
+.map-canvas::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 35px #220f07a1, inset 0 0 0 3px #f7d5964d;pointer-events:none}
+.map-pin .pin-symbol{background:#181813f5;border:2px solid #dcb16d;color:#ffdfa2}
+.map-pin.is-locked{opacity:1;filter:none}
+.map-pin.is-locked .pin-symbol{background:#252624eb;border-color:#b8ad97;color:#e3ddcf}
+.map-pin.is-selected .pin-symbol{background:#6f3320;border-color:#ffe2ae}
+.map-pin .pin-label{font-size:11px;letter-spacing:.015em;white-space:nowrap;line-height:1.25;color:#fae3b8}
+.map-pin.is-locked .pin-label{color:#e2d9cb}
+.atlas-tools{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:9px 0;color:#d4be99;font-size:12px;line-height:1.45}
+#map-zoom{flex:none;min-height:42px;padding:8px 12px;border:1px solid #957241;background:#2c2317;color:#ffe2ae;border-radius:5px;font:inherit;cursor:pointer}
+#map-zoom[aria-pressed="true"]{background:#493626}
+#journey-line{stroke:#fff1b7;filter:drop-shadow(0 1px 1px #2c1309)}
+@media(max-width:600px){
+ .map-pin .pin-symbol{width:30px;height:30px}
+ .pin-symbol .etch{width:18px;height:18px}
+ .map-pin .pin-label{font-size:10px;padding:3px 4px;letter-spacing:0}
+ .map-pin{gap:4px}
+ .map-pin.ruins-pin .pin-label,.map-pin.lair-pin .pin-label{transform:translateX(-8%)}
+ .figure{width:min(100%,88px)}
+}
+@media(max-width:360px){
+ .map-pin .pin-label{font-size:9px}
+ .map-pin.forest-pin .pin-label{transform:translateX(6%)}
+ .map-pin.ruins-pin .pin-label,.map-pin.lair-pin .pin-label{transform:translateX(-15%)}
+ .bottom-game-nav .nav-item span{font-size:9px}
+}
+/* Scene changes leave the controls responsive. */
+.travel-fog[data-destination="forest"]{--arrival:url("./assets/forest.webp")}
+.travel-fog[data-destination="city"]{--arrival:url("./assets/city.webp")}
+.travel-fog[data-destination="gremlinLair"]{--focus:87% 29%}
+.travel-fog[data-destination="ruins"]{--focus:80% 66%}
+.travel-fog .travel-scene{background:linear-gradient(#12110d66,#100f0bed),var(--arrival,url("./assets/realm.webp")) var(--focus,center)/cover}
+.travel-horizon,.travel-trees,.travel-trail{display:none}
+html[data-motion="on"] .game-screen.is-active{animation:page-in .26s cubic-bezier(.15,.64,.34,1) both}
+.game-screen[data-direction="back"]{--from:-14px}
+@keyframes page-in{from{opacity:0;transform:translateX(var(--from,14px))}to{opacity:1;transform:none}}
+html[data-motion="on"] :is(.location-panel,.city-place-detail,.tavern-interior,.combat-items-panel,.investigation-pane):not([hidden]){animation:open-card .23s ease-out}
+html[data-motion="on"] .inspection-icon .loot{animation:open-card .22s ease-out}
+@keyframes open-card{from{opacity:.3;transform:translateY(6px)}to{opacity:1;transform:none}}
+html[data-motion="on"] .nav-item.is-active .etch{animation:sigil-in .27s ease-out}
+@keyframes sigil-in{from{transform:translateY(3px) scale(.87)}to{transform:translateY(-1px) scale(1)}}

@@ -1,29 +1,34 @@
-const CACHE_NAME="ashes-kingdom-v39";
+const CACHE_NAME="ashes-kingdom-v40";
 const APP_SHELL=[
  "./",
  "./index.html",
  "./styles.css?v=full-combat-screen-1",
  "./polish.css?v=2",
+ "./atlas.css?v=1",
+ "./atlas.js?v=1",
  "./scenery.css?v=1",
  "./scenery.js?v=1",
- "./app.js?v=scenes-1",
+ "./app.js?v=atlas-1",
  "./investigation.js?v=2",
  "./manifest.webmanifest",
- "./assets/races.svg",
+ "./assets/heroes.webp",
+ "./assets/figures.webp",
  "./assets/city.webp",
  "./assets/forest.webp",
  "./assets/tavern.webp",
- "./assets/kingdom-map.svg",
- "./assets/creatures.svg",
- "./assets/items.svg",
+ "./assets/realm.webp",
+ "./assets/foes.webp",
+ "./assets/loot.webp",
  "./assets/app-icon.svg"
 ];
 const REQUIRED_SHELL=[
  "./index.html",
  "./styles.css?v=full-combat-screen-1",
+ "./atlas.css?v=1",
+ "./atlas.js?v=1",
  "./scenery.css?v=1",
  "./scenery.js?v=1",
- "./app.js?v=scenes-1",
+ "./app.js?v=atlas-1",
  "./investigation.js?v=2"
 ];
 
