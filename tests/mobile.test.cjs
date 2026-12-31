@@ -1,6 +1,6 @@
 // Dev-only browser checks. Run against a temporary localhost origin, never a player's profile.
 const assert=require("node:assert/strict");
-const { chromium }=require("playwright-core");
+const { chromium, webkit }=require("playwright-core");
 const http=require("node:http");
 const fs=require("node:fs");
 const path=require("node:path");
@@ -16,7 +16,7 @@ const server=http.createServer((req,res)=>{
  fs.createReadStream(file).pipe(res);
 });
 async function run(){
- const browser=await chromium.launch({channel:"chrome",headless:true});
+ const browser=process.argv[2]==="webkit"?await webkit.launch():await chromium.launch({channel:"chrome",headless:true});
  try{
   await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
   const origin="http://127.0.0.1:"+server.address().port;
@@ -81,9 +81,9 @@ async function run(){
   await tap('[data-city-place="tavern"]');
   await tap("#innkeeper");
   await tap("#choices .primary");
-  await tap("#choices button:not(.primary)");
+  await page.locator("#choices").getByRole("button",{name:"Поговорить: Старожил",exact:true}).tap();
   await size("talk");
-  await tap("#choices button");
+  await page.locator("#choices").getByRole("button",{name:"Поговорить: Бывший работник",exact:true}).tap();
   assert.equal(await page.evaluate(()=>AshesInvestigation.getSnapshot().contradictions.length),1);
   await tap("#talk form button");
   await tap('[data-screen="investigation"]');
@@ -110,6 +110,11 @@ async function run(){
   assert(await page.isVisible("#combat-overlay"));
   assert(!await page.isVisible("#title-screen"));
   await size("combat");
+  await page.evaluate(()=>localStorage.setItem("ashes-kingdom-save-v1","{broken"));
+  await page.reload();
+  assert(await page.isDisabled("#new-game"));
+  assert(await page.isVisible("#retry-save"));
+  assert.equal(await page.evaluate(()=>localStorage.getItem("ashes-kingdom-save-v1")),"{broken");
   assert.deepEqual(errors,[]);
   console.log("Menu, persistence, inventory, conversations, settings and combat passed.");
  }finally{await browser.close();server.close()}
