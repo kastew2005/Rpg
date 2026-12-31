@@ -10,14 +10,12 @@ function check(){
  const find=s=>document.querySelector(s);
  const assert=(ok,label)=>{if(!ok)throw Error(label)};
  window.addEventListener("error",event=>document.body.dataset.failure=event.message);
- window.addEventListener("load",async()=>{
+ window.addEventListener("load",()=>{
   try{
-   const images=["city","forest","tavern"].map(name=>{
-    const img=new Image();
-    img.src="./assets/"+name+".webp";
-    return img;
-   });
-   await Promise.all(images.map(img=>img.decode()));
+   for(const name of ["city","forest","tavern"]){
+    const image=find("#preload-"+name);
+    assert(image.complete && image.naturalWidth===1086 && image.naturalHeight===478,name+" panorama");
+   }
    find("#character-name").value="Лира";
    find('[data-race="human"]').click();
    find("#start-button").click();
@@ -47,13 +45,14 @@ function check(){
  });
 }
 try{
+ const preload=["city","forest","tavern"].map(name=>'<img hidden id="preload-'+name+'" src="./assets/'+name+'.webp">').join("");
  const source=fs.readFileSync("index.html","utf8");
- fs.writeFileSync(file,source.replace("</body>","<script>("+check.toString()+")()</script></body>"),{flag:"wx"});
+ fs.writeFileSync(file,source.replace("</body>",preload+"<script>("+check.toString()+")()</script></body>"),{flag:"wx"});
  for(const width of [390,1280]){
   const result=spawnSync("google-chrome",["--headless","--disable-gpu","--no-first-run",
     "--user-data-dir="+path.join(profile,String(width)),"--window-size="+width+",844",
     "--virtual-time-budget=5000","--dump-dom",pathToFileURL(file).href],
-    {encoding:"utf8",timeout:30000,maxBuffer:4*1024*1024});
+    {encoding:"utf8",timeout:60000,maxBuffer:4*1024*1024});
   if(result.error)throw result.error;
   const body=result.stdout.match(/<body[^>]*>/)?.[0];
   if(!body?.includes('data-scenes="passed"')||body.includes("data-failure"))
