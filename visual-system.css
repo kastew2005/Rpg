@@ -162,3 +162,188 @@
   .nav-item::before,.nav-item svg{transition:none!important}
   :where(.city-place-card,.gather-button):not(:disabled):hover{transform:none}
 }
+
+
+/* Inventory pass 02 — responsive layout and clearer item inspection. */
+.inventory-screen{
+  overflow:clip;
+  border-radius:12px;
+  background:
+    radial-gradient(ellipse at 8% 0%,#8d69301c,transparent 36%),
+    linear-gradient(145deg,#211a14f5,#15110ff8);
+}
+.inventory-heading{
+  position:relative;
+}
+.inventory-heading::after{
+  content:"";
+  position:absolute;
+  left:2px;bottom:-1px;
+  width:clamp(72px,18%,148px);
+  height:1px;
+  background:linear-gradient(90deg,#d2aa70,transparent);
+}
+.inventory-count{
+  border-radius:5px;
+  box-shadow:inset 0 1px #e6c58b18,0 3px 10px #0003;
+}
+.character-display,.equipment-section,.backpack-inventory-section{
+  border-radius:8px;
+  box-shadow:inset 0 1px #fff08,0 8px 20px #0002;
+}
+.character-stage{
+  border-radius:5px;
+}
+.character-aura{
+  animation:kingdom-aura-breathe 5s ease-in-out infinite;
+}
+@keyframes kingdom-aura-breathe{
+  0%,100%{opacity:.55;transform:scale(.97)}
+  50%{opacity:1;transform:scale(1.025)}
+}
+.equipment-slot{
+  border-radius:6px;
+  min-height:62px;
+}
+.equipment-slot-icon{
+  border-radius:5px;
+  box-shadow:inset 0 1px #fff10,0 3px 8px #0003;
+}
+.equipment-slot.has-item{
+  border-color:#a98758;
+  background:linear-gradient(115deg,#3b2b1b,#21170f);
+}
+.equipment-slot.has-item .equipment-slot-icon{
+  color:#f0d19b;
+  border-color:#a98758;
+  box-shadow:0 0 12px #d4b17b20;
+}
+.inventory-slot{
+  border-radius:6px;
+}
+.inventory-slot::before{border-radius:3px}
+.inventory-slot.has-item{
+  background:
+    radial-gradient(circle at 50% 42%,#c49a6120,transparent 64%),
+    linear-gradient(145deg,#2b2117,#17120f);
+}
+.inventory-slot.is-selected{
+  box-shadow:0 0 0 1px #e4bd7d66,0 0 18px #d7ad6a30,inset 0 0 18px #e4bd7d14;
+}
+.inventory-slot-symbol .item-texture,
+.inspection-icon .item-texture{
+  width:100%;
+  height:100%;
+  filter:drop-shadow(0 3px 4px #0009);
+}
+.inventory-stack-count{
+  position:absolute;
+  right:5px;
+  bottom:4px;
+  min-width:17px;
+  padding:2px 4px;
+  border:1px solid #9a774c;
+  border-radius:4px;
+  background:#17110c;
+  color:#f0d8ad;
+  font-size:9px;
+  line-height:1.2;
+  text-align:center;
+  font-variant-numeric:tabular-nums;
+}
+.item-inspection{
+  border-radius:8px;
+  align-items:flex-start;
+  box-shadow:inset 0 1px #fff08,0 6px 16px #0002;
+}
+.item-inspection.has-item{
+  animation:kingdom-inspection-in 200ms var(--ui-ease) both;
+}
+@keyframes kingdom-inspection-in{
+  from{opacity:.7;transform:translateY(4px)}
+  to{opacity:1;transform:translateY(0)}
+}
+.inspection-icon{
+  border-radius:6px;
+  box-shadow:inset 0 1px #fff12,0 4px 10px #0004;
+}
+.inspection-copy{flex:1}
+.inspection-actions{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  margin-top:10px;
+}
+.inspection-actions:empty{display:none}
+.inspection-actions .consume-item-button{
+  min-height:40px;
+  padding:9px 13px;
+  border-radius:6px;
+}
+@media(max-width:620px){
+  .inventory-screen{padding:11px}
+  .inventory-heading{padding-bottom:10px}
+  .inventory-heading h2{font-size:25px}
+  .inventory-upper{
+    grid-template-columns:minmax(0,1fr);
+    gap:10px;
+    margin-top:10px;
+  }
+  .character-display{padding:9px}
+  .character-stage{
+    min-height:250px;
+    max-height:270px;
+  }
+  .character-aura{width:48%;max-width:210px}
+  .inventory-character-art{
+    width:min(52%,210px);
+    height:238px;
+    animation-duration:5.5s;
+  }
+  .character-stage-caption{bottom:6px;font-size:10px}
+  .character-display-note{margin-top:6px}
+  .equipment-section{padding:10px}
+  .equipment-grid{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:7px;
+  }
+  .equipment-slot{
+    min-height:58px;
+    padding:7px;
+    gap:7px;
+  }
+  .equipment-slot-icon{width:29px;height:32px;font-size:16px}
+  .equipment-slot-copy strong{font-size:9px}
+  .equipment-slot-copy small{font-size:7px}
+  .equipment-slot-state{
+    max-width:42%;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    font-size:7px;
+  }
+  .backpack-inventory-section{margin-top:10px;padding:10px}
+  .inventory-slots{grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+  .inventory-slot{min-height:0}
+  .item-inspection{gap:9px;margin-top:10px;padding:10px}
+  .inspection-icon{width:36px;height:36px}
+  .inspection-copy h3{font-size:14px}
+  .inspection-copy>p:last-child{font-size:10px;line-height:1.45}
+}
+@media(max-width:380px){
+  .inventory-screen{padding:9px}
+  .inventory-heading h2{font-size:23px}
+  .character-stage{min-height:224px;max-height:238px}
+  .inventory-character-art{height:215px;width:min(56%,195px)}
+  .equipment-grid{gap:6px}
+  .equipment-slot{min-height:54px;padding:5px;gap:5px}
+  .equipment-slot-icon{width:25px;height:29px;font-size:14px}
+  .equipment-slot-copy strong{font-size:8px}
+  .equipment-slot-copy small{font-size:6px}
+  .equipment-slot-state{font-size:6px}
+  .inventory-slots{gap:5px}
+  .inventory-slot-symbol{font-size:17px}
+  .inspection-icon{width:32px;height:32px}
+}
+@media(prefers-reduced-motion:reduce){
+  .character-aura,.item-inspection.has-item{animation:none}
+}
