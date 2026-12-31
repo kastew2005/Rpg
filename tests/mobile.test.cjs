@@ -65,6 +65,8 @@ async function run(){
   await size("arrival");
   const original=await data();
   assert.equal(original.character.race,"elf");
+  await page.waitForSelector("#arrival",{state:"hidden"});
+  assert(await page.isVisible("#game-menu"));
   await page.reload();
   assert(await page.isDisabled("#new-game"));
   assert.equal(await page.isChecked("#nav-sound"),false);
