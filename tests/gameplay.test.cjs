@@ -68,6 +68,18 @@ assert.equal(map.run("gameTimeMinutes"), 540);
 assert.equal(boot(map.save()).run("worldState.ruinsUnlocked"), true);
 
 const forest = JSON.stringify({...JSON.parse(hero),world:{current:"forest",selected:"forest"}});
+const pause = boot(forest);
+pause.run('Math.random=()=>.99; currentEnergy=0; gatherForest("herb")');
+assert.equal(pause.run("searchReadyAt"),0);
+pause.run('currentEnergy=50; gatherForest("herb"); saveGame()');
+const afterSearch=pause.run("gameTimeMinutes");
+pause.run('gatherForest("eggs"); document.querySelector("#forest-scout-button").click()');
+assert.equal(pause.run("gameTimeMinutes"),afterSearch);
+const reloaded=boot(pause.save());
+reloaded.run('Math.random=()=>.99; const deadline=searchReadyAt; Date.now=()=>deadline-1; gatherForest("berries")');
+assert.equal(reloaded.run("gameTimeMinutes"),afterSearch);
+reloaded.run('Date.now=()=>deadline; document.querySelector("#forest-scout-button").click(); gatherForest("berries")');
+assert.equal(reloaded.run("gameTimeMinutes"),afterSearch+15);
 const low = boot(forest);
 low.run('currentEnergy=5; Math.random=()=>0.01; gatherForest("herb")');
 assert.equal(low.run("activeEnemy.kind"), "keykeeper");

@@ -104,7 +104,7 @@ function selectRace(key){const race=races[key];if(!race)return;selectedRace=key;
   },420);}
 cards.forEach(card=>card.addEventListener("click",()=>selectRace(card.dataset.race)));
 nameInput.addEventListener("input",()=>{nameInput.value=nameInput.value.replace(/[<>]/g,"");updateStart();});
-startButton.addEventListener("click",()=>{if(saveBlocked){setSaveStatus("Нельзя создать героя поверх повреждённого сохранения. Сначала восстанови или экспортируй исходные данные.",true);return;}if(!selectedRace)return;if(nameInput.value.trim().length<2){nameInput.focus();nameInput.setAttribute("aria-invalid","true");document.querySelector("#name-hint").textContent="Сначала введи имя персонажа (минимум 2 символа).";return;}nameInput.removeAttribute("aria-invalid");document.querySelector("#name-hint").textContent="От 2 до 20 символов. Имя можно будет увидеть в игровом мире.";const race=races[selectedRace];document.querySelector("#hero-display-name").textContent=nameInput.value.trim();document.querySelector("#hero-display-race").textContent=race.name;updateHeroAvatar(selectedRace);document.querySelector(".creation-shell").hidden=true;document.querySelector("#game-menu").hidden=false;saveGame();document.title="Пепел королевства — "+nameInput.value.trim();window.scrollTo({top:0,behavior:"instant"});});
+startButton.addEventListener("click",()=>{if(!document.querySelector("#game-menu").hidden)return;if(saveBlocked){setSaveStatus("Нельзя создать героя поверх повреждённого сохранения. Сначала восстанови или экспортируй исходные данные.",true);return;}if(!selectedRace)return;if(nameInput.value.trim().length<2){nameInput.focus();nameInput.setAttribute("aria-invalid","true");document.querySelector("#name-hint").textContent="Сначала введи имя персонажа (минимум 2 символа).";return;}nameInput.removeAttribute("aria-invalid");document.querySelector("#name-hint").textContent="От 2 до 20 символов. Имя можно будет увидеть в игровом мире.";const race=races[selectedRace];document.querySelector("#hero-display-name").textContent=nameInput.value.trim();document.querySelector("#hero-display-race").textContent=race.name;updateHeroAvatar(selectedRace);document.querySelector(".creation-shell").hidden=true;document.querySelector("#game-menu").hidden=false;saveGame();window.showArrival?.();document.title="Пепел королевства — "+nameInput.value.trim();window.scrollTo({top:0,behavior:"instant"});});
 if("serviceWorker" in navigator&&location.protocol!=="file:"){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=full-combat-screen-1").catch(error=>console.warn("PWA cache registration failed:",error)));}
 
 
@@ -545,6 +545,7 @@ function collectSaveData(){
   world:{
    selected:worldState.selected,
    current:worldState.current,
+   searchReadyAt,
    forestSearched:worldState.forestSearched,
    keyFound:worldState.keyFound,
    ruinsUnlocked:worldState.ruinsUnlocked,
@@ -642,6 +643,7 @@ function restoreGame(){
  }
  refreshProgressionVitals();updateManaHud();updateHealthHud();updateGoldHud();updateEnergyHud();
  const world=saved.world||{};
+ searchReadyAt=Number.isSafeInteger(world.searchReadyAt)?world.searchReadyAt:0;
  worldState.keykeeperKeyFound=world.keykeeperKeyFound===true;
  if(worldState.keykeeperKeyFound)unlockGremlinLair();
  worldState.forestSearched=world.forestSearched===true;
@@ -1178,13 +1180,38 @@ function triggerForestRandomEvent(){
  }
  scheduleSave();return true;
 }
+// One deadline for every search. Real time continues while Safari is asleep.
+const SEARCH_DELAY=5000;
+let searchReadyAt=0,searchTimer;
+const searchButtons=document.querySelectorAll("[data-gather],#forest-scout-button");
+function refreshSearch(){
+ window.clearTimeout(searchTimer);
+ const left=searchReadyAt-Date.now();
+ const waiting=left>0&&left<=SEARCH_DELAY;
+ if(!waiting)searchReadyAt=0;
+ searchButtons.forEach(button=>button.disabled=waiting);
+ const meter=document.querySelector("#search-rest progress");
+ meter.max=SEARCH_DELAY;
+ meter.value=waiting?SEARCH_DELAY-left:SEARCH_DELAY;
+ document.querySelector("#search-time").textContent=waiting?"До поиска "+Math.ceil(left/1000)+" с":"Можно искать";
+ if(waiting)searchTimer=window.setTimeout(refreshSearch,(left-1)%1000+1);
+ return waiting;
+}
+function startSearchRest(){
+ searchReadyAt=Date.now()+SEARCH_DELAY;
+ refreshSearch();
+}
+window.addEventListener("pageshow",refreshSearch);
+document.addEventListener("visibilitychange",refreshSearch);
 function gatherForest(itemKey){
+ if(refreshSearch())return;
  if(worldState.current!=="forest"||document.querySelector("#combat-overlay").hidden===false)return;
  if(currentEnergy<ENERGY_ACTION_COST){spendEnergy(ENERGY_ACTION_COST,"forest");return;}
  const amount=1+(Math.random()<Math.min(.7,.24+getSkillLevel("gather")*.05)?1:0);
  const added=addForestItem(itemKey,amount);
  if(!added){setForestFeedback("В сумке нет свободного места. Освободи ячейку, прежде чем собирать находки.");return;}
  if(!spendEnergy(ENERGY_ACTION_COST,"forest"))return;
+ startSearchRest();
  advanceGameTime(10);
  window.AshesArt?.burst(document.querySelector('[data-gather="'+itemKey+'"]'),"gather");
  if(maybeForestEncounter())return;
@@ -1196,7 +1223,8 @@ document.querySelectorAll("[data-gather]").forEach(button=>button.querySelector(
 document.querySelectorAll("[data-gather]").forEach(button=>button.addEventListener("click",()=>gatherForest(button.dataset.gather)));
 document.querySelector("#forest-scout-button").addEventListener("click",()=>{
  if(worldState.current!=="forest"||!document.querySelector("#combat-overlay").hidden)return;
-  if(!spendEnergy(ENERGY_ACTION_COST,"forest"))return;
+ if(refreshSearch()||!spendEnergy(ENERGY_ACTION_COST,"forest"))return;
+ startSearchRest();
  advanceGameTime(15);
  if(maybeForestEncounter())return;
  const finds=["Ты замечаешь следы мелких лап, но никого не встречаешь.","Ветер шевелит ветви. В чаще пока спокойно.","Среди деревьев мелькает тень, но существо быстро скрывается.","Ты находишь примятую траву и старые следы."];
@@ -1660,5 +1688,6 @@ if(gameNav){
 }
 // Restore only after all gameplay state and UI handlers are initialized.
 const restoredFromSave=restoreGame();
+refreshSearch();
 if(!restoredFromSave)updateStart();
 updateManaHud();updateHealthHud();updateGoldHud();updateEnergyHud();updateForestStatus();updateGameClockHud();

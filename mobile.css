@@ -217,3 +217,20 @@ body .investigation-toast{bottom:var(--bar);font-size:14px;pointer-events:none}
  #game-menu .gold-purse{grid-area:1/3}
  #game-menu .settings-open-button{grid-area:1/4}
 }
+
+#arrival{margin:auto;border:0;padding:16px;width:100%;height:100%;max-width:none;max-height:none;background:linear-gradient(#130e09a8,#110e0bf5),url("./assets/city.webp") center/cover;color:var(--paper);text-align:center}
+#arrival[open]{display:grid;place-items:center}
+#arrival::backdrop{background:#110e0b}
+#arrival .likeness{width:clamp(72px,18vh,128px);aspect-ratio:1;margin:auto;border:2px solid var(--amber);border-radius:50%;box-shadow:0 6px 24px #0009}
+#arrival h2{margin:16px 0 8px;font:normal clamp(24px,6vw,36px)/1.2 Georgia,serif;color:var(--amber)}
+#arrival-name{margin:0 0 20px;overflow-wrap:anywhere;font-size:17px}
+.arrival-track{display:block;max-width:260px;margin:auto;height:3px;background:#64513d}
+.arrival-track::after{content:"";display:block;height:100%;background:var(--amber);transform-origin:left}
+@media(prefers-reduced-motion:no-preference){
+ html[data-motion="on"] #arrival[open] .arrival-track::after{animation:arrival-fill var(--arrival-time) ease-out both}
+}
+@keyframes arrival-fill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+#search-rest{display:flex;align-items:center;gap:12px;margin:12px 0;color:var(--amber);font:500 15px/1.4 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+#search-rest progress{flex:1;min-width:0;width:0;height:6px;border:0;border-radius:4px;overflow:hidden;accent-color:var(--amber)}
+#search-rest progress::-webkit-progress-bar{background:#514334}
+#search-rest progress::-webkit-progress-value{background:var(--amber)}

@@ -10,7 +10,7 @@ function check(){
  const find=s=>document.querySelector(s);
  const assert=(ok,label)=>{if(!ok)throw Error(label)};
  window.addEventListener("error",event=>document.body.dataset.failure=event.message);
- window.addEventListener("load",()=>{
+ window.addEventListener("load",async()=>{
   try{
    for(const name of ["city","forest","tavern"]){
     const image=find("#preload-"+name);
@@ -27,6 +27,8 @@ function check(){
    find("#character-name").value="Лира";
    find('[data-race="elf"]').click();
    find("#start-button").click();
+   assert(find("#arrival").open,"arrival");
+   await new Promise(resolve=>find("#arrival").addEventListener("close",resolve,{once:true}));
    assert(!find("#game-menu").hidden,"create character");
    assert(find("#hero-avatar-art").dataset.face==="elf","selected portrait");
    assert(find(".kingdom-map").naturalWidth===1440,"world map");

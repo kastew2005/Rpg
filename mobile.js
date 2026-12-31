@@ -127,3 +127,20 @@ window.TavernUI=(()=>{
   timer=window.setTimeout(hide,3500);
  };
 })();
+
+// The hero is already saved before this one-time transition starts.
+window.showArrival=()=>{
+ const panel=document.getElementById("arrival");
+ if(!panel.showModal)return;
+ const duration=1800;
+ panel.style.setProperty("--arrival-time",duration+"ms");
+ panel.querySelector(".likeness").dataset.face=document.getElementById("hero-avatar-art").dataset.face;
+ document.getElementById("arrival-name").textContent=document.getElementById("hero-display-name").textContent+" · "+document.getElementById("hero-display-race").textContent;
+ panel.showModal();
+ const panorama=document.querySelector(".city-location-art");
+ const ready=panorama?.decode?.().catch(()=>{});
+ const wait=ms=>new Promise(resolve=>window.setTimeout(resolve,ms));
+ Promise.all([wait(duration),Promise.race([ready,wait(3500)])]).then(()=>{
+  if(panel.open)panel.close();
+ });
+};

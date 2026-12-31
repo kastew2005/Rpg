@@ -60,6 +60,9 @@ async function run(){
   await tap('[data-race="elf"]');
   await size("creation");
   await tap("#start-button");
+  assert(await page.isVisible("#arrival"));
+  assert.equal(await page.getAttribute("#arrival .likeness","data-face"),"elf");
+  await size("arrival");
   const original=await data();
   assert.equal(original.character.race,"elf");
   await page.reload();
@@ -105,7 +108,17 @@ async function run(){
   await tap("#continue-game");
   assert.equal((await data()).inventory.items[0].quantity,2);
   assert.equal(await page.evaluate(()=>AshesInvestigation.getSnapshot().contradictions.length),1);
-  await page.evaluate(()=>{worldState.current="forest";startForestCombat("rat");saveGame()});
+  await page.evaluate(()=>{worldState.current="forest";Math.random=()=>.99});
+  await tap('[data-screen="adventures"]');
+  await tap('[data-gather="herb"]');
+  assert.equal(await page.locator("[data-gather]:disabled").count(),4);
+  assert(await page.isDisabled("#forest-scout-button"));
+  await page.reload();
+  await tap("#continue-game");
+  await tap('[data-screen="adventures"]');
+  assert(await page.isDisabled("#forest-scout-button"));
+  await page.waitForSelector("#forest-scout-button:enabled",{timeout:6500});
+  await page.evaluate(()=>{startForestCombat("rat");saveGame()});
   await page.reload();
   assert(await page.isVisible("#combat-overlay"));
   assert(!await page.isVisible("#title-screen"));

@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="./polish.css?v=2">
   <link rel="stylesheet" href="./scenery.css?v=1">
   <link rel="stylesheet" href="./atlas.css?v=1">
-  <link rel="stylesheet" href="./mobile.css?v=1">
+  <link rel="stylesheet" href="./mobile.css?v=2">
 </head>
 <body>
   <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
@@ -70,6 +70,14 @@
         <summary>Предыдущие реплики</summary>
         <div id="lines"></div>
       </details>
+    </div>
+  </dialog>
+  <dialog id="arrival" aria-labelledby="arrival-title" aria-describedby="arrival-name">
+    <div>
+      <span class="likeness" aria-hidden="true"></span>
+      <h2 id="arrival-title">У ворот Златобора</h2>
+      <p id="arrival-name"></p>
+      <span class="arrival-track" aria-hidden="true"></span>
     </div>
   </dialog>
   <div id="play-view">
@@ -224,6 +232,7 @@
         </section>
         <section class="forest-explore-section">
           <div class="forest-section-heading"><div><p class="eyebrow">СОБИРАТЕЛЬСТВО</p><h3>Исследовать чащу</h3></div><span>✦</span></div>
+          <div id="search-rest"><span id="search-time">Можно искать</span><progress aria-label="Готовность к поиску" max="5" value="5"></progress></div>
           <div class="gather-grid">
             <button class="gather-button" type="button" data-gather="herb"><span class="gather-icon">♧</span><strong>Собирать травы</strong><small>Простые растения для будущих зелий</small></button>
             <button class="gather-button" type="button" data-gather="berries"><span class="gather-icon">●</span><strong>Собирать ягоды</strong><small>Можно восстановить 1 здоровье</small></button>
@@ -421,8 +430,8 @@
   </div>
   <script src="./atlas.js?v=1" defer></script>
   <script src="./scenery.js?v=2" defer></script>
-  <script src="./app.js?v=touch-1" defer></script>
+  <script src="./app.js?v=touch-2" defer></script>
   <script src="./investigation.js?v=2" defer></script>
-  <script src="./mobile.js?v=1" defer></script>
+  <script src="./mobile.js?v=2" defer></script>
 </body>
 </html>
