@@ -6,15 +6,13 @@ window.AshesArt = (() => {
   const key = "ashes-motion";
   try { setting.checked = localStorage.getItem(key) !== "off"; } catch {}
   const sync = () => {
+    setting.disabled=preference.matches;
     root.dataset.motion = setting.checked && !preference.matches ? "on" : "off";
     document.getElementById("motion-hint").hidden = !preference.matches;
   };
   sync();
   preference.addEventListener?.("change", sync);
-  setting.addEventListener("change", () => {
-    sync();
-    try { localStorage.setItem(key, setting.checked ? "on" : "off"); } catch {}
-  });
+  setting.addEventListener("change",sync);
 
   function layer(parent, name) {
     const node = document.createElement("span");
