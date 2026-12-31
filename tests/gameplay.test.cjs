@@ -2,6 +2,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
 const source = fs.readFileSync(require.resolve("../app.js"), "utf8");
+const html = fs.readFileSync(require.resolve("../index.html"), "utf8");
 
 // Minimal DOM for exercising the real startup and event handlers in isolation.
 function boot(saved) {
@@ -19,6 +20,7 @@ function boot(saved) {
     };
   }
   function find(key) {
+    if (/^#[a-zA-Z0-9_-]+$/.test(key) && !html.includes('id="' + key.slice(1) + '"')) return null;
     if (!elements.has(key)) elements.set(key, element());
     return elements.get(key);
   }
@@ -42,7 +44,7 @@ fresh.run("saveGame()");
 assert.equal(fresh.save(), undefined);
 const draft = boot(JSON.stringify({version: 1, character: {created: false, race: null, name: ""}}));
 assert.equal(draft.run("saveBlocked"), false);
-draft.run('selectedRace="elf"; nameInput.value="Лира"; startButton.click()');
+draft.run('selectRace("elf"); nameInput.value="Лира"; startButton.click()');
 assert.equal(boot(draft.save()).run("selectedRace"), "elf");
 for (const raw of ["{", '{"version":2}', '{"version":1,"character":{"created":true,"race":null}}']) {
   const damaged = boot(raw);

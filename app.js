@@ -176,7 +176,7 @@ locationAction.addEventListener("click",()=>{
  const ruins=worldLocations.ruins;ruins.locked=false;ruins.state="ОТКРЫТО";ruins.hint="Ключ подходит к древнему замку. Теперь можно отправиться к руинам.";
  const ruinsPin=document.querySelector('[data-location="ruins"]');
  ruinsPin.disabled=false;ruinsPin.classList.remove("is-locked");ruinsPin.setAttribute("aria-label","Забытые руины, открыто");ruinsPin.querySelector(".pin-symbol").textContent="✦";ruinsPin.querySelector(".pin-label").textContent="Забытые руины";
- document.querySelector("#fog-ruins").classList.add("is-cleared");
+ document.querySelector("#fog-ruins")?.classList.add("is-cleared");
  document.querySelector("#map-overlay-note").innerHTML="<span>✦</span> Найден ключ — новая область открыта";
  renderLocation("forest");
 });
@@ -638,7 +638,7 @@ function restoreGame(){
  if(worldState.ruinsUnlocked){
   const ruins=worldLocations.ruins;ruins.locked=false;ruins.state="ОТКРЫТО";ruins.hint="Ключ подходит к древнему замку. Теперь можно отправиться к руинам.";
   ruinsPin.disabled=false;ruinsPin.classList.remove("is-locked");ruinsPin.setAttribute("aria-label","Забытые руины, открыто");ruinsPin.querySelector(".pin-symbol").textContent="✦";ruinsPin.querySelector(".pin-label").textContent="Забытые руины";
-  document.querySelector("#fog-ruins").classList.add("is-cleared");
+  document.querySelector("#fog-ruins")?.classList.add("is-cleared");
   document.querySelector("#map-overlay-note").innerHTML="<span>✦</span> Найден ключ — новая область открыта";
  }
  if(worldState.forestSearched){
