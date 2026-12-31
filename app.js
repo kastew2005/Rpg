@@ -136,7 +136,7 @@ function renderLocation(key){
  document.querySelector("#location-description").textContent=place.description;
  const detail=document.querySelector("#location-details");detail.replaceChildren(...place.details.map(value=>{const span=document.createElement("span");span.textContent="◆ "+value;return span;}));
  document.querySelector("#location-hint").textContent=place.hint;
- locationAction.hidden=!place.action;
+ locationAction.hidden=!place.action||worldState.current!==key;
  locationAction.textContent=place.action;
 }
 locationButtons.forEach(button=>button.addEventListener("click",()=>{
@@ -152,12 +152,12 @@ travelButton.addEventListener("click",()=>{
  const destination=worldState.selected;
  if(!worldLocations[destination]||worldLocations[destination].locked)return;
  isTravelling=true;travelButton.disabled=true;
- advanceGameTime(30);
  const fog=document.querySelector("#travel-fog");
  document.querySelector("#travel-destination").textContent="Направление: "+worldLocations[destination].title;
  fog.classList.remove("is-arriving");fog.classList.add("is-active");
  window.setTimeout(()=>{
   worldState.current=destination;
+  advanceGameTime(30);
   renderLocation(destination);
   document.querySelector("#current-location-name").textContent=worldLocations[destination].title;
   fog.classList.add("is-arriving");
@@ -165,7 +165,7 @@ travelButton.addEventListener("click",()=>{
  },2300);
 });
 locationAction.addEventListener("click",()=>{
- if(worldState.selected!=="forest"||worldState.forestSearched)return;
+ if(isTravelling||worldState.current!=="forest"||worldState.selected!=="forest"||worldState.forestSearched)return;
  advanceGameTime(30);
  worldState.forestSearched=true;worldState.keyFound=true;worldState.ruinsUnlocked=true;
  const forest=worldLocations.forest;

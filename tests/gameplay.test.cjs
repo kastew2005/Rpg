@@ -50,3 +50,17 @@ for (const raw of ["{", '{"version":2}', '{"version":1,"character":{"created":tr
   damaged.run('selectedRace="human"; nameInput.value="Борис"; startButton.click(); saveGame()');
   assert.equal(damaged.save(), raw);
 }
+
+const map = boot(hero);
+map.run('renderLocation("forest"); locationAction.click()');
+assert.equal(map.find("#location-action").hidden, true);
+assert.equal(map.run("worldState.ruinsUnlocked"), false);
+assert.equal(map.run("gameTimeMinutes"), 480);
+map.run('const timers={}; window.setTimeout=(fn,ms)=>timers[ms]=fn; travelButton.click(); locationAction.click()');
+assert.equal(map.run("worldState.keyFound"), false);
+assert.equal(map.run("gameTimeMinutes"), 480);
+map.run("timers[2300](); timers[650]()");
+assert.equal(map.find("#location-action").hidden, false);
+map.run("locationAction.click(); locationAction.click(); saveGame()");
+assert.equal(map.run("gameTimeMinutes"), 540);
+assert.equal(boot(map.save()).run("worldState.ruinsUnlocked"), true);
