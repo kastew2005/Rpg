@@ -110,7 +110,7 @@ async function run(){
   assert(await page.isVisible("#combat-overlay"));
   assert(!await page.isVisible("#title-screen"));
   await size("combat");
-  await page.evaluate(()=>localStorage.setItem("ashes-kingdom-save-v1","{broken"));
+  await page.addInitScript(()=>localStorage.setItem("ashes-kingdom-save-v1","{broken"));
   await page.reload();
   assert(await page.isDisabled("#new-game"));
   assert(await page.isVisible("#retry-save"));
