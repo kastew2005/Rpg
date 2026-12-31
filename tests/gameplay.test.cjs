@@ -99,4 +99,15 @@ const loss = boot(forest);
 loss.run('currentHealth=1; Math.random=()=>0.9; startForestCombat("rat"); playerCombatAction("normal")');
 assert.equal(loss.run("currentHealth"), 0);
 assert.equal(boot(loss.save()).run("currentHealth"), 1);
+
+const dusk = boot(forest);
+dusk.run("gameTimeMinutes=19*60+46;updateGameClockHud()");
+assert.match(dusk.find("#forest-risk").textContent,/27%/);
+assert.match(dusk.find("#forest-risk-detail").textContent,/36%/);
+dusk.run("worldState.keykeeperKeyFound=true;advanceGameTime(14)");
+assert.match(dusk.find("#forest-risk").textContent,/29%/);
+dusk.run('startForestCombat("keykeeper"); setEnemyIntent("prepare",false)');
+assert.equal(dusk.find("#enemy-intent").dataset.intent,"unknown");
+dusk.run('inventoryState.equipment.weapon={damage:1}; diseaseRemainingMs=60000; renderCombatVitals()');
+assert.match(dusk.find('[data-combat-action="normal"] small').textContent,/70% попадания · 3–5/);
 console.log("Gameplay regression checks passed.");

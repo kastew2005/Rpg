@@ -1,15 +1,18 @@
-const CACHE_NAME="ashes-kingdom-v38";
+const CACHE_NAME="ashes-kingdom-v39";
 const APP_SHELL=[
  "./",
  "./index.html",
  "./styles.css?v=full-combat-screen-1",
  "./polish.css?v=2",
- "./app.js?v=gameplay-fixes-1",
+ "./scenery.css?v=1",
+ "./scenery.js?v=1",
+ "./app.js?v=scenes-1",
  "./investigation.js?v=2",
  "./manifest.webmanifest",
  "./assets/races.svg",
- "./assets/zlatobor-scene.svg",
- "./assets/forest-scene.svg",
+ "./assets/city.webp",
+ "./assets/forest.webp",
+ "./assets/tavern.webp",
  "./assets/kingdom-map.svg",
  "./assets/creatures.svg",
  "./assets/items.svg",
@@ -18,7 +21,9 @@ const APP_SHELL=[
 const REQUIRED_SHELL=[
  "./index.html",
  "./styles.css?v=full-combat-screen-1",
- "./app.js?v=gameplay-fixes-1",
+ "./scenery.css?v=1",
+ "./scenery.js?v=1",
+ "./app.js?v=scenes-1",
  "./investigation.js?v=2"
 ];
 
