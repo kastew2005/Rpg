@@ -68,8 +68,15 @@ async function run(){
   await tap("#new-game");
   await tap('[data-race="elf"]');
   await size("creation");
+  await page.evaluate(()=>{
+   const box=document.getElementById("arrival");
+   const observer=new MutationObserver(()=>{
+    if(box.open&&box.getBoundingClientRect().height>0){window.arrivalSeen=true;observer.disconnect()}
+   });
+   observer.observe(box,{attributes:true,attributeFilter:["open"]});
+  });
   await tap("#start-button");
-  await page.waitForSelector("#arrival[open]",{state:"visible"});
+  assert.equal(await page.evaluate(()=>window.arrivalSeen),true,JSON.stringify(errors));
   assert.equal(await page.getAttribute("#arrival .likeness","data-face"),"elf");
   await size("arrival");
   const original=await data();
@@ -83,6 +90,11 @@ async function run(){
   assert.equal(await page.isChecked("#scene-motion"),false);
   await tap("#continue-game");
   assert.deepEqual((await data()).character,original.character);
+  assert(await page.isVisible("#lesson"));
+  await tap("#lesson-go");
+  assert(await page.isVisible("#screen-inventory"));
+  await tap("#lesson-skip");
+  assert.equal((await data()).journey.lesson,0);
   for(const [width,height] of [[320,568],[390,844],[844,390],[1280,860]]){
    await page.setViewportSize({width,height});
    for(const screen of ["map","inventory","character","investigation","adventures"]){
@@ -161,11 +173,16 @@ async function run(){
    await travel(key);
    await tap("#open-here");
    await size(key);
-   await tap("#route-actions button");
+   await tap("#route-actions > button:first-child");
    for(let i=0;i<8&&await page.isHidden("#combat-finish");i++)await tap('[data-combat-action="normal"]');
    await tap("#combat-finish");
-   await tap("#route-actions button");
+   await tap("#route-actions > button:first-child");
    assert.equal((await data()).world.passages[key],2);
+   if(key==="ruins"){
+    for(const mark of ["Восход","Зенит","Закат"])await tap('[data-mark-name="'+mark+'"]');
+    assert.equal((await data()).journey.solved,true);
+    await size("sun lock");
+   }
   }
   await section("investigation");await tap('[data-investigation-tab="board"]');
   await page.selectOption("#investigation-link-from","ruins-order");
@@ -176,6 +193,10 @@ async function run(){
   await tap('[data-order="inn-estate"]');
   assert.equal((await data()).quests.history.filter(q=>q.id==="inn-estate").length,1);
   assert.equal(await page.evaluate(()=>AshesInvestigation.getSnapshot().contradictions[0].status),"resolved");
+  await tap("#talk form button");
+  page.once("dialog",dialog=>dialog.accept());
+  await tap('[data-ending="council"]');
+  assert.equal((await data()).journey.ending,"council");
   await tap("#talk form button");
   await tap('[data-order="inn-market"]');
   await tap('[data-order="inn-patrol"]');
@@ -201,6 +222,12 @@ async function run(){
   await tap("#continue-game");
   assert.equal((await data()).world.hasBed,true);
   assert(await page.evaluate(()=>AshesInvestigation.hasFlag("market_buyer_crates")));
+  assert.equal((await data()).journey.ending,"council");
+  await section("investigation");
+  await tap('[data-investigation-tab="codex"]');
+  assert(await page.isVisible("#codex-list details"));
+  await tap('[data-investigation-tab="honors"]');
+  assert(await page.isVisible("#honor-list .earned"));
   await section("map");
   await tap("#open-here");
   await tap('[data-order="inn-market"]');
