@@ -1,7 +1,7 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
-const source = ["activities","app"].map(name=>fs.readFileSync(require.resolve("../"+name+".js"), "utf8")).join("\n");
+const source = ["activities","journey","app"].map(name=>fs.readFileSync(require.resolve("../"+name+".js"), "utf8")).join("\n");
 const html = fs.readFileSync(require.resolve("../index.html"), "utf8");
 
 // Minimal DOM for exercising the real startup and event handlers in isolation.
@@ -10,7 +10,7 @@ function boot(saved) {
   function element() {
     const listeners = {};
     return {
-      value: "", textContent: "", hidden: true, style: {}, dataset: {},
+      children: [],value: "", textContent: "", hidden: true, style: {}, dataset: {},
       classList: { add() {}, remove() {}, toggle() {} },
       setAttribute() {}, setAttributeNS() {}, removeAttribute() {}, remove() {},
       replaceChildren() {}, append() {}, appendChild() {}, focus() {},
@@ -212,3 +212,52 @@ skillHero.run('awardExperience(experienceAtLevel(25));purchaseCharacterAbility("
 assert.equal(boot(skillHero.save()).run('getAbilityLevel("human_lunge")'),2);
 assert.match(skillHero.run('abilityPreview(raceProgression.human.abilities[0],2)'),/8 · 14 маны → 10 · 16 маны/);
 console.log("Rest, single bed purchase, patrol, partial stacks and ability upgrades passed.");
+const marketSave=boot(hero);
+marketSave.run('currentGold=20;purchase("tonic");buyerSelectedIndex=0;sellBuyerItem(false)');
+assert.equal(boot(marketSave.save()).run('currentGold'),15);
+assert.equal(boot(marketSave.save()).run('countItem("tonic")'),0);
+assert.equal(boot(hero).run('journey.lesson'),0);
+assert.equal(boot(draft.save()).run('journey.lesson'),1);
+assert.equal(boot(hero).run('nextObjective()'),"tavern");
+const day=boot(hero);
+day.run('addForestItem("berries",4);deliverDaily();deliverDaily()');
+assert.equal(day.run('currentGold'),5);
+const duskSale=boot(day.save());
+duskSale.run('deliverDaily();gameTimeMinutes=1300; Math.random=()=>.01;drawEvent();saveGame()');
+assert.equal(duskSale.run('currentGold'),5);
+assert.equal(duskSale.run('shopPrice("tonic")'),11);
+assert.equal(boot(duskSale.save()).run('Math.random=()=>.01;drawEvent()'),"");
+duskSale.run('advanceGameTime(180);addForestItem("eggs",2);deliverDaily()');
+assert.equal(duskSale.run('currentGold'),15);
+const hearth=boot(home.save());
+hearth.run('currentGold=70;window.confirm=()=>true;homeUpgrade();homeUpgrade();addForestItem("eggs",2);transferStack(0,false)');
+const cellar=boot(hearth.save());
+assert.equal(cellar.run('journey.hearth'),true);
+cellar.run('transferStack(0,true);addForestItem("berries");cook("stew");currentEnergy=5;useProvision(0);experiencePoints=12;learnDrill("aim")');
+assert.equal(cellar.run('currentEnergy'),25);
+assert.equal(boot(cellar.save()).run('journey.drills.aim'),true);
+const ruinsSave=JSON.stringify({...JSON.parse(hero),world:{current:"ruins",selected:"ruins",forestSearched:true,ruinsUnlocked:true}});
+const lock=boot(ruinsSave);
+lock.run('pressMark("Зенит");pressMark("Восход")');
+const pageTwo=boot(lock.save());
+pageTwo.run('pressMark("Зенит");pressMark("Закат");pressMark("Закат");journey.drills.pick=true;sneakPast();sneakPast()');
+assert.equal(pageTwo.run("currentGold"),7);
+assert.equal(pageTwo.run("currentEnergy"),93);
+assert.equal(boot(pageTwo.save()).run("journey.solved&&passages.ruins===1"),true);
+const verdict=boot(hero);
+verdict.run('window.confirm=()=>true;window.AshesInvestigation={getSnapshot:()=>({documents:[{id:"guard-book"}]}),setFlag:()=>true,addDocument:()=>true};questState.history.push({id:"inn-estate",title:"Обоз",status:"completed",objectives:[],outcome:""});chooseEnding("council")');
+assert.equal(verdict.run('currentGold'),0);
+verdict.run('journey.solved=true;chooseEnding("council");chooseEnding("family")');
+assert.equal(verdict.run('currentGold'),5);
+assert.equal(boot(verdict.save()).run('journey.ending'),"council");
+const warden=boot(ruinsSave);
+warden.run('passages.ruins=2;journey.solved=true;awakenWarden();activeEnemy.hp=13;saveGame()');
+const rage=boot(warden.save());
+assert.equal(rage.run('activeEnemy.kind'),"warden");
+assert.equal(rage.run('attackStats("normal").damage(0)'),4);
+rage.run('Math.random=()=>.4;playerCombatAction("normal");playerCombatAction("normal");playerCombatAction("normal")');
+assert.equal(rage.run('journey.warden'),true);
+const bossEnd=boot(rage.save());
+assert.equal(bossEnd.run('journey.honors.includes("warden")'),true);
+bossEnd.run("awakenWarden()");
+assert.equal(bossEnd.run("activeEnemy"),null);

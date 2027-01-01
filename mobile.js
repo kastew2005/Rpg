@@ -43,9 +43,9 @@
  byId("title-settings").onclick=openSettings;
  byId("settings-open-button").onclick=openSettings;
  byId("return-title").onclick=()=>{settings.close();mainMenu()};
- const prefs=[["nav-sound","ashes-nav-sound"],["large-text","ashes-large-text"],["scene-motion","ashes-motion"]];
+ const prefs=[["show-marks","ashes-map-marks"],["nav-sound","ashes-nav-sound"],["large-text","ashes-large-text"],["scene-motion","ashes-motion"]];
  const unsaved=new Set();
- const updateSize=()=>document.documentElement.classList.toggle("large-type",byId("large-text").checked);
+ const updateSize=()=>{document.documentElement.classList.toggle("large-type",byId("large-text").checked);document.documentElement.classList.toggle("no-marks",!byId("show-marks").checked)};
  for(const [id,key] of prefs){
   const control=byId(id);
   try{
@@ -152,3 +152,4 @@ window.showArrival=()=>{
   if(panel.open)panel.close();
  });
 };
+bindGuide();

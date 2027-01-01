@@ -104,7 +104,7 @@ function selectRace(key){const race=races[key];if(!race)return;selectedRace=key;
   },420);}
 cards.forEach(card=>card.addEventListener("click",()=>selectRace(card.dataset.race)));
 nameInput.addEventListener("input",()=>{nameInput.value=nameInput.value.replace(/[<>]/g,"");updateStart();});
-startButton.addEventListener("click",()=>{if(!document.querySelector("#game-menu").hidden)return;if(saveBlocked){setSaveStatus("Нельзя создать героя поверх повреждённого сохранения. Сначала восстанови или экспортируй исходные данные.",true);return;}if(!selectedRace)return;if(nameInput.value.trim().length<2){nameInput.focus();nameInput.setAttribute("aria-invalid","true");document.querySelector("#name-hint").textContent="Сначала введи имя персонажа (минимум 2 символа).";return;}nameInput.removeAttribute("aria-invalid");document.querySelector("#name-hint").textContent="От 2 до 20 символов. Имя можно будет увидеть в игровом мире.";const race=races[selectedRace];document.querySelector("#hero-display-name").textContent=nameInput.value.trim();document.querySelector("#hero-display-race").textContent=race.name;updateHeroAvatar(selectedRace);document.querySelector(".creation-shell").hidden=true;document.querySelector("#game-menu").hidden=false;saveGame();window.showArrival?.();document.title="Пепел королевства — "+nameInput.value.trim();window.scrollTo({top:0,behavior:"instant"});});
+startButton.addEventListener("click",()=>{if(!document.querySelector("#game-menu").hidden)return;if(saveBlocked){setSaveStatus("Нельзя создать героя поверх повреждённого сохранения. Сначала восстанови или экспортируй исходные данные.",true);return;}if(!selectedRace)return;if(nameInput.value.trim().length<2){nameInput.focus();nameInput.setAttribute("aria-invalid","true");document.querySelector("#name-hint").textContent="Сначала введи имя персонажа (минимум 2 символа).";return;}nameInput.removeAttribute("aria-invalid");document.querySelector("#name-hint").textContent="От 2 до 20 символов. Имя можно будет увидеть в игровом мире.";const race=races[selectedRace];document.querySelector("#hero-display-name").textContent=nameInput.value.trim();document.querySelector("#hero-display-race").textContent=race.name;updateHeroAvatar(selectedRace);document.querySelector(".creation-shell").hidden=true;document.querySelector("#game-menu").hidden=false;journey.lesson=1;showLesson();saveGame();window.showArrival?.();document.title="Пепел королевства — "+nameInput.value.trim();window.scrollTo({top:0,behavior:"instant"});});
 if("serviceWorker" in navigator&&location.protocol!=="file:"){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=full-combat-screen-1").catch(error=>console.warn("PWA cache registration failed:",error)));}
 
 
@@ -165,10 +165,10 @@ travelButton.addEventListener("click",()=>{
  document.querySelector("#travel-destination").textContent="Направление: "+worldLocations[destination].title;
  fog.classList.remove("is-arriving");fog.classList.add("is-active");
  window.setTimeout(()=>{
-  worldState.current=destination;
+  worldState.current=destination;journey.eventUsed=false;
   window.resetAdventureView?.();
   advanceGameTime(30);
-  renderLocation(destination);
+  renderLocation(destination);refreshOrders();renderQuestJournal();
   document.querySelector("#current-location-name").textContent=worldLocations[destination].title;
   fog.classList.add("is-arriving");
   window.setTimeout(()=>{fog.classList.remove("is-active","is-arriving");isTravelling=false;travelButton.disabled=false;travelButton.removeAttribute("aria-busy");saveGame();},650);
@@ -188,7 +188,7 @@ locationAction.addEventListener("click",()=>{
  ruinsPin.disabled=false;ruinsPin.classList.remove("is-locked");ruinsPin.setAttribute("aria-label","Забытые руины, открыто");window.Atlas?.pin(ruinsPin);ruinsPin.querySelector(".pin-label").textContent="Забытые руины";
  document.querySelector("#fog-ruins")?.classList.add("is-cleared");
  document.querySelector("#map-overlay-note").innerHTML="<span>✦</span> Найден ключ — новая область открыта";
- renderLocation("forest");
+ renderLocation("forest");paintGuide();
  window.AshesArt?.burst(ruinsPin,"defeat");
 });
 document.querySelector("#open-here").addEventListener("click",()=>{
@@ -353,6 +353,7 @@ function abilityPreview(ability,rank){
  return (healing?"Лечение ":"Базовый урон ")+value(Math.max(1,rank))+(rank>0&&rank<3?" → "+value(rank+1):"");
 }
 function renderCharacterProgression(){
+ renderDrills();
  const data=raceProgression[selectedRace];if(!data)return;
  const stats=attackStats("normal");
  document.querySelector("#gear-stats").textContent="Обычный удар · "+stats.damage(0)+"–"+stats.damage(2)+" урона · "+Math.round(stats.chance*100)+"% попадания · Защита "+gearDefense()+" · "+(inventoryState.equipment.weapon?.name||"Без оружия");
@@ -507,6 +508,7 @@ function renderQuestJournal(){
  const hint=journalHint();
  document.querySelector("#journal-goal").textContent=hint;
  document.querySelector("#map-goal").textContent=hint;
+ paintGuide();
  count.textContent=String(questState.active.length);
  activeButton.classList.toggle("is-active",!history);historyButton.classList.toggle("is-active",history);
  activeButton.setAttribute("aria-pressed",String(!history));historyButton.setAttribute("aria-pressed",String(history));
@@ -556,8 +558,10 @@ let saveAvailable=true;
 let saveBlocked=false;
 let saveTimer=0;
 function collectSaveData(){
+ checkHonors();
  return {
   version:1,
+  journey,
   savedAt:Date.now(),
   character:{
    name:document.querySelector("#hero-display-name").textContent,
@@ -644,6 +648,7 @@ function restoreGame(){
   setSaveStatus("Сохранение содержит некорректное имя — запись заблокирована",true);
   return false;
  }
+ loadJourney(saved.journey);
  selectedRace=saved.character.race;
  nameInput.value=name;
  cards.forEach(card=>card.setAttribute("aria-pressed",String(card.dataset.race===selectedRace)));
@@ -711,7 +716,7 @@ function restoreGame(){
  if(window.AshesInvestigation)window.AshesInvestigation.setGameTime(gameDay,gameTimeMinutes);
  // A defeated player may have closed the page before pressing Continue.
  if(currentHealth===0)currentHealth=1;
- else if(saved.combat&&(worldState.current==="forest"||routes[worldState.current]?.enemy===saved.combat.kind))startForestCombat(saved.combat.kind,saved.combat);
+ else if(saved.combat&&(worldState.current==="forest"||routes[worldState.current]?.enemy===saved.combat.kind||(worldState.current==="ruins"&&!journey.warden&&saved.combat.kind==="warden")))startForestCombat(saved.combat.kind,saved.combat);
  setSaveStatus("Сохранение загружено");
  return true;
 }
@@ -797,7 +802,7 @@ function sellBuyerItem(all){
  currentGold+=earned;
  if(count>=(item.quantity||1))inventoryState.items[buyerSelectedIndex]=null;
  else item.quantity-=count;
- updateGoldHud();scheduleSave();renderBuyerInventory();renderInventory();
+ updateGoldHud();saveGame();renderBuyerInventory();renderInventory();
  showPlaceFeedback("Продано: "+item.name+" × "+count+". Получено "+earned+" золота.");
 }
 function renderTavernInvestigationSummary(actions){
@@ -967,7 +972,10 @@ function openCityPlace(key){
   const list=document.createElement("div");list.id="inn-orders";
   jobs.append(label,list);actions.append(jobs);
   jobs.addEventListener("toggle",()=>{if(jobs.open)renderOrders()});
-  actionRow(actions,"Приготовить настой · 2 травы и 1 ягода",brewTonic);
+  const kitchen=document.createElement("details");kitchen.className="inn-board";
+  const title=document.createElement("summary");title.textContent="Кухня и настои";
+  const recipesPanel=document.createElement("div");recipesPanel.id="recipes";recipesPanel.className="journey-list";
+  kitchen.append(title,recipesPanel);actions.append(kitchen);renderRecipes();
   renderTavernInvestigationSummary(actions);
   renderTavernWitnessButtons(actions);
   updateEnergyHud();
@@ -980,7 +988,7 @@ function renderAdventuresLocation(){
  document.querySelector("#forest-adventures").hidden=!inForest;
  adventuresAway.hidden=inCity||inForest;
  if(!adventuresAway.hidden)renderPassage();
- if(inCity){renderOrders();refreshShop();}
+ if(inCity){renderOrders();refreshShop();renderRecipes();renderStorage();if(!placeDetail.hidden&&document.querySelector("#talk-buyer"))renderBuyerInventory();}
  document.querySelector("#adventure-location-name").textContent=worldLocations[worldState.current].title;
  if(!inCity){placeDetail.hidden=true;placeGrid.hidden=false;}
  updateForestStatus();
@@ -1069,6 +1077,10 @@ function inspectInventorySlot(reference){
    const wrong=item.race&&item.race!==selectedRace;
    const button=actionRow(actions,wrong?"Для другой расы":"Снарядить · "+equipmentLabels[slot],()=>changeGear(Number(key),slot));
    button.disabled=!!wrong;
+  }
+  if(["remedy","stew","focus"].includes(item.id)){
+   const block=item.id==="remedy"&&diseaseRemainingMs<=0?"Нет недуга":item.id==="focus"&&journey.focus?"Отвар уже действует":item.id==="stew"&&currentEnergy>=maximumEnergy?"Энергия полная":"";
+   actionRow(actions,block||"Использовать",()=>useProvision(Number(key))).disabled=!!block;
   }
   if(item.combatHeal>0){
    const heal=actionRow(actions,currentHealth>=maximumHealth?"Здоровье полное":"Использовать · +"+Math.min(maximumHealth-currentHealth,item.combatHeal)+" здоровья",()=>{
@@ -1197,8 +1209,10 @@ function maybeForestEncounter(){
  return false;
 }
 function triggerForestRandomEvent(){
- if(Math.random()>=0.20)return false;
- if(Math.random()<0.5){
+ const kind=drawEvent();
+ if(!kind)return false;
+ if(kind!=="merchant"&&kind!=="chest")return resolveEvent(kind);
+ if(kind==="merchant"){
   const price=8;
   const accepted=window.confirm("Из тумана выходит странствующий торговец.\n\n«Путник, у меня есть осколок чар. Отдам за "+price+" золотых. Купишь?»\n\nТвоё золото: "+currentGold);
   if(!accepted){setForestFeedback("Странствующий торговец пожал плечами и растворился среди деревьев.");return true;}
@@ -1245,7 +1259,7 @@ function gatherForest(itemKey){
  if(refreshSearch())return;
  if(worldState.current!=="forest"||document.querySelector("#combat-overlay").hidden===false)return;
  if(currentEnergy<ENERGY_ACTION_COST){spendEnergy(ENERGY_ACTION_COST,"forest");return;}
- const amount=1+(Math.random()<Math.min(.7,.24+getSkillLevel("gather")*.05)?1:0);
+ const amount=1+(Math.random()<Math.min(.7,.24+getSkillLevel("gather")*.05+(journey.drills.pick?0.08:0))?1:0);
  const added=addForestItem(itemKey,amount);
  if(!added){setForestFeedback("В сумке нет свободного места. Освободи ячейку, прежде чем собирать находки.");return;}
  if(!spendEnergy(ENERGY_ACTION_COST,"forest"))return;
@@ -1265,7 +1279,7 @@ document.querySelector("#forest-scout-button").addEventListener("click",()=>{
  startSearchRest();
  advanceGameTime(15);
  const patrolled=markPatrol("scout");
- if(maybeForestEncounter())return;
+ if(maybeForestEncounter()||triggerForestRandomEvent())return;
  const finds=["Ты замечаешь следы мелких лап, но никого не встречаешь.","Ветер шевелит ветви. В чаще пока спокойно.","Среди деревьев мелькает тень, но существо быстро скрывается.","Ты находишь примятую траву и старые следы."];
  setForestFeedback(finds[Math.floor(Math.random()*finds.length)]+(patrolled?" Дозор завершён. Вернись в таверну.":""));
 });
@@ -1281,11 +1295,13 @@ function playCombatEffect(target,type,label,style=type){
 function playPanelImpact(){const panel=document.querySelector(".combat-panel");if(!panel)return;panel.classList.remove("combat-impact");void panel.offsetWidth;panel.classList.add("combat-impact");window.setTimeout(()=>panel.classList.remove("combat-impact"),430);}
 function startForestCombat(kind,resume=null){
  const templates={
+  warden:{name:"Пепельный страж",maxHp:28,damageMin:3,damageMax:5,xp:22,dropChance:1,drop:"enchantedShard",attackVerb:"каменной лапой"},
   gremlin:{name:"Гремлин",icon:"♟",maxHp:12,damageMin:2,damageMax:4,xp:4,dropChance:.18,drop:"gremlinJunk",attackVerb:"обычным размашистым ударом"},
   keykeeper:{name:"Гремлин-ключник",icon:"♜",maxHp:18,damageMin:2,damageMax:4,damageMultiplier:1.35,xp:8,dropChance:.18,drop:"gremlinJunk",attackVerb:"подготовленным тяжёлым ударом",prepareMessage:"Гремлин-ключник отступает на шаг и собирается с силами. Он не атакует в этот ход."},
   thornStalker:{name:"Шипастый лазутчик",icon:"♣",maxHp:15,damageMin:2,damageMax:5,damageMultiplier:1.1,xp:6,dropChance:.42,drop:"thornCore",attackVerb:"резким шипастым наскоком"},
   rat:{name:"Крыса",icon:"🐀",maxHp:3,damageMin:1,damageMax:2,xp:1,dropChance:.08,drop:"ratJunk",attackVerb:"быстрым укусом"}
  };
+ if(kind==="warden"&&(worldState.current!=="ruins"||journey.warden))return;
  if(typeof kind!=="string"||!Object.hasOwn(templates,kind))return;
  if(resume&&(!Number.isInteger(resume.hp)||resume.hp<1||resume.hp>templates[kind].maxHp))return;
  const nightBoosted=resume?resume.nightBoosted===true:getTimePeriod()==="Ночь";
@@ -1328,6 +1344,9 @@ function startForestCombat(kind,resume=null){
 }
 function renderCombatVitals(){
  if(!activeEnemy)return;
+ if(activeEnemy.kind==="warden"){
+  document.querySelector("#enemy-name").textContent="Пепельный страж · "+(activeEnemy.hp<=14?"Ярость ×1,5":"Дозор")+(journey.solved?" · урон +2":"");
+ }
  document.querySelector(".combatants").dataset.stealth=String(hiddenTurns>0);
  document.querySelector(".combatants").dataset.wounded=String(currentHealth<=maximumHealth*.3);
  for(const action of ["normal","strong"]){
@@ -1378,12 +1397,14 @@ function advanceEnemyIntent(){
 }
 function finishCombat(victory){
  if(!activeEnemy||combatFinished)return;
- combatFinished=true;
+ journey.focus=false;combatFinished=true;
  document.querySelector("#combat-actions").hidden=true;
  document.querySelector("#combat-finish").textContent="Продолжить";
  document.querySelector("#combat-finish").hidden=false;
  if(victory){
   const zone=worldState.current;
+  journey.wins++;
+  if(activeEnemy.kind==="warden"){journey.warden=true;earnFame(2);}
   const hunted=zone==="forest"&&activeOrder("inn-hunt")?.objectives.some(o=>o.id==="win"&&!o.done);
   if(hunted)updateQuestObjective("inn-hunt","win");
   const cleared=routes[zone]?.enemy===activeEnemy.kind&&passages[zone]===0;
@@ -1393,7 +1414,7 @@ function finishCombat(victory){
   awardExperience(gained);
   const soulHealing=getSkillLevel("victoryHeal");
   if(soulHealing>0)currentHealth=Math.min(maximumHealth,currentHealth+soulHealing);
-  const coins={rat:1,gremlin:2,thornStalker:3,keykeeper:4}[activeEnemy.kind]||1;
+  const coins={warden:14,rat:1,gremlin:2,thornStalker:3,keykeeper:4}[activeEnemy.kind]||1;
   currentGold+=coins;updateGoldHud();
   let message=activeEnemy.name+" повержен. Награда · "+gained+" XP · "+coins+" золота.";
   if(hunted)message+=" Поручение «Опасная дорога» можно сдать в таверне.";
@@ -1439,7 +1460,7 @@ function enemyTurn(damageScale=1,forceHit=false){
   playCombatEffect(".player-combatant .combatant-art","dodge","УКЛОНЕНИЕ");combatLog("Ты уходишь от удара благодаря Шагу сумрака.");advanceEnemyIntent();return;
  }
  const raw=activeEnemy.damageMin+Math.floor(Math.random()*(activeEnemy.damageMax-activeEnemy.damageMin+1));
- const enemyPower=activeEnemy.damageMultiplier||1;
+ const enemyPower=(activeEnemy.damageMultiplier||1)*(activeEnemy.kind==="warden"&&activeEnemy.hp<=14?1.5:1);
  const boosted=Math.ceil(raw*damageScale*enemyPower*(diseaseRemainingMs>0?1.3:1));
  const armorDefense=gearDefense();
  const damage=Math.max(1,boosted-armorDefense);
@@ -1455,9 +1476,9 @@ function enemyTurn(damageScale=1,forceHit=false){
  advanceEnemyIntent();combatLog(message);
 }
 function attackStats(action,preview=false){
- const chance=Math.min(.95,(action==="normal" ? .70 : .30)+getSkillLevel("accuracy")*.04+(inventoryState.equipment.amulet1?.id==="charm" ? .05 : 0));
+ const chance=Math.min(.95,(action==="normal" ? .70 : .30)+getSkillLevel("accuracy")*.04+(journey.focus?0.10:0)+(journey.drills.aim?0.03:0)+(inventoryState.equipment.amulet1?.id==="charm" ? .05 : 0));
  const weapon=inventoryState.equipment.weapon;
- const base=(action==="normal"?2:5)+(inventoryState.equipment.amulet2?.id==="seal"?1:0)+(Number.isFinite(weapon?.damage)?weapon.damage:0)
+ const base=(activeEnemy?.kind==="warden"&&journey.solved?2:0)+(action==="normal"?2:5)+(inventoryState.equipment.amulet2?.id==="seal"?1:0)+(Number.isFinite(weapon?.damage)?weapon.damage:0)
   +getSkillLevel("damage")+(currentHealth<=maximumHealth*.3?getSkillLevel("lowDamage")*2:0);
  const penalty=diseaseRemainingMs>(preview?60000:0) ? .9 : 1;
  return {chance,damage:roll=>Math.max(1,Math.floor((base+roll)*penalty))};
@@ -1576,7 +1597,7 @@ document.querySelector("#combat-overlay").addEventListener("keydown",event=>{
 });
 document.querySelector("#combat-finish").addEventListener("click",()=>{
  if(!activeEnemy||(!combatFinished&&currentEnergy>=ENERGY_COMBAT_COST))return;
- const retreated=!combatFinished;
+ journey.focus=false;const retreated=!combatFinished;
  if(retreated&&worldState.current==="forest")setForestFeedback("Ты отступил без награды. Восстанови силы в Златоборе.");
  hiddenTurns=0;
  if(currentHealth<=0)currentHealth=1;
@@ -1609,7 +1630,8 @@ function initInvestigationJournal(){
   const face=witnessPortrait(item.category==="sources"?item.id:item.sourceId);
   const title=make("h4","",item.title);
   if(face){title.className="witness-heading";title.prepend(face);}
-  card.append(top,title,make("p","investigation-record-description",item.description||"Описание пока отсутствует."));
+  card.append(top,title,make("p","investigation-record-description",item.description||"Сведения сохранены в журнале."));
+  if(item.id==="forest-market")card.append(make("strong","trail-note",journey.rumorDay===gameDay?"Действует до полуночи":"Срок скидки истёк"));
   const source=item.sourceId?allRecords().find(x=>x.id===item.sourceId):null;
   card.append(make("small","investigation-record-meta",(source?"Источник: "+source.title+" · ":"")+formatTime(item.gameTime)));
   const controls=make("div","investigation-record-controls");const select=make("select","investigation-status-select");select.setAttribute("aria-label","Изменить статус записи");
@@ -1644,7 +1666,7 @@ function initInvestigationJournal(){
   ["records","conflicts","changes"].forEach((key,i)=>{$("#investigation-notify-"+(i===0?"records":i===1?"conflicts":"changes")).checked=s.notificationPrefs[key==="records"?"newRecords":key==="conflicts"?"conflicts":"changes"];});
 
  }
- function switchTab(tab){activeTab=tab;root.querySelectorAll("[data-investigation-tab]").forEach(b=>{const on=b.dataset.investigationTab===tab;b.classList.toggle("is-active",on);b.setAttribute("aria-pressed",String(on));});root.querySelectorAll("[data-investigation-pane]").forEach(p=>p.hidden=p.dataset.investigationPane!==tab);}
+ function switchTab(tab){activeTab=tab;if(tab==="codex")renderCodex();if(tab==="honors")renderHonors();root.querySelectorAll("[data-investigation-tab]").forEach(b=>{const on=b.dataset.investigationTab===tab;b.classList.toggle("is-active",on);b.setAttribute("aria-pressed",String(on));});root.querySelectorAll("[data-investigation-pane]").forEach(p=>p.hidden=p.dataset.investigationPane!==tab);}
  root.querySelectorAll("[data-investigation-tab]").forEach(b=>b.addEventListener("click",()=>switchTab(b.dataset.investigationTab)));
  root.querySelectorAll("[data-category]").forEach(b=>b.addEventListener("click",()=>{category=b.dataset.category;root.querySelectorAll("[data-category]").forEach(x=>x.classList.toggle("is-active",x===b));refresh();}));
  root.querySelectorAll("[data-status]").forEach(b=>b.addEventListener("click",()=>{status=b.dataset.status;root.querySelectorAll("[data-status]").forEach(x=>x.classList.toggle("is-active",x===b));refresh();}));
@@ -1728,6 +1750,7 @@ if(gameNav){
   if(gameShell)gameShell.classList.toggle("inventory-mode",key==="inventory");
   if(key==="adventures")renderAdventuresLocation();
   if(key==="character")renderCharacterProgression();
+  if(key==="investigation"){renderCodex();renderHonors();target.dispatchEvent(new CustomEvent("refresh"));}
   if(key==="inventory"){
    if(inventoryState.selected)inspectInventorySlot(inventoryState.selected);
    else renderInventory();

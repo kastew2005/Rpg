@@ -1,5 +1,8 @@
 // Activities share the hero's inventory, quest history and existing combat system.
 const supplies={
+ remedy:{name:"Противоядие",value:4,price:9,glyph:"health",maxStack:8,description:"Снимает крысиный недуг. Прими из сумки."},
+ stew:{name:"Дорожный завтрак",value:4,price:12,glyph:"energy",maxStack:8,description:"Восстанавливает 20 энергии вне боя."},
+ focus:{name:"Отвар шипокорня",value:6,glyph:"mana",maxStack:5,description:"Точность ударов +10 п. п. на следующий бой."},
  tonic:{name:"Лесной настой",value:5,price:10,combatHeal:8,maxStack:8,glyph:"health",description:"Восстанавливает 8 здоровья в бою или в дороге. В таверне его готовят из двух трав и ягоды."},
  cap:{name:"Походный шлем",slot:"helmet",price:30,value:10,defense:1,description:"Защита +1. Надевается на голову."},
  vest:{name:"Стёганый нагрудник",slot:"chest",price:36,value:12,defense:1,description:"Защита +1. Смягчает удары в бою."},
@@ -33,8 +36,10 @@ function takeItems(id,quantity){
  return true;
 }
 function shopPrice(id){
- if(id===raceStarterWeapons[selectedRace])return 15;
- return {berries:3}[id]||supplies[id]?.price;
+ const base=id===raceStarterWeapons[selectedRace]?15:id==="berries"?3:supplies[id]?.price;
+ if(!base)return 0;
+ const discount=journey.fame>=6?2:journey.fame>=3?1:0;
+ return Math.max(Math.round(forestItems[id].value*1.5)+1,base-discount+(getTimePeriod()==="Ночь"?1:0)-(id==="tonic"&&journey.rumorDay===gameDay?2:0));
 }
 function purchaseIssue(id){
  const price=shopPrice(id);
@@ -53,13 +58,15 @@ function purchase(id){
  const issue=purchaseIssue(id);
  if(issue)return showPlaceFeedback(issue);
  if(!addForestItem(id))return showPlaceFeedback("Нет места в сумке.");
- currentGold-=shopPrice(id);updateGoldHud();refreshShop();saveGame();
+ journey.bought=true;currentGold-=shopPrice(id);updateGoldHud();refreshShop();saveGame();
  showPlaceFeedback("Куплено: "+forestItems[id].name+". Осталось золота: "+currentGold+".");
 }
 function refreshShop(){
+ const prices=document.querySelector("#prices");
+ if(prices)prices.textContent="Доверие "+journey.fame+"/10. "+(getTimePeriod()==="Ночь"?"Ночная наценка +1 золото.":"Дневные цены. Ночью +1 золото.")+(journey.rumorDay===gameDay?" Настой −2 до полуночи.":"");
  document.querySelectorAll("[data-buy]").forEach(button=>{
   const id=button.dataset.buy,issue=purchaseIssue(id);
-  button.disabled=!!issue;
+  button.disabled=!!issue;button.querySelector("b").textContent=shopPrice(id)+" ◈";
   button.querySelector("small").textContent=issue||"Купить · в сумке "+countItem(id);
  });
 }
@@ -73,7 +80,8 @@ function tradeActions(actions,key){
 }
 function renderShop(actions){
  tradeActions(actions,"merchant");
- for(const id of ["tonic","berries",raceStarterWeapons[selectedRace],"pack","cap","vest","leggings","boots"]){
+ const pricing=document.createElement("p");pricing.className="trail-note";pricing.id="prices";actions.append(pricing);
+ for(const id of ["tonic","berries","stew","remedy",raceStarterWeapons[selectedRace],"pack","cap","vest","leggings","boots"]){
   const item=forestItems[id];
   const button=actionRow(actions,"",()=>purchase(id));
   button.dataset.buy=id;button.classList.add("shop-row");
@@ -104,8 +112,8 @@ function sleepAtHome(key){
  const rest=restOptions[key];
  if(!cityReady()||!rest||(key==="bed"&&!worldState.hasBed))return;
  if(!window.confirm(rest.name+" · пройдёт "+rest.hours+" ч. Лечь спать?"))return;
- const hp=Math.min(rest.hp,maximumHealth-currentHealth);
- const energy=Math.min(rest.energy,maximumEnergy-currentEnergy);
+ const hp=Math.min(rest.hp+(journey.hearth?10:0),maximumHealth-currentHealth);
+ const energy=Math.min(rest.energy+(journey.hearth?10:0),maximumEnergy-currentEnergy);
  const mana=Math.min(rest.mana,maximumMana-currentMana);
  advanceGameTime(rest.hours*60,{skipEnergyRegen:true});
  currentHealth+=hp;currentEnergy+=energy;currentMana+=mana;
@@ -116,12 +124,13 @@ function sleepAtHome(key){
 }
 function renderHome(){
  const actions=document.querySelector("#place-actions");actions.replaceChildren();
+ actionRow(actions,"Прочитать письмо караульного",readLetter).id="home-letter";
  for(const [key,r] of Object.entries(restOptions)){
   const buy=key==="bed"&&!worldState.hasBed;
   const card=document.createElement("article");card.className="rest-card";
   const title=document.createElement("strong"),note=document.createElement("p");
   title.textContent=r.name+" · "+r.hours+" ч";
-  note.textContent="До +"+r.hp+" здоровья, +"+r.energy+" энергии и +"+r.mana+" маны.";
+  note.textContent="До +"+(r.hp+(journey.hearth?10:0))+" здоровья, +"+(r.energy+(journey.hearth?10:0))+" энергии и +"+r.mana+" маны.";
   card.append(title,note);actions.append(card);
   const label=buy?"Купить кровать · "+bedPrice+" золота":"Спать "+r.hours+" ч";
   const b=actionRow(card,label,buy?buyBed:()=>sleepAtHome(key),key==="bed"?"primary":"secondary");
@@ -130,6 +139,7 @@ function renderHome(){
    b.disabled=true;note.textContent+=" Не хватает "+(bedPrice-currentGold)+" золота.";
   }
  }
+ homeExtras(actions);
 }
 function markPatrol(step){
  const task=activeOrder("inn-patrol");
@@ -145,7 +155,7 @@ const traders={
 function marketTalk(key,topic="start"){
  const npc=traders[key],api=window.AshesInvestigation;
  const flag="market_"+key+"_crates";
- let line=api?.hasFlag(flag)?"Снова об обозе или по делу?":"О чём хочешь спросить?";
+ let line=journey.fame>=3?"Хозяин таверны за тебя поручился. Для своих есть скидка.":api?.hasFlag(flag)?"Снова об обозе или по делу?":"О чём хочешь спросить?";
  if(topic==="advice")line=npc.advice;
  if(topic==="crates"){
   const record=api?.addRumor({id:"market-"+key+"-crates",title:npc.title,description:npc.name+" говорит: «"+npc.story+"»",status:"unverified"});
@@ -170,16 +180,7 @@ function witnessTalk(witness){
   window.TavernUI.show(witness.name,witness.sourceId,ok?answer:answer+" Журнал защищён. Ответ не записан.");
  }]]);
 }
-function brewTonic(){
- if(!cityReady())return;
- // Roll back ingredients if consuming them did not free enough space.
- const before=inventoryState.items.map(item=>item&&{...item});
- if(!takeItems("herb",2)||!takeItems("berries",1)||!addForestItem("tonic")){
-  inventoryState.items=before;
-  return showPlaceFeedback(countItem("herb")<2||!countItem("berries")?"Для настоя нужны 2 травы и 1 ягода.":"Освободи ячейку для настоя.");
- }
- saveGame();showPlaceFeedback("Настой в сумке. Восстанавливает 8 здоровья.");
-}
+function brewTonic(){cook("tonic")}
 function changeGear(index,slot,remove=false){
  if(activeEnemy||!Object.hasOwn(equipmentLabels,slot))return;
  const bag=inventoryState.items,gear=inventoryState.equipment;
@@ -252,6 +253,7 @@ function renderPassage(){
   }
  }
  if(stage!==1)actionRow(panel,(stage?"Повторный бой без тайника":route.fight)+" · 5 энергии",enterPassage);
+ renderExploration(panel,key,stage);
 }
 
 const orders=[
@@ -298,6 +300,7 @@ function orderReady(order,q){
  return q?.objectives.length===order.goals.length&&order.goals.every(([id])=>q.objectives.some(o=>o.id===id&&o.done));
 }
 function journalHint(){
+ if(completedOrder("inn-estate")&&!journey.ending)return "Судьба поместья · выбери исход у хозяина таверны. Солнечный замок открывает второй вариант."; 
  const current=orders.find(o=>orderReady(o,activeOrder(o.id)))||orders.find(o=>activeOrder(o.id));
  if(!current)return orders.every(o=>completedOrder(o.id))?"Поручения завершены. Итоги — в истории заданий.":"Златобор → Дела → Таверна → Поручения. Выбери дело у хозяина.";
  const task=activeOrder(current.id);
@@ -324,6 +327,7 @@ function runOrder(order){
    if(conflict)api.setContradictionStatus(conflict.id,"resolved");
   }
   const outcome=(order.id==="inn-market"?"Оба свидетеля упомянули караул. Проверь приказ в Забытых руинах. ":"")+(order.id==="inn-estate"?"Хозяин сверил приказ с печатью. Семью вынудили уехать. Кто подписал приказ, неизвестно. ":"")+"Получено "+orderReward(order)+".";
+  earnFame();
   finishQuest(order.id,"completed",outcome);
   currentGold+=order.gold;updateGoldHud();awardExperience(order.xp);renderInventory();showPlaceFeedback(outcome);
   if(order.id==="inn-estate")window.TavernUI?.show("Хозяин таверны","source-tavern-keeper","«Я узнаю печать. Старик видел, как они уезжали, а работник понял почему. Передам бумаги родным».\n\n"+outcome);
@@ -334,6 +338,8 @@ function renderOrders(){
  const list=document.querySelector("#inn-orders");
  if(!list)return;
  refreshOrders();list.replaceChildren();
+ renderVerdict(list);
+ showDaily(list);
  for(const order of orders){
   const done=completedOrder(order.id),task=activeOrder(order.id),ready=orderReady(order,task);
   const card=document.createElement("article"),name=document.createElement("strong"),note=document.createElement("p");
@@ -359,5 +365,5 @@ function routeStatus(key){
  return worldLocations[key].state;
 }
 function gearDefense(){
- return ["helmet","chest","pants","boots"].reduce((total,slot)=>total+(Number.isFinite(inventoryState.equipment[slot]?.defense)?inventoryState.equipment[slot].defense:0),0);
+ return (journey.drills.guard?1:0)+["helmet","chest","pants","boots"].reduce((total,slot)=>total+(Number.isFinite(inventoryState.equipment[slot]?.defense)?inventoryState.equipment[slot].defense:0),0);
 }

@@ -35,7 +35,7 @@ jobs:
       - name: Check JavaScript syntax
         run: |
           set -eu
-          for file in app.js activities.js mobile.js tests/mobile.test.cjs atlas.js scenery.js investigation.js save-coordinator.js save-migration.js sw.js; do
+          for file in app.js activities.js journey.js mobile.js tests/mobile.test.cjs atlas.js scenery.js investigation.js save-coordinator.js save-migration.js sw.js; do
             test -s "$file"
             node --check "$file"
           done

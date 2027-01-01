@@ -273,3 +273,31 @@ body .investigation-toast{bottom:var(--bar);font-size:14px;pointer-events:none}
 #screen-settings .switch-row{gap:16px;line-height:1.45}
 #screen-settings .switch-row:focus-within{outline:2px solid var(--amber);outline-offset:3px}
 #title-screen .title-links button{min-height:48px}
+.guide strong,.map-key{color:var(--amber)}
+.guide p{margin:6px 0 10px}
+.guide button{font-size:15px}
+.map-key{display:block;font:500 14px/1.5 system-ui}
+.map-pin .pin-symbol{position:relative}
+.map-pin:not([data-mark=""]) .pin-symbol::after{content:attr(data-mark);position:absolute;right:-9px;top:-8px;width:18px;border:1px solid #d5ad69;border-radius:50%;background:#241910;color:#ffe1a0;font:700 14px/18px system-ui}
+.map-pin[data-mark="!"] .pin-symbol::after{color:#ffb4a1}
+.journey-list{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;width:100%;margin:12px 0}
+.journey-list button{white-space:normal;text-align:left;line-height:1.45;min-height:48px}
+.journey-list small{display:block;color:var(--quiet);font:400 15px/1.5 system-ui;margin-top:6px}
+.journey-list p{font-size:var(--reading);line-height:1.5;color:var(--quiet)}
+#codex-list details,#honor-list p,#route-actions .journey-list{min-width:0;padding:12px 14px;border:1px solid #6d553c;border-radius:12px;background:#201b16;margin:0;color:var(--quiet);overflow-wrap:anywhere}
+#codex-list summary{cursor:pointer;min-height:44px;font:600 17px/1.5 system-ui;color:var(--amber);padding-block:10px}
+#codex-list p{line-height:1.6;margin:4px 0 12px}
+#honor-list .earned,#honor-list strong{color:var(--amber)}
+#screen-investigation .investigation-tabs{grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr))}
+#screen-investigation .investigation-tab{overflow-wrap:anywhere;font-size:15px}
+#screen-investigation .investigation-tab:last-child:nth-child(odd){grid-column:1/-1}
+#route-actions .journey-list{text-align:left}
+#route-actions button,.journey-list button,#inn-orders button{overflow-wrap:anywhere;font-size:16px;line-height:1.45}
+#drills button:disabled{opacity:1;color:#ebd1ac;border-color:#67533d}
+#inn-orders button+button{margin-top:10px}
+#lesson .ui-button{width:100%}
+#lesson .ghost{margin-top:6px}
+#lesson[hidden],.no-marks .map-key,.no-marks .map-pin .pin-symbol::after{display:none!important}
+#upgrade-result,.guide{overflow-wrap:anywhere}
+.foe[data-foe="warden"]{--sx:100%;--sy:100%;filter:sepia(.8) contrast(1.25);border:2px solid #e6b579;border-radius:50%}
+@media(max-width:540px){#screen-investigation .investigation-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}}
