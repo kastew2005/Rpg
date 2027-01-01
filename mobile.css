@@ -341,8 +341,8 @@ body .investigation-toast{bottom:var(--bar);font-size:14px;pointer-events:none}
 #combat-overlay[data-result=won] .combat-log::first-line{font-weight:700;color:var(--amber)}
 #combat-overlay[data-result=won] #combat-title{color:var(--amber)}
 @media(max-width:900px){
- #combat-overlay{padding:0;align-items:flex-start}
- #combat-overlay .combat-panel{width:100%;display:flex;flex-direction:column;justify-content:flex-start;gap:8px;padding:calc(6px + env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));border:0;min-height:100dvh}
+ #combat-overlay{padding:0;display:block}
+ #combat-overlay .combat-panel{width:100%;margin:0;display:flex;flex-direction:column;justify-content:flex-start;gap:8px;padding:calc(6px + env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));border:0;min-height:100dvh}
  #combat-overlay .combat-panel>*{flex:none;margin:0;min-width:0}
  #combat-overlay .combat-panel::before{display:none}
  #combat-overlay #combat-title{font-size:clamp(17px,5vw,21px);line-height:1.15;overflow-wrap:anywhere}
@@ -350,7 +350,7 @@ body .investigation-toast{bottom:var(--bar);font-size:14px;pointer-events:none}
  #combat-overlay .combat-hud-bars{gap:10px}
  #combat-overlay .combat-hud-resource>div:first-child{display:grid;gap:0}
  #combat-overlay .combat-hud-track{margin-top:3px}
- #combat-overlay .combatants{flex:1 0 auto;max-height:34dvh;max-height:max(220px,34dvh);overflow:visible}
+ #combat-overlay .combatants{flex:1 0 auto;max-height:max(220px,34dvh);overflow:visible}
  #combat-overlay .combatant-art{width:clamp(62px,12dvh,102px);height:clamp(62px,12dvh,102px)}
  #combat-overlay .combatant{gap:3px}
  #combat-overlay .combat-actions{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:auto}
@@ -362,9 +362,85 @@ body .investigation-toast{bottom:var(--bar);font-size:14px;pointer-events:none}
 }
 @media(max-height:700px) and (max-width:900px){
  #combat-overlay .combat-panel{gap:6px}
- #combat-overlay .combatants{padding:10px 4px;max-height:none}
+ #combat-overlay .combatants{padding:10px 4px;flex:none;max-height:none}
  #combat-overlay .combatant-art{width:62px;height:62px}
  #combat-overlay .combat-log{padding:7px 10px}
  #combat-overlay .combat-action strong::before{display:none}
+ #combat-overlay .combat-action strong{font-size:14px}
+ #combat-overlay .combatant strong{min-height:0}
+ #combat-overlay .combat-hud-resource>div:first-child{display:flex;flex-direction:column;gap:0;align-items:start}
+ #combat-overlay .combat-action .etch{display:none}
+ #combat-overlay .combat-log{font-size:16px}
+ #combat-overlay .combat-actions{gap:6px}
+ #combat-overlay .combat-action small{font-size:13px}
  #combat-overlay .combat-action{padding:7px;min-height:58px}
 }
+
+/* Title and saved hero */
+.title-mark{display:flex;align-items:center;gap:10px;color:#ffdd9e;font:28px Georgia;text-shadow:0 2px 6px #000}
+.title-mark::before,.title-mark::after{content:"";width:64px;height:1px;background:linear-gradient(to right,transparent,#e3b879)}
+.title-mark::after{transform:rotate(180deg)}
+.resume-card{display:flex;align-items:center;justify-content:center;gap:14px}
+.resume-card:has(#resume-portrait:not([hidden])){padding:12px;background:#171410;border:1px solid #55422c;border-radius:12px;justify-content:start}
+#resume-portrait{width:54px;height:54px;flex:none;border-radius:50%;border:1px solid #d5ab6e}
+#resume-portrait:not([hidden])+#hero-summary{white-space:pre-line;text-align:left;font-size:15px;margin:0}
+#resume-portrait:not([hidden])+#hero-summary::first-line{font-weight:600;color:var(--paper)}
+@media(max-width:600px) and (orientation:portrait){
+ #title-screen{padding:0;align-items:stretch}
+ .title-card{width:100%;border:0;border-radius:0;display:flex;flex-direction:column;min-height:100dvh}
+ .title-art{flex:1;padding-top:calc(58px + env(safe-area-inset-top));min-height:220px;background:linear-gradient(#1b130513 14%,#100c0799 60%,var(--surface) 100%),url("./assets/city.webp") center/cover}
+ .title-actions{padding:16px 22px calc(18px + env(safe-area-inset-bottom))}
+ .title-actions .primary{min-height:54px}
+}
+
+/* Work with the bag or with the gear, sharing one inspection panel. */
+.bag-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:12px 0}
+.bag-tabs button{font-size:15px;min-width:0;padding:8px 4px;background:transparent;color:var(--quiet);border-color:#604d34}
+.bag-tabs button[aria-pressed=true],#shop-filter[aria-pressed=true]{background:#42301d;color:var(--amber);border-color:#d5a462}
+#screen-inventory :is(.backpack-heading,.equipment-heading){display:none}
+#screen-inventory #bag-page{border:0;padding:0;background:none;box-shadow:none}
+#screen-inventory .inventory-slots{grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:8px}
+#screen-inventory .inventory-slot{border-radius:8px}
+#screen-inventory .inventory-slot::before{display:none}
+#screen-inventory .inventory-stack-count{padding:1px 5px;background:#140f0b;border-radius:6px;color:var(--amber)}
+#screen-inventory .item-inspection{margin:12px 0 0;scroll-margin-bottom:12px}
+#screen-inventory .inspection-copy h3{font-size:19px;overflow-wrap:anywhere}
+#screen-inventory .inspection-copy p:not(.eyebrow){font-size:var(--reading);color:var(--quiet)}
+#screen-inventory #loadout-stats{color:var(--amber);font-size:14px;line-height:1.45}
+#screen-inventory .character-display-heading{font-size:13px;color:var(--quiet)}
+#screen-inventory .character-stage-caption{position:static;overflow-wrap:anywhere;font-size:16px;z-index:1}
+#screen-inventory .character-stage{flex-direction:column}
+#screen-inventory .figure{mask-image:linear-gradient(90deg,transparent,#000 15% 85%,transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 15% 85%,transparent)}
+@media(max-width:700px){
+ #screen-inventory .inventory-slots{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #screen-inventory #gear-page{display:grid;grid-template-columns:minmax(0,1fr) minmax(74px,1fr) minmax(0,1fr);grid-template-rows:auto repeat(4,auto) auto auto;gap:6px;max-width:480px;margin:10px auto}
+ #gear-page :is(.character-display,.equipment-section,.equipment-grid){display:contents}
+ #gear-page .character-stage{grid-column:2;grid-row:2/6;align-self:stretch;background:radial-gradient(ellipse,#54392388,transparent 70%)}
+ #gear-page .character-stage::before,#gear-page .character-aura{display:none}
+ #gear-page .character-display-heading{grid-column:1/-1;grid-row:1}
+ #gear-page .character-display-note{grid-column:1/-1;grid-row:6}
+ #gear-page .character-stage-caption{width:100%}
+ #gear-page .equipment-slot:nth-child(-n+4){grid-column:1}
+ #gear-page .equipment-slot:nth-child(n+5){grid-column:3}
+ #gear-page .equipment-slot:nth-child(4n+1){grid-row:2}
+ #gear-page .equipment-slot:nth-child(4n+2){grid-row:3}
+ #gear-page .equipment-slot:nth-child(4n+3){grid-row:4}
+ #gear-page .equipment-slot:nth-child(4n+4){grid-row:5}
+ #screen-inventory #gear-page .equipment-slot{display:grid;gap:4px;padding:6px 2px;align-self:stretch;min-height:68px;justify-items:center;align-content:center;border-radius:9px;text-align:center}
+ #gear-page .equipment-slot-icon{width:32px;height:32px;min-width:0}
+ #gear-page .equipment-slot-copy small,#gear-page .equipment-slot:not(.has-item) .equipment-slot-state{display:none}
+ #screen-inventory #gear-page .equipment-slot-copy strong,#screen-inventory #gear-page .equipment-slot-state{overflow-wrap:anywhere;white-space:normal;font-size:12px;line-height:1.25}
+}
+
+/* The amount stays visible while browsing. Unaffordable goods can still be inspected. */
+.shop-tools{position:sticky;top:env(safe-area-inset-top,0px);z-index:3;display:flex;justify-content:space-between;align-items:center;gap:6px;background:#201b16;border-bottom:1px solid #826139;padding:6px 0}
+#shop-wallet{font-size:16px;color:var(--amber)}
+#shop-filter{padding:8px;min-height:44px;font-size:14px}
+#shop-empty{color:var(--quiet);line-height:1.5}
+#place-actions .shop-row{padding:10px;gap:9px;min-height:74px;border-color:#635139;background:#211c17}
+#place-actions .shop-row>span{min-width:0;overflow-wrap:anywhere}
+#place-actions .shop-row small{color:var(--quiet);font-size:14px;font-weight:400;margin:2px 0 0}
+#place-actions .shop-cost{display:flex;align-items:center;gap:4px}
+#place-actions .shop-cost .loot{display:block;width:19px;height:19px;margin:0}
+#place-actions .shop-row.expensive b{color:#c3b4a1}
+#place-actions .shop-row:not(.expensive){border-color:#ad8956}

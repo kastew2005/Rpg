@@ -20,11 +20,11 @@
   <main id="title-screen" class="title-screen" hidden>
     <div class="title-card">
       <div class="title-art">
-        <img src="./assets/app-icon.svg" alt="" width="58" height="58">
+        <div class="title-mark" aria-hidden="true">✦</div>
         <h1>Пепел <em>королевства</em></h1>
       </div>
       <div class="title-actions">
-        <p id="hero-summary" role="status"></p>
+        <div class="resume-card"><span class="likeness" id="resume-portrait" hidden aria-hidden="true"></span><p id="hero-summary" role="status"></p></div>
         <button type="button" class="ui-button primary" id="continue-game">Продолжить</button>
         <button type="button" class="ui-button" id="new-game" aria-describedby="hero-summary">Новая игра</button>
         <button type="button" class="ui-button" id="retry-save" hidden>Повторить загрузку</button>
@@ -47,6 +47,7 @@
   </dialog>
   <dialog class="sheet" id="about-game" aria-labelledby="about-title">
     <h2 id="about-title">Пепел королевства</h2>
+    <p>Сборка 46</p>
     <p>В «Мире» выбери место и отправляйся в путь. В «Делах» исследуй лес или загляни в таверну Златобора. Свидетельства ищи в «Журнале».</p>
     <p>У игры один герой. Прогресс хранится в этом браузере на устройстве. Очистка данных сайта может удалить сохранение.</p>
     <form method="dialog"><button class="ui-button primary">Назад</button></form>
@@ -62,7 +63,7 @@
     <fieldset><legend>Интерфейс и доступность</legend>
       <label class="switch-row">Крупный текст для чтения<input id="large-text" type="checkbox" role="switch"></label>
       <label class="switch-row">Метки целей на карте<input id="show-marks" type="checkbox" role="switch" checked></label>
-      <p class="sample">Так будут выглядеть реплики, описания и записи в журнале.</p>
+      <p class="sample">«К вечеру над Златобором поднялся туман…»</p>
       <label class="switch-row">Анимации и частицы<input type="checkbox" role="switch" id="scene-motion" checked aria-describedby="motion-hint"></label>
       <p id="motion-hint" hidden>Движение отключено в настройках устройства.</p>
     </fieldset>
@@ -274,16 +275,16 @@
         <div><p class="eyebrow">СНАРЯЖЕНИЕ И ВЕЩИ</p><h2 id="inventory-title">Инвентарь</h2></div>
         <span class="inventory-count" id="inventory-count">0 / 10</span>
       </div>
-      <section class="backpack-inventory-section">
+      <div class="bag-tabs" role="group" aria-label="Разделы инвентаря">
+        <button type="button" class="ui-button" id="bag-tab" aria-controls="bag-page" aria-pressed="true">Сумка</button>
+        <button type="button" class="ui-button" id="gear-tab" aria-controls="gear-page" aria-pressed="false">Экипировка</button>
+      </div>
+      <section class="backpack-inventory-section" id="bag-page">
         <div class="backpack-heading"><div><h3>Сумка</h3><p>Предметы, которые ты носишь с собой</p></div><span id="bag-capacity">10 ячеек</span></div>
         <p id="empty-bag" hidden>Сумка пуста. В Дремучем лесу можно собрать травы и ягоды.</p>
         <div class="inventory-slots" id="inventory-slots" aria-label="Ячейки инвентаря"></div>
       </section>
-      <section class="item-inspection" id="item-inspection" tabindex="-1" aria-live="polite">
-        <div class="inspection-icon" id="inspection-icon">✧</div>
-        <div class="inspection-copy"><p class="eyebrow" id="inspection-kicker">ОСМОТР ПРЕДМЕТА</p><h3 id="inspection-title">Выбери ячейку</h3><p id="inspection-description">Нажми на слот экипировки или сумки, чтобы посмотреть его содержимое и свойства.</p><div class="inspection-actions" id="inspection-actions"></div></div>
-      </section>
-      <div class="inventory-upper">
+      <div class="inventory-upper" id="gear-page" hidden>
         <section class="character-display" aria-label="Внешний вид персонажа">
           <div class="character-display-heading"><span>ПЕРСОНАЖ</span><span id="inventory-character-race">—</span></div>
           <div class="character-stage">
@@ -291,7 +292,7 @@
             <span class="figure" role="img" aria-label="Герой во весь рост"></span>
             <div class="character-stage-caption" id="inventory-character-name">Путник</div>
           </div>
-          <p class="character-display-note">Выбери ячейку, чтобы осмотреть снаряжение.</p>
+          <p class="character-display-note" id="loadout-stats"></p>
         </section>
         <section class="equipment-section" aria-label="Слоты экипировки">
           <div class="equipment-heading"><h3>Экипировка</h3><span>СЛОТЫ СНАРЯЖЕНИЯ</span></div>
@@ -307,6 +308,10 @@
           </div>
         </section>
       </div>
+      <section class="item-inspection" id="item-inspection" hidden tabindex="-1" aria-live="polite">
+        <div class="inspection-icon" id="inspection-icon">✧</div>
+        <div class="inspection-copy"><p class="eyebrow" id="inspection-kicker">ОСМОТР ПРЕДМЕТА</p><h3 id="inspection-title">Выбери ячейку</h3><p id="inspection-description">Нажми на слот экипировки или сумки, чтобы посмотреть его содержимое и свойства.</p><div class="inspection-actions" id="inspection-actions"></div></div>
+      </section>
     </section>
     <section class="game-screen character-screen" id="screen-character" data-screen-panel="character" aria-labelledby="character-title" hidden>
       <header class="progression-heading">
@@ -442,8 +447,8 @@
       <div class="combat-actions" id="combat-actions">
         <button type="button" class="combat-action" data-combat-action="normal"><strong>Обычная атака</strong><small>Быстрый удар · умеренный урон</small></button>
         <button type="button" class="combat-action strong" data-combat-action="strong"><strong>Сильный удар</strong><small>Тяжёлый удар · высокий урон</small></button>
-        <button type="button" class="combat-action hide" data-combat-action="hide"><strong>Спрятаться</strong><small>2 хода · до +2 здоровья</small></button>
-        <button type="button" class="combat-action combat-items-toggle" id="combat-items-toggle" aria-expanded="false" aria-controls="combat-items-panel"><strong>Предметы</strong><small>Применить за ход</small></button>
+        <button type="button" class="combat-action hide" data-combat-action="hide"><strong>Спрятаться</strong><small>2 хода · до +2 ОЗ</small></button>
+        <button type="button" class="combat-action combat-items-toggle" id="combat-items-toggle" aria-expanded="false" aria-controls="combat-items-panel"><strong>Предметы</strong><small>Тратит ход</small></button>
         <div class="combat-items-panel" id="combat-items-panel" hidden aria-label="Боевая сумка">
           <div class="combat-items-heading"><strong>Боевая сумка</strong><button type="button" id="combat-items-close" aria-label="Закрыть боевую сумку">×</button></div>
           <div class="combat-items-list" id="combat-items-list"></div>

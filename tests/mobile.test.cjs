@@ -164,7 +164,12 @@ async function run(){
   await tap('[data-city-place="merchant"]');
   await size("merchant");
   await tap('[data-buy="cap"]');
+  assert.match(await page.innerText("#choice-text"),/Защита: 0 → 1/);
+  await tap("#choice-yes");
   await section("inventory");
+  await tap("#gear-tab");
+  await size("gear");
+  await tap("#bag-tab");
   await tap('[data-bag-index="2"]');
   await tap("#inspection-actions button");
   assert.equal((await data()).inventory.equipment.helmet.id,"cap");
@@ -264,6 +269,7 @@ async function run(){
   await page.evaluate(()=>{currentEnergy=100;currentHealth=100;startForestCombat("thornStalker");setEnemyIntent("attack",true);Math.random=()=>.4;playerCombatAction("normal")});
   for(const [width,height] of [[393,670],[375,667],[390,844]]){
    await page.setViewportSize({width,height});
+   console.log("Combat layout",width,await page.locator(".combat-panel > :visible").evaluateAll(nodes=>nodes.map(el=>[el.id||el.className,el.offsetTop,el.offsetHeight])));
    await fits("#enemy-intent,#combat-log,#combat-actions > button");
   }
   await page.evaluate(()=>finishCombat(true));

@@ -805,7 +805,7 @@ function sellBuyerItem(all,confirmed=false){
  if(count>=(item.quantity||1))inventoryState.items[buyerSelectedIndex]=null;
  else item.quantity-=count;
  updateGoldHud();saveGame();renderBuyerInventory();renderInventory();
- showPlaceFeedback("Продано: "+item.name+" × "+count+". Получено "+earned+" золота.");
+ showPlaceFeedback("Продано: "+item.name+" × "+count+". +"+coinsText(earned)+".");
 }
 function renderTavernInvestigationSummary(actions){
  const investigation=window.AshesInvestigation;
@@ -1008,10 +1008,25 @@ function getInventoryCapacity(){
  const backpack=inventoryState.equipment.backpack;
  return backpack&&Number.isInteger(backpack.capacity)?Math.max(10,Math.min(50,backpack.capacity)):10;
 }
+function inventoryPage(gear){
+ document.querySelector("#bag-page").hidden=gear;
+ document.querySelector("#gear-page").hidden=!gear;
+ document.querySelector("#bag-tab").setAttribute("aria-pressed",String(!gear));
+ document.querySelector("#gear-tab").setAttribute("aria-pressed",String(gear));
+ document.querySelector("#item-inspection").hidden=true;
+}
+for(const [id,gear] of [["#bag-tab",false],["#gear-tab",true]]){
+ document.querySelector(id).addEventListener("click",()=>{
+  inventoryState.selected=null;
+  inventoryPage(gear);
+  renderInventory();
+ });
+}
 function renderInventory(){
  const raceKey=Object.prototype.hasOwnProperty.call(races,selectedRace)?selectedRace:"human";
  const race=races[raceKey];
  document.querySelector("#inventory-character-race").textContent=race.name;
+ document.querySelector("#loadout-stats").textContent="Защита "+gearDefense()+" · Урон оружия +"+(inventoryState.equipment.weapon?.damage||0);
  document.querySelector("#screen-inventory").dataset.race=raceKey;
  document.querySelector(".figure").setAttribute("aria-label",race.name+" во весь рост");
  document.querySelector("#inventory-character-name").textContent=document.querySelector("#hero-display-name").textContent||"Путник";
@@ -1056,11 +1071,14 @@ function inspectInventorySlot(reference){
  const kicker=document.querySelector("#inspection-kicker");
  const icon=document.querySelector("#inspection-icon");
  const panel=document.querySelector("#item-inspection");
+ inventoryPage(isEquipment);
+ panel.hidden=false;
  panel.classList.toggle("has-item",Boolean(item));
  if(item){
   kicker.textContent=isEquipment?"ЭКИПИРОВКА":"ПРЕДМЕТ В СУМКЕ";
   title.textContent=(item.name||"Неизвестный предмет")+(item.quantity>1?" × "+item.quantity:"");
   description.textContent=(item.description||"Выбери действие с предметом в сумке.")+(item.quantity>1?" В стопке: "+item.quantity+" шт.":"");
+  if(!isEquipment&&gearComparison(item)&&gearComparison(item)!==item.description)description.textContent=gearComparison(item)+". "+description.textContent;
   icon.replaceChildren(createItemTexture(item.id));
  }else{
   kicker.textContent=isEquipment?"СЛОТ ЭКИПИРОВКИ":"ЯЧЕЙКА СУМКИ";
@@ -1785,8 +1803,8 @@ if(gameNav){
   if(key==="character")renderCharacterProgression();
   if(key==="investigation"){renderCodex();renderHonors();target.dispatchEvent(new CustomEvent("refresh"));}
   if(key==="inventory"){
-   if(inventoryState.selected)inspectInventorySlot(inventoryState.selected);
-   else renderInventory();
+   inventoryState.selected=null;inventoryPage(false);renderInventory();
+   screenScrollPositions.inventory=0;
   }
   if(key==="investigation"||key==="map"||key==="adventures"){
    refreshOrders();renderQuestJournal();

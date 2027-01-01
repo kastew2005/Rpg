@@ -31,11 +31,16 @@ function requestChoice({title,text,accept,decline="Отмена",item,issue="",d
  yes.disabled=Boolean(issue);
  yes.classList.toggle("danger",danger);
  dialog.querySelector("#choice-no").textContent=decline;
- dialog.returnValue="no";
- dialog.addEventListener("close",()=>{
-  if(dialog.returnValue==="yes"&&!yes.disabled)onAccept();
+ // The close event is queued. Commit the decision during the submit gesture.
+ dialog.querySelector("form").onsubmit=event=>{
+  event.preventDefault();
+  if(!dialog.open)return;
+  const accepted=event.submitter===yes&&!yes.disabled;
+  dialog.close();
+  if(accepted)onAccept();
   else onCancel?.();
- },{once:true});
+ };
+ dialog.oncancel=()=>onCancel?.();
  dialog.showModal();
 }
 function cityReady(){
@@ -80,7 +85,7 @@ function purchaseIssue(id){
  const price=shopPrice(id);
  if(!price)return "Нет в продаже";
  if(!bagFits(id))return "Нет места в сумке";
- return currentGold<price?"Не хватает "+(price-currentGold)+" золота":"";
+ return currentGold<price?"Не хватает монет: "+(price-currentGold):"";
 }
 function purchase(id){
  if(!cityReady())return;
@@ -90,14 +95,47 @@ function purchase(id){
  journey.bought=true;currentGold-=shopPrice(id);updateGoldHud();refreshShop();saveGame();
  showPlaceFeedback("Куплено: "+forestItems[id].name+". Осталось золота: "+currentGold+".");
 }
+function gearComparison(item){
+ const slot=item.race&&item.damage?"weapon":supplies[item.id]?.slot;
+ if(!slot)return "";
+ const old=inventoryState.equipment[slot];
+ if(slot==="backpack")return "Ячеек: "+getInventoryCapacity()+" → "+item.capacity;
+ if(item.defense){
+  const before=gearDefense();
+  return "Защита: "+before+" → "+(before-(old?.defense||0)+item.defense);
+ }
+ if(slot==="weapon")return "Бонус оружия: +"+(old?.damage||0)+" → +"+item.damage;
+ return item.description;
+}
+function inspectOffer(id){
+ if(!cityReady())return;
+ const item=forestItems[id],price=shopPrice(id);
+ const text=[gearComparison(item),item.description,"В сумке: "+countItem(id)+" · Баланс: "+coinsText(currentGold)];
+ requestChoice({title:item.name,item:id,text:[...new Set(text.filter(Boolean))].join("\n"),accept:"Купить · "+coinsText(price),decline:"К товарам",issue:purchaseIssue(id)},()=>{
+  if(price!==shopPrice(id)){refreshShop();inspectOffer(id);return}
+  purchase(id);
+ });
+}
 function refreshShop(){
  const prices=document.querySelector("#prices");
- if(prices)prices.textContent="Доверие "+journey.fame+"/10. "+(getTimePeriod()==="Ночь"?"Ночная наценка +1 золото.":"Дневные цены. Ночью +1 золото.")+(journey.rumorDay===gameDay?" Настой −2 до полуночи.":"");
+ if(!prices)return;
+ prices.textContent="Доверие "+journey.fame+"/10 · "+(getTimePeriod()==="Ночь"?"Ночью +1 к цене":"Дневные цены")+(journey.rumorDay===gameDay?" · Настой −2 до полуночи":"");
+ const wallet=document.querySelector("#shop-wallet");
+ if(!wallet)return;
+ wallet.textContent=coinsText(currentGold);
+ const affordable=document.querySelector("#shop-filter").getAttribute("aria-pressed")==="true";
+ let shown=0;
  document.querySelectorAll("[data-buy]").forEach(button=>{
-  const id=button.dataset.buy,issue=purchaseIssue(id);
-  button.disabled=!!issue;button.querySelector("b").textContent=shopPrice(id)+" ◈";
-  button.querySelector("small").textContent=issue||"Купить · в сумке "+countItem(id);
+  const id=button.dataset.buy,price=shopPrice(id);
+  button.classList.toggle("expensive",currentGold<price);
+  button.querySelector("b").textContent=String(price);
+  button.hidden=affordable&&currentGold<price;
+  if(!button.hidden)shown++;
+  const item=forestItems[id];
+  const effect={tonic:"+8 здоровья · в бою и в пути",stew:"+20 энергии вне боя",remedy:"Снимает недуг"}[id];
+  button.querySelector("small").textContent=gearComparison(item)||effect||item.description;
  });
+ document.querySelector("#shop-empty").hidden=shown>0;
 }
 function tradeActions(actions,key){
  const market=key==="merchant";
@@ -110,15 +148,28 @@ function tradeActions(actions,key){
 function renderShop(actions){
  tradeActions(actions,"merchant");
  const pricing=document.createElement("p");pricing.className="trail-note";pricing.id="prices";actions.append(pricing);
+ const tools=document.createElement("div"),wallet=document.createElement("strong");
+ tools.className="shop-tools";wallet.id="shop-wallet";tools.append(wallet);
+ const filter=actionRow(tools,"По карману",()=>{
+  filter.setAttribute("aria-pressed",String(filter.getAttribute("aria-pressed")!=="true"));
+  refreshShop();
+ });
+ filter.id="shop-filter";filter.setAttribute("aria-pressed","false");
+ actions.append(tools);
+ const empty=document.createElement("p");
+ empty.id="shop-empty";empty.textContent="Пока не хватает монет. Продай находки или отключи фильтр.";
+ actions.append(empty);
  for(const id of ["tonic","berries","stew","remedy",raceStarterWeapons[selectedRace],"pack","cap","vest","leggings","boots"]){
-  const item=forestItems[id];
-  const button=actionRow(actions,"",()=>purchase(id));
+  const button=actionRow(actions,"",()=>inspectOffer(id));
   button.dataset.buy=id;button.classList.add("shop-row");
-  const text=document.createElement("span"),info=document.createElement("span");
-  text.textContent=item.name;
-  info.textContent=item.damage?"Оружие твоей расы · урон +1":item.description;
-  text.append(info,document.createElement("small"));
-  const cost=document.createElement("b");cost.textContent=shopPrice(id)+" ◈";
+  button.setAttribute("aria-haspopup","dialog");
+  const text=document.createElement("span");
+  text.textContent=forestItems[id].name;
+  text.append(document.createElement("small"));
+  const cost=document.createElement("span"),coin=makeSprite("loot item-texture");
+  cost.className="shop-cost";coin.dataset.item="gold";
+  const unit=document.createElement("span");unit.className="sr-only";unit.textContent="Цена в монетах";
+  cost.append(unit,document.createElement("b"),coin);
   button.append(createItemTexture(id),text,cost);
  }
  refreshShop();
