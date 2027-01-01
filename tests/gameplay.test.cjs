@@ -351,3 +351,69 @@ assert.equal(last.run('currentGold'),71);
 assert.equal(last.run('journey.vaultWon'),true);
 assert.equal(boot(last.save()).run('countItem("coalSeal")'),1);
 console.log("Alternate contracts, expedition risks, reload and one-time settlement passed.");
+
+// Full run using real combat inputs. The king switches to fury mid-fight.
+const raid=boot(ruinsSave);
+raid.run('journey.solved=true; passages.ruins=2; choosePath("ash"); Math.random=()=>.4; gameTimeMinutes=480');
+for(const [index,sequence] of [
+ "parry strong spark parry",
+ "step normal strong parry strong step normal",
+ "normal step normal strong normal parry step normal strong"
+].entries()){
+ raid.run("descend()");
+ for(const move of sequence.split(" ")){
+  assert.equal(raid.run("combatFinished"),false);
+  raid.run('playerCombatAction("'+move+'")');
+ }
+ assert.equal(raid.run("activeEnemy.hp"),0);
+ assert.equal(raid.run("journey.depth"),index+1);
+ if(index===2)assert.equal(raid.run("activeEnemy.tactics.fury"),true);
+ raid.find("#combat-finish").click();
+}
+assert.equal(raid.run("currentGold"),0);
+raid.run("takeVault()");
+assert.equal(raid.run("totalExperience"),42);
+assert.equal(raid.run("currentGold"),40);
+assert.equal(raid.run("countItem('coalSeal')"),1);
+console.log("Full three-room combat and extraction passed.");
+
+// ASHES_BALANCE=1 node tests/gameplay.test.cjs
+// Each policy sees the same 200 seeds, a fresh level-one hero and a daytime fight.
+if(process.env.ASHES_BALANCE==="1"){
+ const rows=[];
+ for(const enemy of ["gremlin","thornStalker","keykeeper","warden"]){
+  for(const policy of ["normal","combo","adaptive"]){
+   let lost=0,unfinished=0,turns=0,hpSpent=0,manaSpent=0;
+   const game=boot(ruinsSave);
+   for(let i=1;i<=200;i++){
+    const result=game.run(`(()=>{
+     activeEnemy=null;
+     localStorage.setItem(SAVE_KEY,${JSON.stringify(ruinsSave)});
+     restoreGame();
+     let seed=${i}*1419;
+     Math.random=()=>((seed=seed*16807%2147483647)/2147483647);
+     gameTimeMinutes=480;
+     startForestCombat("${enemy}");
+     let turns=0;
+     while(!combatFinished&&currentEnergy>=ENERGY_COMBAT_COST&&turns<40){
+      const t=activeEnemy.tactics,move=activeEnemy.intent;
+      let action="normal";
+      if("${policy}"!=="normal"&&t.open&&!t.far)action="strong";
+      if("${policy}"==="adaptive"){
+       if(move==="attack"&&!t.cooldowns.parry)action="parry";
+       else if(["ambush","crush"].includes(move)&&!t.cooldowns.step)action="step";
+       else if(action!=="strong"&&["ward","mend"].includes(move)&&!t.cooldowns.spark)action="spark";
+      }
+      playerCombatAction(action);
+      turns++;
+     }
+     return {lost:currentHealth===0,unfinished:!combatFinished,turns,hp:maximumHealth-currentHealth,mana:maximumMana-currentMana};
+    })()`);
+    lost+=Number(result.lost);unfinished+=Number(result.unfinished);
+    turns+=result.turns;hpSpent+=result.hp;manaSpent+=result.mana;
+   }
+   rows.push({enemy,policy,lost,unfinished,turns:turns/200,hpSpent:hpSpent/200,manaSpent:manaSpent/200});
+  }
+ }
+ console.table(rows);
+}

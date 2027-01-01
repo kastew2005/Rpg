@@ -55,13 +55,30 @@ function enemyDamage(raw,preview=false){
  const disease=diseaseRemainingMs>(preview?60000:0)?1.3:1;
  return Math.max(1,Math.ceil(raw*multiplier*maneuvers[e.intent].factor*disease)-gearDefense());
 }
+function counterHint(e,m){
+ const t=e.tactics,cd=t.cooldowns;
+ if(currentEnergy<ENERGY_COMBAT_COST)return "нет сил";
+ if(m.factor&&hiddenTurns)return "ты скрыт";
+ if(e.intent==="attack"&&!cd.parry)return m.answer;
+ if(["attack","ambush","crush"].includes(e.intent)&&!cd.step)return "отскочи";
+ if(e.intent==="volley"&&t.far)return "сделай выпад";
+ if(e.intent==="mend"&&t.burn)return "огонь сорвёт зов";
+ if(["mend","ward","flare"].includes(e.intent)&&t.open&&!t.far)return "связка";
+ if(["mend","ward"].includes(e.intent)){
+  if(!cd.spark&&currentMana>=12)return m.answer;
+  return e.intent==="ward"?"удар нанесёт 1":"лечение до 5";
+ }
+ if(e.intent==="prepare")return t.open?"замах без урона":m.answer;
+ if(t.shield)return "щит −"+t.shield;
+ return !cd.hide?"можно скрыться":"берегись";
+}
 function describeMove(){
  const e=activeEnemy,t=e.tactics,m=maneuvers[e.intent];
  const line=document.querySelector("#enemy-intent");
  line.dataset.intent=e.intentKnown?e.intent:"unknown";
  document.querySelector(".combatants").dataset.threat=e.intentKnown?(m.factor?"attack":"prepare"):"unknown";
  const range=m.factor?" "+enemyDamage(e.damageMin,true)+"–"+enemyDamage(e.damageMax,true):"";
- line.textContent=e.intentKnown?m.name+range+" · "+m.answer:"Намерение неясно";
+ line.textContent=e.intentKnown?m.name+range+" · "+counterHint(e,m):"Намерение неясно";
 }
 function setEnemyIntent(intent,known=true){
  if(!activeEnemy)return;
