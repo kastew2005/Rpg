@@ -163,6 +163,12 @@ async function run(){
   await section("adventures");
   await tap('[data-city-place="merchant"]');
   await size("merchant");
+  await tap("#shop-filter");
+  assert.equal(await page.getAttribute("#shop-filter","aria-pressed"),"true");
+  await tap("#shop-filter");
+  await tap('[data-buy="cap"]');
+  await tap("#choice-no");
+  assert.equal(await page.evaluate(()=>currentGold),60);
   await tap('[data-buy="cap"]');
   assert.match(await page.innerText("#choice-text"),/Защита: 0 → 1/);
   await tap("#choice-yes");
@@ -206,6 +212,9 @@ async function run(){
   assert.equal((await data()).quests.history.filter(q=>q.id==="inn-estate").length,1);
   assert.equal(await page.evaluate(()=>AshesInvestigation.getSnapshot().contradictions[0].status),"resolved");
   await tap("#talk form button");
+  await tap('[data-ending="council"]');
+  await tap("#choice-no");
+  assert(!await page.evaluate(()=>journey.ending));
   await tap('[data-ending="council"]');
   await tap("#choice-yes");
   assert.equal((await data()).journey.ending,"council");
@@ -281,6 +290,13 @@ async function run(){
   await tap("#choice-no");
   await page.waitForFunction(()=>!document.querySelector("#choice").open);
   assert.equal(await page.evaluate(()=>currentGold),0);
+  await page.evaluate(()=>{currentGold=8;journey.eventUsed=false;inventoryState.items.fill(null);triggerForestRandomEvent()});
+  await tap("#choice-yes");
+  assert.equal(await page.evaluate(()=>currentGold),0);
+  assert.equal(await page.evaluate(()=>countItem("enchantedShard")),1);
+  await page.reload();
+  await tap("#continue-game");
+  assert.equal(await page.evaluate(()=>countItem("enchantedShard")),1);
   await page.addInitScript(()=>localStorage.setItem("ashes-kingdom-save-v1","{broken"));
   await page.reload();
   assert(await page.isDisabled("#new-game"));

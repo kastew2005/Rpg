@@ -130,6 +130,8 @@ assert.match(dusk.find('[data-combat-action="normal"] small').textContent,/70% �
 console.log("Gameplay regression checks passed.");
 
 const town=boot(hero);
+assert.equal(town.run('gearComparison(forestItems.cap)'),"Защита: 0 → 1");
+assert.equal(town.run('gearComparison(forestItems.pack)'),"Ячеек: 10 → 20");
 town.run('currentGold=0; purchase("cap"); runOrder(orders[0]); addForestItem("herb",2); runOrder(orders[0])');
 assert.equal(town.run('countItem("cap")+currentGold'),0);
 town.run('addForestItem("herb"); runOrder(orders[0]); runOrder(orders[0]); saveGame()');

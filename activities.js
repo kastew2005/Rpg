@@ -96,7 +96,7 @@ function purchase(id){
  showPlaceFeedback("Куплено: "+forestItems[id].name+". Осталось золота: "+currentGold+".");
 }
 function gearComparison(item){
- const slot=item.race&&item.damage?"weapon":supplies[item.id]?.slot;
+ const slot=item.race&&item.damage?"weapon":item.slot||supplies[item.id]?.slot;
  if(!slot)return "";
  const old=inventoryState.equipment[slot];
  if(slot==="backpack")return "Ячеек: "+getInventoryCapacity()+" → "+item.capacity;
@@ -132,7 +132,7 @@ function refreshShop(){
   button.hidden=affordable&&currentGold<price;
   if(!button.hidden)shown++;
   const item=forestItems[id];
-  const effect={tonic:"+8 здоровья · в бою и в пути",stew:"+20 энергии вне боя",remedy:"Снимает недуг"}[id];
+  const effect={berries:"+1 здоровья в бою",tonic:"+8 здоровья · в бою и в пути",stew:"+20 энергии вне боя",remedy:"Снимает недуг"}[id];
   button.querySelector("small").textContent=gearComparison(item)||effect||item.description;
  });
  document.querySelector("#shop-empty").hidden=shown>0;

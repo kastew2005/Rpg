@@ -227,7 +227,7 @@ const itemStackLimits={...Object.fromEntries(Object.entries(supplies).map(([id,i
 let currentGold=0;
 function updateGoldHud(){
  const purse=document.querySelector(".gold-purse strong");
- if(purse)purse.innerHTML=currentGold+' <em>золота</em>';
+ if(purse)purse.innerHTML=currentGold+' <em>'+coinsText(currentGold).split(" ")[1]+'</em>';
 }
 function normalizeInventoryStacks(items){
  const normalized=Array(50).fill(null);
@@ -744,7 +744,7 @@ if(locationDetailsToggle&&locationDetailsPanel){
 /* City destinations and tavern actions. */
 const cityPlaces={
  buyer:{kicker:"ТОРГОВЫЕ РЯДЫ",title:"Скупщик",description:"Скупщик осмотрит твои находки и предложит цену за каждый предмет. Выбери вещь из сумки, чтобы продать одну штуку или всю стопку.",actions:[]},
- merchant:{kicker:"ГОРОДСКАЯ ЛАВКА",title:"Продавец",description:"Нажми на товар, чтобы купить одну вещь. Снаряжение надевается в сумке. Броня снижает входящий урон, но враг всегда наносит хотя бы 1.",actions:[]},
+ merchant:{kicker:"ГОРОДСКАЯ ЛАВКА",title:"Продавец",description:"Выбери товар, чтобы сравнить снаряжение или узнать свойства вещи. Покупку нужно подтвердить.",actions:[]},
  tavern:{kicker:"ТЁПЛЫЙ ОЧАГ ЗЛАТОБОРА",title:"Таверна",description:"Здесь путники отдыхают после дороги, восстанавливают ману, обмениваются слухами и берут поручения у местных жителей.",actions:["mana","rumor","quest"]},
  home:{kicker:"ЛИЧНОЕ ЖИЛИЩЕ",title:"Дом",description:"Здесь безопасно. Сон на полу бесплатный. Кровать покупается один раз и сокращает отдых на два часа.",actions:["sleep"]}
 };
@@ -1078,7 +1078,8 @@ function inspectInventorySlot(reference){
   kicker.textContent=isEquipment?"ЭКИПИРОВКА":"ПРЕДМЕТ В СУМКЕ";
   title.textContent=(item.name||"Неизвестный предмет")+(item.quantity>1?" × "+item.quantity:"");
   description.textContent=(item.description||"Выбери действие с предметом в сумке.")+(item.quantity>1?" В стопке: "+item.quantity+" шт.":"");
-  if(!isEquipment&&gearComparison(item)&&gearComparison(item)!==item.description)description.textContent=gearComparison(item)+". "+description.textContent;
+  const comparison=isEquipment?"":gearComparison(item);
+  if(comparison&&comparison!==item.description)description.textContent=comparison+". "+description.textContent;
   icon.replaceChildren(createItemTexture(item.id));
  }else{
   kicker.textContent=isEquipment?"СЛОТ ЭКИПИРОВКИ":"ЯЧЕЙКА СУМКИ";
@@ -1299,7 +1300,6 @@ function gatherForest(itemKey){
  scheduleSave();
  setForestFeedback("Находка в сумке.");
  if(!maybeForestEncounter())triggerForestRandomEvent();
-
 }
 document.querySelectorAll("[data-gather]").forEach(button=>button.querySelector(".gather-icon").replaceChildren(createItemTexture(button.dataset.gather)));
 document.querySelectorAll("[data-gather]").forEach(button=>button.addEventListener("click",()=>gatherForest(button.dataset.gather)));

@@ -43,6 +43,9 @@ function check(){
    find("#map-zoom").click();
    assert(frame.scrollLeft===0,"zoom reset");
    find('[data-screen="inventory"]').click();
+   assert(!find("#bag-page").hidden && find("#gear-page").hidden,"bag opens first");
+   find("#gear-tab").click();
+   assert(find("#bag-page").hidden && !find("#gear-page").hidden,"gear view");
    assert(find(".figure").offsetHeight>100,"inventory figure");
    assert(document.querySelectorAll(".equipment-slot-icon .etch").length===8,"equipment glyphs");
    const sheet=document.createElement("div");
