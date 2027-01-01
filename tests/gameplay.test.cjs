@@ -1,7 +1,7 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
-const source = fs.readFileSync(require.resolve("../app.js"), "utf8");
+const source = ["activities","app"].map(name=>fs.readFileSync(require.resolve("../"+name+".js"), "utf8")).join("\n");
 const html = fs.readFileSync(require.resolve("../index.html"), "utf8");
 
 // Minimal DOM for exercising the real startup and event handlers in isolation.
@@ -123,3 +123,47 @@ assert.equal(dusk.find("#enemy-intent").dataset.intent,"unknown");
 dusk.run('inventoryState.equipment.weapon={damage:1}; diseaseRemainingMs=60000; renderCombatVitals()');
 assert.match(dusk.find('[data-combat-action="normal"] small').textContent,/70% попадания · 3–5/);
 console.log("Gameplay regression checks passed.");
+
+const town=boot(hero);
+town.run('currentGold=0; purchase("cap"); runOrder(orders[0]); addForestItem("herb",2); runOrder(orders[0])');
+assert.equal(town.run('countItem("cap")+currentGold'),0);
+town.run('addForestItem("herb"); runOrder(orders[0]); runOrder(orders[0]); saveGame()');
+assert.equal(town.run('currentGold'),12);
+assert.equal(town.run('totalExperience'),8);
+const returned=boot(town.save());
+returned.run("runOrder(orders[0])");
+assert.equal(returned.run('currentGold'),12);
+assert.equal(returned.run('countItem("herb")'),0);
+returned.run('currentGold=100; purchase("cap"); changeGear(0,"helmet"); purchase("pack"); changeGear(0,"backpack");saveGame()');
+const equipped=boot(returned.save());
+assert.equal(equipped.run('gearDefense()'),1);
+assert.equal(equipped.run("getInventoryCapacity()"),20);
+equipped.run('addForestItem("cap",10); changeGear(null,"backpack",true)');
+assert.equal(equipped.run("getInventoryCapacity()"),20);
+equipped.run('takeItems("cap",1);changeGear(null,"backpack",true);purchase("vest")');
+assert.equal(equipped.run("getInventoryCapacity()"),10);
+assert.equal(equipped.run('countItem("pack")'),1);
+assert.equal(equipped.run("currentGold"),46);
+const brew=boot(hero);
+brew.run('addForestItem("herb",3);addForestItem("berries",2);addForestItem("cap",8);brewTonic()');
+assert.equal(brew.run('countItem("herb")'),3);
+assert.equal(brew.run('countItem("berries")'),2);
+brew.run('takeItems("cap",1);brewTonic()');
+assert.equal(brew.run('countItem("tonic")'),1);
+assert.equal(brew.run('countItem("herb")'),1);
+for(const [zone,loot,enemy] of [["ruins","seal","thornStalker"],["gremlinLair","charm","gremlin"]]){
+ const trip=boot(JSON.stringify({...JSON.parse(hero),world:{current:zone,selected:zone,forestSearched:true,ruinsUnlocked:true,keykeeperKeyFound:true}}));
+ trip.run('currentEnergy=7;enterPassage()');
+ assert.equal(trip.run("activeEnemy"),null);
+ trip.run('currentEnergy=80;enterPassage();saveGame()');
+ const continued=boot(trip.save());
+ assert.equal(continued.run("activeEnemy.kind"),enemy);
+ continued.run('Math.random=()=>.99;finishCombat(true);document.querySelector("#combat-finish").click();addForestItem("cap",10);claimPassage();saveGame()');
+ const retry=boot(continued.save());
+ assert.equal(retry.run("passages[worldState.current]"),1);
+ retry.run('takeItems("cap",2);claimPassage();claimPassage();saveGame()');
+ const cleared=boot(retry.save());
+ assert.equal(cleared.run("passages[worldState.current]"),2);
+ assert.equal(cleared.run("countItem('"+loot+"')"),1);
+}
+console.log("Orders, purchases, equipment, brewing, encounters and caches passed.");
