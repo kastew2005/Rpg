@@ -99,7 +99,7 @@ const routes={
 const passages={ruins:0,gremlinLair:0};
 function enterPassage(){
  const key=worldState.current,route=routes[key];
- if(!route||worldLocations[key].locked||activeEnemy||isTravelling)return;
+ if(!route||worldLocations[key].locked||passages[key]===1||activeEnemy||isTravelling)return;
  if(currentEnergy<ENERGY_ACTION_COST+ENERGY_COMBAT_COST){
   document.querySelector("#route-note").textContent="Нужно хотя бы 8 энергии для входа и первого удара. Отдохни в городе.";
   return;
@@ -113,7 +113,7 @@ function recordFind(key){
 }
 function claimPassage(){
  const key=worldState.current,route=routes[key];
- if(!route||passages[key]!==1||activeEnemy||isTravelling)return;
+ if(!route||worldLocations[key].locked||passages[key]!==1||activeEnemy||isTravelling)return;
  if(!addForestItem(route.loot)){
   document.querySelector("#route-note").textContent="Сумка полна. Тайник останется здесь до твоего возвращения.";return;
  }
@@ -173,7 +173,7 @@ function orderReady(order,q){
  return q?.objectives.length===order.goals.length&&order.goals.every(([id])=>q.objectives.some(o=>o.id===id&&o.done));
 }
 function journalHint(){
- const current=orders.find(o=>activeOrder(o.id));
+ const current=orders.find(o=>orderReady(o,activeOrder(o.id)))||orders.find(o=>activeOrder(o.id));
  if(!current)return orders.every(o=>completedOrder(o.id))?"Поручения завершены. Итоги — в истории заданий.":"Златобор → Дела → Таверна → Поручения. Выбери дело у хозяина.";
  const task=activeOrder(current.id);
  const next=task.objectives.find(o=>!o.done);
@@ -183,6 +183,7 @@ function runOrder(order){
  if(!cityReady()||completedOrder(order.id))return;
  const task=activeOrder(order.id);
  if(!task){
+  if(order.id==="inn-estate"&&window.AshesInvestigation?.getSnapshot().caseStatus==="not_started")window.AshesInvestigation.setCaseStatus("investigating");
   if(!startQuest({id:order.id,title:order.title,giver:"Хозяин таверны",description:"Сдай поручение в таверне. Награда — "+orderReward(order)+".",objectives:order.goals.map(([id,text])=>({id,text}))}))return;
   showPlaceFeedback("Принято: "+order.title+". Цели в журнале.");
  }else{
@@ -192,6 +193,7 @@ function runOrder(order){
   if(order.id==="inn-estate"){
    const api=window.AshesInvestigation;
    if(!api?.setFlag("estate_report_delivered",true))return showPlaceFeedback("Журнал защищён. Сначала восстанови его из копии.");
+   api.setCaseStatus("ready_for_handoff");
    const conflict=api.getSnapshot().contradictions.find(c=>[c.firstId,c.secondId].includes("rumor-family-forced-out")&&[c.firstId,c.secondId].includes("rumor-family-left-voluntarily"));
    if(conflict)api.setContradictionStatus(conflict.id,"resolved");
   }

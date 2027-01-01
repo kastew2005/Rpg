@@ -167,3 +167,14 @@ for(const [zone,loot,enemy] of [["ruins","seal","thornStalker"],["gremlinLair","
  assert.equal(cleared.run("countItem('"+loot+"')"),1);
 }
 console.log("Orders, purchases, equipment, brewing, encounters and caches passed.");
+const hunter=boot(hero);
+hunter.run('runOrder(orders[1]);worldState.current="forest"; Math.random=()=>.4; startForestCombat("rat");playerCombatAction("normal");finishCombat(true);document.querySelector("#combat-finish").click();worldState.current="city";runOrder(orders[1]);runOrder(orders[1])');
+assert.equal(hunter.run("currentGold"),15);
+assert.equal(hunter.run("totalExperience"),13);
+assert.equal(hunter.run("questState.history.length"),1);
+const healer=boot(forest);
+healer.run('currentHealth=50;currentEnergy=70;addForestItem("tonic");startForestCombat("keykeeper");useCombatItem(0)');
+assert.equal(healer.run("currentHealth"),58);
+assert.equal(healer.run("currentEnergy"),67);
+assert.equal(healer.run('countItem("tonic")'),0);
+console.log("Hunt hand-in and combat tonic passed.");

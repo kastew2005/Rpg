@@ -193,6 +193,7 @@
         <button id="map-zoom" type="button" aria-controls="map-frame" aria-pressed="false">Увеличить</button>
       </div>
       <button class="travel-button" id="travel-button" type="button" hidden><span id="travel-label">В путь</span><b aria-hidden="true">➜</b></button>
+      <button type="button" class="ui-button" id="open-here" hidden></button>
       <button class="location-action" id="location-action" type="button" hidden>Исследовать</button>
       <button class="location-details-toggle" id="location-details-toggle" type="button" aria-expanded="false" aria-controls="location-panel"><span class="details-toggle-icon">＋</span><span>Подробнее о месте</span><span class="details-toggle-chevron">⌄</span></button>
       <div class="location-panel" id="location-panel" aria-live="polite" hidden>
@@ -336,7 +337,7 @@
           <button type="button" class="quest-tab is-active" id="quest-tab-active" aria-pressed="true">Активные</button>
           <button type="button" class="quest-tab" id="quest-tab-history" aria-pressed="false">История</button>
         </div>
-        <div class="quest-list" id="quest-list" aria-live="polite"><div class="quest-empty-state"><span class="quest-empty-mark">✦</span><strong>Пока нет активных заданий</strong><p>Новые поручения появятся по мере знакомства с жителями королевства.</p></div></div>
+        <div class="quest-list" id="quest-list" aria-live="polite"><div class="quest-empty-state"><span class="quest-empty-mark">✦</span><strong>Пока нет активных заданий</strong><p>Поговори с хозяином таверны Златобора.</p></div></div>
       </section>
       </section>
       <section class="investigation-pane" data-investigation-pane="records">
@@ -358,7 +359,7 @@
       <section class="investigation-pane" data-investigation-pane="board" hidden>
         <h3>Доска расследования</h3><p class="investigation-help">Соединяй записи, которые, по твоему мнению, связаны. Игра не навязывает единственную верную версию.</p>
         <form id="investigation-link-form" class="investigation-link-form"><label for="investigation-link-from">Первая запись</label><select id="investigation-link-from" required></select><label for="investigation-link-to">Связанная запись</label><select id="investigation-link-to" required></select><label for="investigation-link-label">Почему они связаны?</label><input id="investigation-link-label" maxlength="240" placeholder="Твоё объяснение"><button type="submit" class="place-action-button">Соединить записи</button></form>
-        <div id="investigation-board-list" class="investigation-board-list"></div>
+        <p id="board-feedback" role="status"></p><div id="investigation-board-list" class="investigation-board-list"></div>
       </section>
       <section class="investigation-pane" data-investigation-pane="timeline" hidden>
         <h3>История расследования</h3><p class="investigation-help">События упорядочены по игровому времени. Реальная дата сохранена отдельно.</p><div id="investigation-timeline" class="investigation-timeline"></div>

@@ -25,7 +25,16 @@ async function run(){
   const errors=[];
   page.on("pageerror",err=>errors.push(err.message));
   await page.route("https://**/*",route=>route.abort());
-  const tap=selector=>page.locator(selector).tap();
+  const tap=async selector=>{
+   const button=page.locator(selector);
+   // WebKit can deliver the synthetic click after touchend.
+   await page.evaluate(()=>{
+    window.tapHandled=false;
+    document.addEventListener("click",()=>window.tapHandled=true,{once:true,capture:true});
+   });
+   await button.tap();
+   await page.waitForFunction(()=>window.tapHandled===true);
+  };
   const data=()=>page.evaluate(()=>JSON.parse(localStorage.getItem("ashes-kingdom-save-v1")));
   const size=async(label)=>{
    const issues=await page.evaluate(()=>{
@@ -60,7 +69,7 @@ async function run(){
   await tap('[data-race="elf"]');
   await size("creation");
   await tap("#start-button");
-  assert(await page.isVisible("#arrival"));
+  await page.waitForSelector("#arrival[open]",{state:"visible"});
   assert.equal(await page.getAttribute("#arrival .likeness","data-face"),"elf");
   await size("arrival");
   const original=await data();
@@ -131,10 +140,8 @@ async function run(){
   await tap('[data-bag-index="2"]');
   await tap("#inspection-actions button");
   assert.equal((await data()).inventory.equipment.helmet.id,"cap");
-  await section("adventures");
-  await tap("#place-back-button");
-  await tap('[data-city-place="tavern"]');
-  await tap(".inn-board summary");
+  await section("map");
+  await tap("#open-here");
   await tap('[data-order="inn-estate"]');
   await size("contracts");
   await tap("#innkeeper");

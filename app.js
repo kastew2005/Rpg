@@ -138,6 +138,8 @@ function renderLocation(key){
  document.querySelector("#location-kicker").textContent=place.kicker;
  document.querySelector("#location-title").textContent=place.title;
  document.querySelector("#location-state").textContent=routeStatus(key);
+ document.querySelector("#open-here").textContent=key==="city"?"К поручениям в таверне":"Открыть дела · "+place.title;
+ document.querySelector("#open-here").hidden=key!==worldState.current;
  document.querySelector("#location-state").classList.toggle("locked",place.locked);
  document.querySelector("#location-description").textContent=place.description;
  const detail=document.querySelector("#location-details");detail.replaceChildren(...place.details.map(value=>{const span=document.createElement("span");span.textContent="◆ "+value;return span;}));
@@ -188,6 +190,15 @@ locationAction.addEventListener("click",()=>{
  document.querySelector("#map-overlay-note").innerHTML="<span>✦</span> Найден ключ — новая область открыта";
  renderLocation("forest");
  window.AshesArt?.burst(ruinsPin,"defeat");
+});
+document.querySelector("#open-here").addEventListener("click",()=>{
+ if(isTravelling||worldState.selected!==worldState.current)return;
+ document.querySelector('[data-screen="adventures"]').click();
+ if(worldState.current==="city"){
+  openCityPlace("tavern");
+  const board=document.querySelector(".inn-board");board.open=true;renderOrders();
+  window.requestAnimationFrame(()=>board.scrollIntoView({block:"start"}));
+ }
 });
 renderLocation("city");
 
@@ -343,7 +354,12 @@ function renderCharacterProgression(){
  document.querySelector("#progression-race-name").textContent=races[selectedRace].name;
  document.querySelector("#progression-xp-value").textContent=experiencePoints+" XP";
  updateLevelDisplay();
- const levelGate=document.querySelector("#progression-level-gate");if(levelGate)levelGate.hidden=characterLevel>=25;
+ const levelGate=document.querySelector("#progression-level-gate");
+ if(levelGate){
+  levelGate.hidden=characterLevel>=25;
+  levelGate.querySelector("strong").textContent="Мастерство · с 25 уровня";
+  levelGate.querySelector("p").textContent="До открытия навыков и способностей осталось "+Math.max(0,experienceAtLevel(25)-totalExperience)+" XP. Траты не снижают уровень.";
+ }
  const progressionLocked=characterLevel<25;
  const skills=document.querySelector("#character-skills");skills.replaceChildren();
  data.skills.forEach(skill=>{
@@ -757,7 +773,9 @@ function renderBuyerInventory(){
 }
 let buyerSelectedIndex=-1;
 function sellBuyerItem(all){
- const item=inventoryState.items[buyerSelectedIndex];if(!item)return;
+ const item=inventoryState.items[buyerSelectedIndex];if(!item||!cityReady())return;
+ if((item.id==="charm"||item.id==="seal")&&!window.confirm("Продать «"+item.name+"»? В тайнике второго такого предмета нет."))return;
+ if(all&&item.quantity>1&&!window.confirm("Продать всю стопку «"+item.name+"» × "+item.quantity+"?"))return;
  const count=all?(item.quantity||1):1;
  const unitValue=Math.max(0,Math.round((item.value||0)*(1+getSkillLevel("trade")*.1)));
  const earned=count*unitValue;
@@ -777,7 +795,7 @@ function renderTavernInvestigationSummary(actions){
  const heading=document.createElement("strong");heading.textContent="Записи о поместье";
  panel.append(heading);
  if(!snapshot.rumors.length){
-  const empty=document.createElement("p");empty.textContent="Пока нет записанных сведений. Поговори с хозяином таверны.";panel.append(empty);
+  const empty=document.createElement("p");empty.textContent="Пока нет записанных сведений. Поговори с хозяином таверны.";panel.append(empty);panel.append(empty);
  }else{
   snapshot.rumors.forEach(rumor=>{
    const title=document.createElement("b");title.textContent=rumor.title;
@@ -1024,12 +1042,12 @@ function inspectInventorySlot(reference){
  if(item){
   kicker.textContent=isEquipment?"ЭКИПИРОВКА":"ПРЕДМЕТ В СУМКЕ";
   title.textContent=(item.name||"Неизвестный предмет")+(item.quantity>1?" × "+item.quantity:"");
-  description.textContent=(item.description||"Описание этого предмета пока не добавлено.")+(item.quantity>1?" В стопке: "+item.quantity+" шт.":"");
+  description.textContent=(item.description||"Выбери действие с предметом в сумке.")+(item.quantity>1?" В стопке: "+item.quantity+" шт.":"");
   icon.replaceChildren(createItemTexture(item.id));
  }else{
   kicker.textContent=isEquipment?"СЛОТ ЭКИПИРОВКИ":"ЯЧЕЙКА СУМКИ";
   title.textContent=isEquipment?equipmentLabels[key]:"Ячейка "+(Number(key)+1);
-  description.textContent=isEquipment?"Здесь пока ничего нет. Когда найдёшь подходящий предмет, его можно будет экипировать в этот слот.":"Эта ячейка пуста. Найденные предметы будут появляться здесь.";
+  description.textContent=isEquipment?"Выбери вещь в сумке и нажми «Снарядить». Броню продают в Златоборе, амулеты спрятаны в тайниках.":"Эта ячейка пуста. Найденные предметы будут появляться здесь.";
   if(isEquipment&&window.Atlas)icon.replaceChildren(window.Atlas.glyph(key==="backpack"?"inventory":key));
   else icon.textContent="＋";
  }
@@ -1161,7 +1179,7 @@ function showForestRisk(){
   return Math.round(100*(1-(1-keeper)*(1-stalker)*(1-common)));
  };
  document.querySelector("#forest-risk").textContent="Риск встречи при сборе · "+risk(10)+"%";
- document.querySelector("#forest-risk-detail").textContent="Разведка · "+risk(15)+"%  ·  Ночью враги бьют сильнее";
+ document.querySelector("#forest-risk-detail").textContent="Сбор · 10 мин. Осмотр · 15 мин, риск "+risk(15)+"%. Каждое действие стоит 5 энергии. Ночью враги бьют сильнее.";
 }
 function maybeForestEncounter(){
  const {keeper,stalker,common}=forestOdds(gameTimeMinutes);
@@ -1350,13 +1368,15 @@ function advanceEnemyIntent(){
  }
 }
 function finishCombat(victory){
+ if(!activeEnemy||combatFinished)return;
  combatFinished=true;
  document.querySelector("#combat-actions").hidden=true;
  document.querySelector("#combat-finish").textContent="Продолжить";
  document.querySelector("#combat-finish").hidden=false;
  if(victory){
   const zone=worldState.current;
-  if(zone==="forest"&&activeOrder("inn-hunt"))updateQuestObjective("inn-hunt","win");
+  const hunted=zone==="forest"&&activeOrder("inn-hunt")?.objectives.some(o=>o.id==="win"&&!o.done);
+  if(hunted)updateQuestObjective("inn-hunt","win");
   const cleared=routes[zone]?.enemy===activeEnemy.kind&&passages[zone]===0;
   if(cleared)passages[zone]=1;
   const rawGained=activeEnemy.xp+(Math.random()<.35?1:0);
@@ -1365,6 +1385,7 @@ function finishCombat(victory){
   const soulHealing=getSkillLevel("victoryHeal");
   if(soulHealing>0)currentHealth=Math.min(maximumHealth,currentHealth+soulHealing);
   let message=activeEnemy.name+" повержен. Получено "+gained+" опыта.";
+  if(hunted)message+=" Поручение «Опасная дорога» можно сдать в таверне.";
   if(cleared)message+=" Путь открыт. Обыщи тайник в разделе «Дела».";
   if(Math.random()<activeEnemy.dropChance){
    const added=addForestItem(activeEnemy.drop);
@@ -1491,7 +1512,7 @@ function renderCombatItems(){
  list.replaceChildren();
  const available=inventoryState.items.map((item,index)=>({item,index})).filter(entry=>entry.item&&Number.isFinite(entry.item.combatHeal)&&entry.item.combatHeal>0&&entry.item.quantity>0);
  if(!available.length){
-  const empty=document.createElement("p");empty.className="combat-items-empty";empty.textContent="Подходящих расходников нет. Пока в бою можно использовать только лечебные предметы.";list.append(empty);return;
+  const empty=document.createElement("p");empty.className="combat-items-empty";empty.textContent="Собери ягоды в лесу или купи настой в Златоборе. Лечение расходует ход и 3 энергии.";list.append(empty);return;
  }
  available.forEach(({item,index})=>{
   const button=document.createElement("button");button.type="button";button.className="combat-item-entry";button.dataset.combatItem=String(index);
@@ -1544,14 +1565,18 @@ document.querySelector("#combat-overlay").addEventListener("keydown",event=>{
 });
 document.querySelector("#combat-finish").addEventListener("click",()=>{
  if(!activeEnemy||(!combatFinished&&currentEnergy>=ENERGY_COMBAT_COST))return;
- if(!combatFinished)setForestFeedback("Ты отступил без награды. Восстанови силы в Златоборе.");
+ const retreated=!combatFinished;
+ if(retreated&&worldState.current==="forest")setForestFeedback("Ты отступил без награды. Восстанови силы в Златоборе.");
  hiddenTurns=0;
  if(currentHealth<=0)currentHealth=1;
  const overlay=document.querySelector("#combat-overlay"),gameShell=document.querySelector(".game-shell");
  overlay.hidden=true;gameShell.classList.remove("combat-active");gameShell.removeAttribute("aria-hidden");
  document.body.classList.remove("combat-screen-open");
  activeEnemy=null;document.querySelector("#combat-items-panel").hidden=true;document.querySelector("#combat-items-toggle").setAttribute("aria-expanded","false");updateHealthHud();updateManaHud();updateEnergyHud();updateForestStatus();saveGame();
- if(routes[worldState.current])renderPassage();
+ if(routes[worldState.current]){
+  renderPassage();
+  if(retreated)document.querySelector("#route-note").textContent="Ты отступил без награды. Восстанови силы в Златоборе и возвращайся.";
+ }
  const returnTarget=combatReturnFocus;combatReturnFocus=null;
  if(returnTarget?.isConnected)window.requestAnimationFrame(()=>returnTarget.focus());
 });
@@ -1614,7 +1639,10 @@ function initInvestigationJournal(){
  root.querySelectorAll("[data-status]").forEach(b=>b.addEventListener("click",()=>{status=b.dataset.status;root.querySelectorAll("[data-status]").forEach(x=>x.classList.toggle("is-active",x===b));refresh();}));
  $("#investigation-search").addEventListener("input",refresh);
  $("#investigation-note-form").addEventListener("submit",e=>{e.preventDefault();const text=$("#investigation-note-text").value;const relatedId=$("#investigation-note-related").value;const important=$("#investigation-note-important").checked;if(editingNoteId)api.updateNote(editingNoteId,{text,relatedId,important});else api.addNote(text,relatedId,important);editingNoteId=null;$("#investigation-note-form").reset();$("#investigation-note-form button[type=submit]").textContent="Сохранить заметку";refresh();});
- $("#investigation-link-form").addEventListener("submit",e=>{e.preventDefault();const id=api.addLink($("#investigation-link-from").value,$("#investigation-link-to").value,$("#investigation-link-label").value);if(!id){$("#investigation-tool-status").textContent="Не удалось создать связь. Выбери две разные записи.";return;}$("#investigation-link-label").value="";refresh();});
+ $("#investigation-link-form").addEventListener("submit",e=>{e.preventDefault();const id=api.addLink($("#investigation-link-from").value,$("#investigation-link-to").value,$("#investigation-link-label").value);const status=$("#board-feedback");
+  status.textContent=id?"Записи связаны.":"Выбери разные записи без готовой связи. Если журнал защищён, восстанови его из копии.";
+  if(!id)return;
+  $("#investigation-link-label").value="";refresh();});
  $("#investigation-backup").addEventListener("click",()=>{$("#investigation-tool-status").textContent=api.createBackup()?"Резервная копия сохранена на этом устройстве.":"Не удалось создать копию. Проверь свободное место в хранилище.";});
  $("#investigation-restore-backup").addEventListener("click",()=>{if(!window.confirm("Заменить текущий журнал последней резервной копией? Перед восстановлением текущее состояние будет сохранено отдельно, а исходная резервная копия останется нетронутой."))return;const ok=api.restoreBackup();$("#investigation-tool-status").textContent=ok?"Резервная копия восстановлена.":"Не удалось восстановить копию. Исходные данные не удалены.";});
  $("#investigation-export").addEventListener("click",()=>{try{const blob=new Blob([api.exportData()],{type:"application/json"}),url=URL.createObjectURL(blob),a=make("a");a.href=url;a.download="ashes-kingdom-investigation.json";document.body.append(a);a.click();a.remove();window.setTimeout(()=>URL.revokeObjectURL(url),1500);$("#investigation-tool-status").textContent="Файл экспорта подготовлен."; }catch(error){$("#investigation-tool-status").textContent="Экспорт не удался.";console.warn(error);}});
@@ -1630,6 +1658,7 @@ function initInvestigationJournal(){
 }
 window.addEventListener("load",()=>{
  initInvestigationJournal();
+ refreshOrders();renderQuestJournal();
  window.addEventListener("ashes-investigation-updated",()=>{refreshOrders();renderQuestJournal();renderOrders();if(window.AshesInvestigation){const screen=document.querySelector("#screen-investigation");if(screen)screen.dispatchEvent(new CustomEvent("refresh"));}});
  window.addEventListener("ashes-investigation-notice",event=>{const detail=event.detail;if(!detail)return;const toast=document.querySelector("#investigation-toast");if(toast){toast.textContent=detail.title;toast.hidden=false;window.clearTimeout(toast._hideTimer);toast._hideTimer=window.setTimeout(()=>{toast.hidden=true;},3200);}});
  const screen=document.querySelector("#screen-investigation");if(screen)screen.addEventListener("refresh",()=>{const search=document.querySelector("#investigation-search");if(search)search.dispatchEvent(new Event("input"));});
