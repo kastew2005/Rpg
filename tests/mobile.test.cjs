@@ -276,8 +276,9 @@ async function run(){
    for(const box of boxes)assert(box[1]>=-1&&box[2]<=page.viewportSize().height+1&&box[3]>0&&box[4]>0&&box[5]<=2,JSON.stringify(box));
   };
   await page.evaluate(()=>{currentEnergy=100;currentHealth=100;startForestCombat("thornStalker");setEnemyIntent("attack",true);Math.random=()=>.4;playerCombatAction("normal")});
-  for(const [width,height] of [[393,670],[375,667],[390,844]]){
+  for(const [width,height] of [[393,670],[375,667],[320,568],[390,844]]){
    await page.setViewportSize({width,height});
+   assert.equal(await page.locator("#combat-overlay").evaluate(el=>el.getBoundingClientRect().top),0);
    console.log("Combat layout",width,await page.locator(".combat-panel > :visible").evaluateAll(nodes=>nodes.map(el=>[el.id||el.className,el.offsetTop,el.offsetHeight])));
    await fits("#enemy-intent,#combat-log,#combat-actions > button");
   }

@@ -14,7 +14,6 @@ html{-webkit-text-size-adjust:100%;scroll-behavior:auto}
  background:linear-gradient(#130f0955 0%,#1d1811ad 50%,var(--surface)),url("./assets/city.webp") center/cover}
 .title-art h1{font:normal clamp(32px,8vw,42px)/1.06 Georgia,serif;text-shadow:0 2px 6px #000}
 .title-art em{display:block;color:var(--amber)}
-.title-art img{border-radius:14px;box-shadow:0 0 0 1px var(--edge)}
 .title-actions,.title-links{display:grid;gap:12px}
 .title-actions{padding:16px 24px 24px}
 .title-links{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -262,7 +261,6 @@ body .investigation-toast{bottom:var(--bar);font-size:14px;pointer-events:none}
 .rest-card{width:100%;padding:16px;background:var(--surface);border:1px solid var(--edge);border-radius:var(--radius);color:var(--paper);font:500 var(--reading)/1.5 system-ui}
 .rest-card p{margin:8px 0 12px;color:var(--quiet)}
 .rest-card button,.trade-actions button{width:100%;min-height:48px}
-#place-actions .shop-row span span{display:block;color:var(--quiet);font:400 15px/1.45 system-ui;margin-top:4px}
 #place-actions .shop-row small{color:var(--amber);font-weight:600}
 #place-actions .shop-row:disabled{opacity:1;background:#191614;border-color:#5e5346}
 #place-actions .shop-row:disabled small{color:#e5b6a4}
@@ -318,6 +316,8 @@ body .investigation-toast{bottom:var(--bar);font-size:14px;pointer-events:none}
 #last-find{color:var(--amber);font-size:15px;margin:12px 0}
 #search-rest progress[hidden]{display:none}
 #search-time{min-height:22px}
+/* Full-screen sections must not inherit the 34px gap between creation steps. */
+#combat-overlay,#combat-overlay .combat-hero-hud{margin:0}
 #combat-overlay .combat-panel{align-content:start}
 #combat-overlay .combat-screen-header{gap:8px;align-items:center;padding-bottom:6px}
 #combat-overlay .combat-screen-header>div{flex:1;min-width:0}
@@ -350,7 +350,7 @@ body .investigation-toast{bottom:var(--bar);font-size:14px;pointer-events:none}
  #combat-overlay .combat-hud-bars{gap:10px}
  #combat-overlay .combat-hud-resource>div:first-child{display:grid;gap:0}
  #combat-overlay .combat-hud-track{margin-top:3px}
- #combat-overlay .combatants{flex:1 0 auto;max-height:max(220px,34dvh);overflow:visible}
+ #combat-overlay .combatants{flex:1 0 auto;max-height:max(220px,38dvh);overflow:visible}
  #combat-overlay .combatant-art{width:clamp(62px,12dvh,102px);height:clamp(62px,12dvh,102px)}
  #combat-overlay .combatant{gap:3px}
  #combat-overlay .combat-actions{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:auto}
@@ -362,15 +362,15 @@ body .investigation-toast{bottom:var(--bar);font-size:14px;pointer-events:none}
 }
 @media(max-height:700px) and (max-width:900px){
  #combat-overlay .combat-panel{gap:6px}
- #combat-overlay .combatants{padding:10px 4px;flex:none;max-height:none}
- #combat-overlay .combatant-art{width:62px;height:62px}
+ #combat-overlay .combatants{padding:10px 4px;max-height:35dvh}
+ #combat-overlay .combatant-art{width:clamp(58px,calc(20dvh - 50px),86px);height:auto;aspect-ratio:1}
  #combat-overlay .combat-log{padding:7px 10px}
  #combat-overlay .combat-action strong::before{display:none}
  #combat-overlay .combat-action strong{font-size:14px}
  #combat-overlay .combatant strong{min-height:0}
+ #combat-overlay .combat-screen-header{padding-bottom:2px}
  #combat-overlay .combat-hud-resource>div:first-child{display:flex;flex-direction:column;gap:0;align-items:start}
  #combat-overlay .combat-action .etch{display:none}
- #combat-overlay .combat-log{font-size:16px}
  #combat-overlay .combat-actions{gap:6px}
  #combat-overlay .combat-action small{font-size:13px}
  #combat-overlay .combat-action{padding:7px;min-height:58px}
