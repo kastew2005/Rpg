@@ -75,8 +75,11 @@ window.TavernUI=(()=>{
  const choices=document.getElementById("choices");
  const scroller=talk.querySelector(".talk-scroll");
  let history=[];
- function show(name,id,text,next){
-  speaker.replaceChildren(witnessPortrait(id),document.createTextNode(name));
+ function show(name,id,text,next,options=[]){
+  const portrait=witnessPortrait(id)||window.Atlas?.glyph(id);
+  speaker.textContent="";
+  if(portrait)speaker.append(portrait);
+  speaker.append(document.createTextNode(name));
   reply.textContent=text;
   choices.replaceChildren();
   function choice(button,primary=false){
@@ -88,7 +91,14 @@ window.TavernUI=(()=>{
    choices.append(option);
   }
   if(next)choice(next,true);
-  document.querySelectorAll(".investigation-witnesses button:enabled").forEach(button=>choice(button));
+  for(const [label,respond] of options){
+   const option=document.createElement("button");
+   option.type="button";option.className="ui-button";option.textContent=label;
+   option.addEventListener("click",respond,{once:true});choices.append(option);
+  }
+  document.querySelectorAll(".investigation-witnesses button:enabled").forEach(button=>{
+   if(button.dataset.speaker!==id)choice(button);
+  });
   transcript.open=false;
   transcript.hidden=!history.length;
   lines.replaceChildren(...history.map(entry=>{
@@ -104,9 +114,7 @@ window.TavernUI=(()=>{
   scroller.scrollTop=0;
   scroller.focus({preventScroll:true});
  }
- talk.addEventListener("close",()=>{
-  document.getElementById("innkeeper")?.focus({preventScroll:true});
- });
+
  return {show,reset(){history=[]}};
 })();
 
@@ -127,3 +135,20 @@ window.TavernUI=(()=>{
   timer=window.setTimeout(hide,3500);
  };
 })();
+
+// The hero is already saved before this one-time transition starts.
+window.showArrival=()=>{
+ const panel=document.getElementById("arrival");
+ if(!panel.showModal)return;
+ const duration=1800;
+ panel.style.setProperty("--arrival-time",duration+"ms");
+ panel.querySelector(".likeness").dataset.face=document.getElementById("hero-avatar-art").dataset.face;
+ document.getElementById("arrival-name").textContent=document.getElementById("hero-display-name").textContent+" · "+document.getElementById("hero-display-race").textContent;
+ panel.showModal();
+ const panorama=document.querySelector(".city-location-art");
+ const ready=panorama?.decode?.().catch(()=>{});
+ const wait=ms=>new Promise(resolve=>window.setTimeout(resolve,ms));
+ Promise.all([wait(duration),Promise.race([ready,wait(3500)])]).then(()=>{
+  if(panel.open)panel.close();
+ });
+};

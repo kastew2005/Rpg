@@ -27,6 +27,8 @@ function check(){
    find("#character-name").value="Лира";
    find('[data-race="elf"]').click();
    find("#start-button").click();
+   assert(find("#arrival").open,"arrival");
+   find("#arrival").close(); // Automatic dismissal is checked in the touch suite.
    assert(!find("#game-menu").hidden,"create character");
    assert(find("#hero-avatar-art").dataset.face==="elf","selected portrait");
    assert(find(".kingdom-map").naturalWidth===1440,"world map");
@@ -61,7 +63,7 @@ function check(){
    find("#choices button").click();
    assert(!find("#transcript").hidden,"conversation history");
    assert(document.querySelectorAll(".investigation-witnesses .local-portrait").length===3,"witness conversations");
-   find("#choices button:not(.primary)").click();
+   [...document.querySelectorAll("#choices button")].find(b=>b.textContent==="Поговорить: Старожил").click();
    assert(find("#speaker").textContent==="Старожил","source speaker");
    find("#talk").close();
    assert(find(".witness-heading .local-portrait"),"source attribution");

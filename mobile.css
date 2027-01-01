@@ -217,3 +217,59 @@ body .investigation-toast{bottom:var(--bar);font-size:14px;pointer-events:none}
  #game-menu .gold-purse{grid-area:1/3}
  #game-menu .settings-open-button{grid-area:1/4}
 }
+
+#arrival{margin:auto;border:0;padding:16px;width:100%;height:100%;max-width:none;max-height:none;background:linear-gradient(#130e09a8,#110e0bf5),url("./assets/city.webp") center/cover;color:var(--paper);text-align:center}
+#arrival[open]{display:grid;place-items:center}
+#arrival::backdrop{background:#110e0b}
+#arrival .likeness{width:clamp(72px,18vh,128px);aspect-ratio:1;margin:auto;border:2px solid var(--amber);border-radius:50%;box-shadow:0 6px 24px #0009}
+#arrival h2{margin:16px 0 8px;font:normal clamp(24px,6vw,36px)/1.2 Georgia,serif;color:var(--amber)}
+#arrival-name{margin:0 0 20px;overflow-wrap:anywhere;font-size:17px}
+.arrival-track{display:block;max-width:260px;margin:auto;height:3px;background:#64513d}
+.arrival-track::after{content:"";display:block;height:100%;background:var(--amber);transform-origin:left}
+@media(prefers-reduced-motion:no-preference){
+ html[data-motion="on"] #arrival[open] .arrival-track::after{animation:arrival-fill var(--arrival-time) ease-out both}
+}
+@keyframes arrival-fill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+#search-rest{display:flex;align-items:center;gap:12px;margin:12px 0;color:var(--amber);font:500 15px/1.4 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+#search-rest progress{flex:1;min-width:0;width:0;height:6px;border:0;border-radius:4px;overflow:hidden;accent-color:var(--amber)}
+#search-rest progress::-webkit-progress-bar{background:#514334}
+#search-rest progress::-webkit-progress-value{background:var(--amber)}
+
+/* Quest guidance and the existing city / wilderness action panels. */
+.trail-note,#adventures-away #route-note,.inn-board article p{
+ color:var(--quiet);font:400 var(--reading)/1.5 system-ui,sans-serif;overflow-wrap:anywhere;
+}
+.trail-note{padding:10px 12px;border-left:3px solid var(--edge);background:#201c18;margin:12px 0;text-align:left}
+#place-actions .shop-row{width:100%;display:grid;grid-template-columns:32px minmax(0,1fr) auto;align-items:center;text-align:left;gap:10px;padding:12px}
+#place-actions .shop-row small{display:block;color:var(--quiet);font:400 15px/1.45 system-ui;margin-top:4px}
+#place-actions .shop-row b{color:var(--amber);white-space:nowrap}
+.shop-row .loot,.shop-row .supply-icon{width:32px;height:32px}
+.supply-icon.etch{width:32px;height:32px;color:var(--amber);max-width:100%;max-height:100%}
+.inn-board,#route-actions{width:100%;min-width:0}
+.inn-board summary{min-height:48px;cursor:pointer;padding:14px 12px;color:var(--amber);background:#36291e;border:1px solid var(--edge);border-radius:var(--radius);font:600 16px/1.4 system-ui}
+.inn-board article{padding:16px 8px;border-bottom:1px solid #735b41;color:var(--paper);font:500 17px/1.4 system-ui}
+.inn-board article p{margin:8px 0 12px}
+#route-actions{display:grid;gap:12px;max-width:440px}
+#route-actions button,.inn-board article button,#inspection-actions .place-action-button{width:100%;min-height:48px}
+#adventures-away{padding:16px;border:1px solid #796144;border-radius:12px;background:linear-gradient(160deg,#2c261e,#141210)}
+#screen-map #location-state{white-space:normal;line-height:1.35;max-width:48%;text-align:right;font-size:14px}
+#quest-list .quest-objectives li,#quest-list .quest-entry-description,#quest-list .quest-entry-outcome{font-size:var(--reading);line-height:1.45}
+#open-here{width:100%;margin-bottom:8px}
+#board-feedback:not(:empty){font-size:var(--reading);color:var(--amber);line-height:1.5}
+.inn-board{scroll-margin-top:16px}
+
+.trade-actions{width:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(126px,100%),1fr));gap:8px}
+.rest-card{width:100%;padding:16px;background:var(--surface);border:1px solid var(--edge);border-radius:var(--radius);color:var(--paper);font:500 var(--reading)/1.5 system-ui}
+.rest-card p{margin:8px 0 12px;color:var(--quiet)}
+.rest-card button,.trade-actions button{width:100%;min-height:48px}
+#place-actions .shop-row span span{display:block;color:var(--quiet);font:400 15px/1.45 system-ui;margin-top:4px}
+#place-actions .shop-row small{color:var(--amber);font-weight:600}
+#place-actions .shop-row:disabled{opacity:1;background:#191614;border-color:#5e5346}
+#place-actions .shop-row:disabled small{color:#e5b6a4}
+#speaker .etch{width:36px;height:36px;color:var(--amber)}
+#combat-overlay .combat-log{font-size:var(--reading);line-height:1.45;overflow-wrap:anywhere}
+#screen-character .progression-buy-button{white-space:normal;min-height:44px}
+#screen-character .progression-buy-button:disabled{color:#d5c6b0;opacity:1}
+#screen-settings .switch-row{gap:16px;line-height:1.45}
+#screen-settings .switch-row:focus-within{outline:2px solid var(--amber);outline-offset:3px}
+#title-screen .title-links button{min-height:48px}
