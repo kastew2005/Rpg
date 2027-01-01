@@ -147,11 +147,11 @@ function resolveEvent(kind){
 }
 
 function earnFame(n=1){journey.fame=Math.min(10,journey.fame+n)}
-function homeUpgrade(){
+function homeUpgrade(confirmed=false){
  if(!cityReady()||!worldState.hasBed||journey.hearth)return;
  const chest=!journey.chest,price=chest?20:30;
  if(currentGold<price)return showPlaceFeedback("Не хватает "+(price-currentGold)+" золота.");
- if(!window.confirm("Купить "+(chest?"сундук":"очаг")+" за "+price+" золота?"))return;
+ if(confirmed!==true)return requestChoice({title:chest?"Сундук":"Очаг",text:chest?"Дома можно будет хранить 6 стопок.":"После сна ещё +10 здоровья и энергии.",accept:"Купить · "+coinsText(price)},()=>homeUpgrade(true));
  currentGold-=price;journey[chest?"chest":"hearth"]=true;
  updateGoldHud();saveGame();renderHome();showPlaceFeedback(chest?"Сундук установлен. Можно оставить 6 стопок.":"Огонь в очаге даёт ещё 10 энергии и 10 здоровья после сна.");
 }
@@ -295,10 +295,10 @@ const verdicts={
 function canPublish(){
  return journey.solved&&window.AshesInvestigation?.getSnapshot().documents.some(r=>r.id==="guard-book");
 }
-function chooseEnding(key){
+function chooseEnding(key,confirmed=false){
  const choice=verdicts[key];
  if(!cityReady()||!completedOrder("inn-estate")||journey.ending||!Object.hasOwn(verdicts,key)||(key==="council"&&!canPublish()))return;
- if(!window.confirm(choice.label+"? Это окончательное решение по делу."))return;
+ if(confirmed!==true)return requestChoice({title:"Решение по делу",text:choice.label+". Изменить решение будет нельзя.",accept:"Принять решение",danger:true},()=>chooseEnding(key,true));
  const api=window.AshesInvestigation;
  if(!api?.setFlag("estate_ending_"+key,true))return showPlaceFeedback("Журнал защищён. Решение не принято.");
  journey.ending=key;currentGold+=choice.gold;updateGoldHud();awardExperience(choice.xp);earnFame();

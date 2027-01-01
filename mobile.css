@@ -301,3 +301,70 @@ body .investigation-toast{bottom:var(--bar);font-size:14px;pointer-events:none}
 #upgrade-result,.guide{overflow-wrap:anywhere}
 .foe[data-foe="warden"]{--sx:100%;--sy:100%;filter:sepia(.8) contrast(1.25);border:2px solid #e6b579;border-radius:50%}
 @media(max-width:540px){#screen-investigation .investigation-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Shared game decisions and touch controls */
+#choice{padding:22px;border-radius:20px}
+#choice form{display:grid;gap:8px;margin-top:18px}
+#choice-text{white-space:pre-line;overflow-wrap:anywhere}
+#choice-note:not(:empty){color:#ffc19d;font-weight:600}
+#choice-item:not(:empty){display:grid;place-items:center;background:radial-gradient(closest-side,#ae7a3133,transparent);margin:16px 0}
+#choice-item>*{width:64px;height:64px}
+#choice-yes.danger{color:#ffebdb;background:#763e31;border-color:#ce8f70}
+#choice-yes:disabled{background:#332c25;color:#dbcbba;border-color:#726354}
+#screen-settings{padding:16px 20px}
+#screen-settings .sheet-heading{top:-16px;padding:4px 0}
+#screen-settings .sample{padding:10px 12px;border-left:2px solid #a87a45;background:#15110c;margin:0 0 6px}
+#screen-settings::backdrop{background:#0d0a08ed}
+#last-find{color:var(--amber);font-size:15px;margin:12px 0}
+#search-rest progress[hidden]{display:none}
+#search-time{min-height:22px}
+#combat-overlay .combat-panel{align-content:start}
+#combat-overlay .combat-screen-header{gap:8px;align-items:center;padding-bottom:6px}
+#combat-overlay .combat-screen-header>div{flex:1;min-width:0}
+#combat-overlay .combat-round{letter-spacing:.04em;border:0;background:none;font-size:12px;padding:5px}
+#combat-hud-toggle{border:1px solid #705638;border-radius:10px;background:#30251d;color:var(--paper);font:500 14px system-ui;padding:8px 10px}
+#combat-overlay .combatants{align-items:start;min-height:0;align-content:center;border-radius:12px;padding:16px 6px}
+#combat-overlay .combatant{min-width:0;align-self:start}
+#combat-overlay .combatant strong{font:600 14px/1.2 Georgia,serif;min-height:2.4em;display:grid;align-content:center;overflow-wrap:anywhere}
+#combat-overlay .combatant-subtitle,#combat-overlay .player-combatant :is(.combat-health,small){display:none}
+#combat-overlay .combat-vs{align-self:center}
+#combat-overlay .player-combatant::after{content:"Твой герой";font:500 13px/1.4 system-ui;color:var(--amber)}
+#combat-overlay .combat-health{background:#191110}
+#combat-overlay .enemy-intent{grid-column:1;grid-row:4;max-width:none;margin:0;padding:7px 10px;line-height:1.35;font-size:14px;border-radius:8px;text-align:center}
+#combat-overlay .combat-log{grid-row:5;white-space:pre-line;min-height:0;max-height:none;overflow:visible;padding:10px 12px;line-height:1.38;border:0;border-left:2px solid #936f44}
+#combat-overlay .combat-actions{grid-row:3/6}
+#combat-overlay .combat-condition{grid-row:6}
+#combat-overlay .combat-finish{grid-row:7;grid-column:1/-1}
+#combat-overlay:is([data-result=won],[data-result=lost]) .combat-log{grid-column:1/-1;color:var(--paper);font-size:var(--reading);padding:16px}
+#combat-overlay:is([data-result=won],[data-result=lost]) .combatants{grid-column:1/-1}
+#combat-overlay[data-result=won] #enemy-art{filter:grayscale(.85);opacity:.62}
+#combat-overlay[data-result=won] .combat-log::first-line{font-weight:700;color:var(--amber)}
+#combat-overlay[data-result=won] #combat-title{color:var(--amber)}
+@media(max-width:900px){
+ #combat-overlay{padding:0;align-items:flex-start}
+ #combat-overlay .combat-panel{width:100%;display:flex;flex-direction:column;justify-content:flex-start;gap:8px;padding:calc(6px + env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));border:0;min-height:100dvh}
+ #combat-overlay .combat-panel>*{flex:none;margin:0;min-width:0}
+ #combat-overlay .combat-panel::before{display:none}
+ #combat-overlay #combat-title{font-size:clamp(17px,5vw,21px);line-height:1.15;overflow-wrap:anywhere}
+ #combat-overlay .combat-hero-hud{padding:6px 8px;border:0;border-radius:8px}
+ #combat-overlay .combat-hud-bars{gap:10px}
+ #combat-overlay .combat-hud-resource>div:first-child{display:grid;gap:0}
+ #combat-overlay .combat-hud-track{margin-top:3px}
+ #combat-overlay .combatants{flex:1 0 auto;max-height:34dvh;max-height:max(220px,34dvh);overflow:visible}
+ #combat-overlay .combatant-art{width:clamp(62px,12dvh,102px);height:clamp(62px,12dvh,102px)}
+ #combat-overlay .combatant{gap:3px}
+ #combat-overlay .combat-actions{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:auto}
+ #combat-overlay .combat-action{border-radius:10px;min-height:64px;gap:4px;padding:9px 7px;align-content:center}
+ #combat-overlay .combat-action strong{font-size:15px;line-height:1.2}
+ #combat-overlay .combat-action small{line-height:1.25}
+ #combat-overlay .combat-condition{font-size:14px}
+ #combat-overlay .combat-finish{margin-top:auto}
+}
+@media(max-height:700px) and (max-width:900px){
+ #combat-overlay .combat-panel{gap:6px}
+ #combat-overlay .combatants{padding:10px 4px;max-height:none}
+ #combat-overlay .combatant-art{width:62px;height:62px}
+ #combat-overlay .combat-log{padding:7px 10px}
+ #combat-overlay .combat-action strong::before{display:none}
+ #combat-overlay .combat-action{padding:7px;min-height:58px}
+}

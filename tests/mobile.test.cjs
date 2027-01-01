@@ -16,7 +16,7 @@ const server=http.createServer((req,res)=>{
  fs.createReadStream(file).pipe(res);
 });
 async function run(){
- const browser=process.argv[2]==="webkit"?await webkit.launch():await chromium.launch({channel:"chrome",headless:true});
+ const browser=process.argv[2]==="webkit"?await webkit.launch():await chromium.launch(process.env.CHROME_BIN?{executablePath:process.env.CHROME_BIN}:{channel:"chrome",headless:true});
  try{
   await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
   const origin="http://127.0.0.1:"+server.address().port;
@@ -59,6 +59,13 @@ async function run(){
   await tap("#nav-sound");
   await tap("#large-text");
   await tap("#scene-motion");
+  for(const on of [false,true]){
+   assert.deepEqual(await page.locator("#scene-motion").evaluate(input=>{
+    const rect=input.getBoundingClientRect();
+    return [rect.width,rect.height,input.checked];
+   }),[52,30,on]);
+   await tap("#scene-motion");
+  }
   await size("settings");
   await tap("#settings-back-button");
   await tap("#new-game");
@@ -194,8 +201,8 @@ async function run(){
   assert.equal((await data()).quests.history.filter(q=>q.id==="inn-estate").length,1);
   assert.equal(await page.evaluate(()=>AshesInvestigation.getSnapshot().contradictions[0].status),"resolved");
   await tap("#talk form button");
-  page.once("dialog",dialog=>dialog.accept());
   await tap('[data-ending="council"]');
+  await tap("#choice-yes");
   assert.equal((await data()).journey.ending,"council");
   await tap("#talk form button");
   await tap('[data-order="inn-market"]');
@@ -212,12 +219,12 @@ async function run(){
   await tap("#place-back-button");
   await tap('[data-city-place="home"]');
   await size("home");
-  page.once("dialog",dialog=>dialog.accept());
   await tap("#buy-bed");
+  await tap("#choice-yes");
   await page.waitForSelector("#sleep-bed");
   assert.equal((await data()).world.hasBed,true);
-  page.once("dialog",dialog=>dialog.accept());
   await tap("#sleep-bed");
+  await tap("#choice-yes");
   await page.reload();
   await tap("#continue-game");
   assert.equal((await data()).world.hasBed,true);
@@ -245,6 +252,29 @@ async function run(){
   assert(await page.isVisible("#combat-overlay"));
   assert(!await page.isVisible("#title-screen"));
   await size("combat");
+  // The original screenshots showed a clipped second row, enemy intent and reward.
+  const fits=async selector=>{
+   const boxes=await page.locator(selector).evaluateAll(nodes=>nodes.map(el=>{
+    const {top,bottom,width,height}=el.getBoundingClientRect();
+    return [el.id||el.className,top,bottom,width,height,el.scrollHeight-el.clientHeight];
+   }));
+   assert(boxes.length,selector);
+   for(const box of boxes)assert(box[1]>=-1&&box[2]<=page.viewportSize().height+1&&box[3]>0&&box[4]>0&&box[5]<=2,JSON.stringify(box));
+  };
+  await page.evaluate(()=>{currentEnergy=100;currentHealth=100;startForestCombat("thornStalker");setEnemyIntent("attack",true);Math.random=()=>.4;playerCombatAction("normal")});
+  for(const [width,height] of [[393,670],[375,667],[390,844]]){
+   await page.setViewportSize({width,height});
+   await fits("#enemy-intent,#combat-log,#combat-actions > button");
+  }
+  await page.evaluate(()=>finishCombat(true));
+  assert(await page.isHidden("#enemy-intent"));
+  await fits("#combat-log,#combat-finish");
+  await tap("#combat-finish");
+  await page.evaluate(()=>{currentGold=0;journey.eventUsed=false;Math.random=()=>.01;triggerForestRandomEvent()});
+  assert(await page.isDisabled("#choice-yes"));
+  await tap("#choice-no");
+  await page.waitForFunction(()=>!document.querySelector("#choice").open);
+  assert.equal(await page.evaluate(()=>currentGold),0);
   await page.addInitScript(()=>localStorage.setItem("ashes-kingdom-save-v1","{broken"));
   await page.reload();
   assert(await page.isDisabled("#new-game"));

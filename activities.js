@@ -12,6 +12,32 @@ const supplies={
  charm:{name:"Оберег следопыта",slot:"amulet1",value:14,description:"Точность обычных и сильных ударов +5 п. п. Ячейка I."},
  seal:{name:"Печать караула",slot:"amulet2",value:14,description:"Урон обычных и сильных ударов +1. Ячейка II."}
 };
+function coinsText(amount){
+ const n=Math.abs(amount),last=n%10;
+ const unit=n%100>=11&&n%100<=14?"монет":last===1?"монета":last>=2&&last<=4?"монеты":"монет";
+ return amount+" "+unit;
+}
+
+// Resolve once, after closing, so a response can safely open the next scene.
+function requestChoice({title,text,accept,decline="Отмена",item,issue="",danger=false},onAccept,onCancel){
+ const dialog=document.querySelector("#choice");
+ if(dialog.open)return;
+ dialog.querySelector("#choice-title").textContent=title;
+ dialog.querySelector("#choice-text").textContent=text;
+ dialog.querySelector("#choice-note").textContent=issue;
+ dialog.querySelector("#choice-item").replaceChildren(...(item?[createItemTexture(item)]:[]));
+ const yes=dialog.querySelector("#choice-yes");
+ yes.textContent=accept;
+ yes.disabled=Boolean(issue);
+ yes.classList.toggle("danger",danger);
+ dialog.querySelector("#choice-no").textContent=decline;
+ dialog.returnValue="no";
+ dialog.addEventListener("close",()=>{
+  if(dialog.returnValue==="yes"&&!yes.disabled)onAccept();
+  else onCancel?.();
+ },{once:true});
+ dialog.showModal();
+}
 function cityReady(){
  return worldState.current==="city"&&!activeEnemy&&!isTravelling;
 }
@@ -41,16 +67,19 @@ function shopPrice(id){
  const discount=journey.fame>=6?2:journey.fame>=3?1:0;
  return Math.max(Math.round(forestItems[id].value*1.5)+1,base-discount+(getTimePeriod()==="Ночь"?1:0)-(id==="tonic"&&journey.rumorDay===gameDay?2:0));
 }
-function purchaseIssue(id){
- const price=shopPrice(id);
- if(!price)return "Нет в продаже";
+function bagFits(id){
  const bag=inventoryState.items,capacity=getInventoryCapacity();
  let fits=false;
  for(let i=0;i<capacity;i++){
   const stack=bag[i];
   if(!stack||(stack.id===id&&stack.quantity<itemStackLimits[id])){fits=true;break;}
  }
- if(!fits)return "Нет места в сумке";
+ return fits;
+}
+function purchaseIssue(id){
+ const price=shopPrice(id);
+ if(!price)return "Нет в продаже";
+ if(!bagFits(id))return "Нет места в сумке";
  return currentGold<price?"Не хватает "+(price-currentGold)+" золота":"";
 }
 function purchase(id){
@@ -100,18 +129,18 @@ const restOptions={
  bed:{name:"В кровати",hours:6,hp:35,energy:65,mana:25}
 };
 const bedPrice=28;
-function buyBed(){
+function buyBed(confirmed=false){
  if(!cityReady()||worldState.hasBed)return;
  if(currentGold<bedPrice)return showPlaceFeedback("Не хватает "+(bedPrice-currentGold)+" золота.");
- if(!window.confirm("Купить кровать за "+bedPrice+" золота? Она навсегда останется дома."))return;
+ if(confirmed!==true)return requestChoice({title:"Кровать",text:"После покупки сон займёт 6 часов вместо 8.",accept:"Купить · "+coinsText(bedPrice)},()=>buyBed(true));
  currentGold-=bedPrice;worldState.hasBed=true;
  updateGoldHud();saveGame();renderHome();
  showPlaceFeedback("Кровать установлена. Можно выбрать шестичасовой сон.");
 }
-function sleepAtHome(key){
+function sleepAtHome(key,confirmed=false){
  const rest=restOptions[key];
  if(!cityReady()||!rest||(key==="bed"&&!worldState.hasBed))return;
- if(!window.confirm(rest.name+" · пройдёт "+rest.hours+" ч. Лечь спать?"))return;
+ if(confirmed!==true)return requestChoice({title:rest.name,text:"Пройдёт "+rest.hours+" ч. Лечь спать?",accept:"Уснуть"},()=>sleepAtHome(key,true));
  const hp=Math.min(rest.hp+(journey.hearth?10:0),maximumHealth-currentHealth);
  const energy=Math.min(rest.energy+(journey.hearth?10:0),maximumEnergy-currentEnergy);
  const mana=Math.min(rest.mana,maximumMana-currentMana);
