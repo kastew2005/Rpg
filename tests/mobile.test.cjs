@@ -129,10 +129,19 @@ async function run(){
   await tap('[data-screen="adventures"]');
   assert(await page.isDisabled("#forest-scout-button"));
   await page.waitForSelector("#forest-scout-button:enabled",{timeout:6500});
-  // Visit both routes after their forest unlocks and use the real hand-in UI.
-  await page.evaluate(()=>{worldState.current="city";currentGold=60;Math.random=()=>.99});
   const section=async name=>tap('[data-screen="'+name+'"]');
-  await section("map");await section("adventures");
+  const travel=async destination=>{
+   await section("map");
+   await tap('[data-location="'+destination+'"]');
+   await tap("#travel-button");
+   await page.waitForFunction(key=>!isTravelling&&worldState.current===key,destination,{timeout:8500});
+  };
+  await section("map");
+  await tap('[data-location="forest"]');
+  await tap("#location-action");
+  await travel("city");
+  await page.evaluate(()=>{currentGold=60;Math.random=()=>.4});
+  await section("adventures");
   await tap('[data-city-place="merchant"]');
   await size("merchant");
   await tap('[data-buy="cap"]');
@@ -147,17 +156,13 @@ async function run(){
   await tap("#innkeeper");
   await page.locator("#choices").getByRole("button",{name:"Поговорить: Путешественник",exact:true}).tap();
   await tap("#talk form button");
+  await page.evaluate(()=>unlockGremlinLair());
   for(const key of ["ruins","gremlinLair"]){
-   await section("map");
-   await page.evaluate(key=>{
-    worldState.current=key;worldState.selected=key;
-    worldState.forestSearched=worldState.ruinsUnlocked=worldState.keyFound=true;
-    worldLocations.ruins.locked=false;unlockGremlinLair();
-   },key);
-   await section("adventures");
+   await travel(key);
+   await tap("#open-here");
    await size(key);
    await tap("#route-actions button");
-   await page.evaluate(()=>finishCombat(true));
+   for(let i=0;i<8&&await page.isHidden("#combat-finish");i++)await tap('[data-combat-action="normal"]');
    await tap("#combat-finish");
    await tap("#route-actions button");
    assert.equal((await data()).world.passages[key],2);
@@ -166,9 +171,8 @@ async function run(){
   await page.selectOption("#investigation-link-from","ruins-order");
   await page.selectOption("#investigation-link-to","lair-wax");
   await tap("#investigation-link-form button");
-  await page.evaluate(()=>{worldState.current="city"});
-  await section("adventures");await tap('[data-city-place="tavern"]');
-  await tap(".inn-board summary");
+  await travel("city");
+  await tap("#open-here");
   await tap('[data-order="inn-estate"]');
   assert.equal((await data()).quests.history.filter(q=>q.id==="inn-estate").length,1);
   assert.equal(await page.evaluate(()=>AshesInvestigation.getSnapshot().contradictions[0].status),"resolved");
