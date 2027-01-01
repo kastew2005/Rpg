@@ -25,7 +25,16 @@ async function run(){
   const errors=[];
   page.on("pageerror",err=>errors.push(err.message));
   await page.route("https://**/*",route=>route.abort());
-  const tap=selector=>page.locator(selector).tap();
+  const tap=async selector=>{
+   const button=page.locator(selector);
+   // WebKit can deliver the synthetic click after touchend.
+   await page.evaluate(()=>{
+    window.tapHandled=false;
+    document.addEventListener("click",()=>window.tapHandled=true,{once:true,capture:true});
+   });
+   await button.tap();
+   await page.waitForFunction(()=>window.tapHandled===true);
+  };
   const data=()=>page.evaluate(()=>JSON.parse(localStorage.getItem("ashes-kingdom-save-v1")));
   const size=async(label)=>{
    const issues=await page.evaluate(()=>{
@@ -60,8 +69,13 @@ async function run(){
   await tap('[data-race="elf"]');
   await size("creation");
   await tap("#start-button");
+  await page.waitForSelector("#arrival[open]",{state:"visible"});
+  assert.equal(await page.getAttribute("#arrival .likeness","data-face"),"elf");
+  await size("arrival");
   const original=await data();
   assert.equal(original.character.race,"elf");
+  await page.waitForSelector("#arrival",{state:"hidden"});
+  assert(await page.isVisible("#game-menu"));
   await page.reload();
   assert(await page.isDisabled("#new-game"));
   assert.equal(await page.isChecked("#nav-sound"),false);
@@ -105,6 +119,64 @@ async function run(){
   await tap("#continue-game");
   assert.equal((await data()).inventory.items[0].quantity,2);
   assert.equal(await page.evaluate(()=>AshesInvestigation.getSnapshot().contradictions.length),1);
+  await page.evaluate(()=>{worldState.current="forest";Math.random=()=>.99});
+  await tap('[data-screen="adventures"]');
+  await tap('[data-gather="herb"]');
+  assert.equal(await page.locator("[data-gather]:disabled").count(),4);
+  assert(await page.isDisabled("#forest-scout-button"));
+  await page.reload();
+  await tap("#continue-game");
+  await tap('[data-screen="adventures"]');
+  assert(await page.isDisabled("#forest-scout-button"));
+  await page.waitForSelector("#forest-scout-button:enabled",{timeout:6500});
+  const section=async name=>tap('[data-screen="'+name+'"]');
+  const travel=async destination=>{
+   await section("map");
+   await tap('[data-location="'+destination+'"]');
+   await tap("#travel-button");
+   await page.waitForFunction(key=>!isTravelling&&worldState.current===key,destination,{timeout:8500});
+  };
+  await section("map");
+  await tap('[data-location="forest"]');
+  await tap("#location-action");
+  await travel("city");
+  await page.evaluate(()=>{currentGold=60;Math.random=()=>.4});
+  await section("adventures");
+  await tap('[data-city-place="merchant"]');
+  await size("merchant");
+  await tap('[data-buy="cap"]');
+  await section("inventory");
+  await tap('[data-bag-index="2"]');
+  await tap("#inspection-actions button");
+  assert.equal((await data()).inventory.equipment.helmet.id,"cap");
+  await section("map");
+  await tap("#open-here");
+  await tap('[data-order="inn-estate"]');
+  await size("contracts");
+  await tap("#innkeeper");
+  await page.locator("#choices").getByRole("button",{name:"Поговорить: Путешественник",exact:true}).tap();
+  await tap("#talk form button");
+  await page.evaluate(()=>unlockGremlinLair());
+  for(const key of ["ruins","gremlinLair"]){
+   await travel(key);
+   await tap("#open-here");
+   await size(key);
+   await tap("#route-actions button");
+   for(let i=0;i<8&&await page.isHidden("#combat-finish");i++)await tap('[data-combat-action="normal"]');
+   await tap("#combat-finish");
+   await tap("#route-actions button");
+   assert.equal((await data()).world.passages[key],2);
+  }
+  await section("investigation");await tap('[data-investigation-tab="board"]');
+  await page.selectOption("#investigation-link-from","ruins-order");
+  await page.selectOption("#investigation-link-to","lair-wax");
+  await tap("#investigation-link-form button");
+  await travel("city");
+  await tap("#open-here");
+  await tap('[data-order="inn-estate"]');
+  assert.equal((await data()).quests.history.filter(q=>q.id==="inn-estate").length,1);
+  assert.equal(await page.evaluate(()=>AshesInvestigation.getSnapshot().contradictions[0].status),"resolved");
+  await tap("#talk form button");
   await page.evaluate(()=>{worldState.current="forest";startForestCombat("rat");saveGame()});
   await page.reload();
   assert(await page.isVisible("#combat-overlay"));
