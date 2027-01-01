@@ -32,28 +32,143 @@ function takeItems(id,quantity){
  }
  return true;
 }
+function shopPrice(id){
+ if(id===raceStarterWeapons[selectedRace])return 15;
+ return {berries:3}[id]||supplies[id]?.price;
+}
+function purchaseIssue(id){
+ const price=shopPrice(id);
+ if(!price)return "Нет в продаже";
+ const bag=inventoryState.items,capacity=getInventoryCapacity();
+ let fits=false;
+ for(let i=0;i<capacity;i++){
+  const stack=bag[i];
+  if(!stack||(stack.id===id&&stack.quantity<itemStackLimits[id])){fits=true;break;}
+ }
+ if(!fits)return "Нет места в сумке";
+ return currentGold<price?"Не хватает "+(price-currentGold)+" золота":"";
+}
 function purchase(id){
  if(!cityReady())return;
- const weapon=raceStarterWeapons[selectedRace];
- const price=id===weapon?15:supplies[id]?.price;
- if(!price)return;
- if(currentGold<price)return showPlaceFeedback("Не хватает золота: ещё "+(price-currentGold)+".");
- if(!addForestItem(id))return showPlaceFeedback("Сумка полна. Освободи ячейку у скупщика.");
- currentGold-=price;updateGoldHud();saveGame();
+ const issue=purchaseIssue(id);
+ if(issue)return showPlaceFeedback(issue);
+ if(!addForestItem(id))return showPlaceFeedback("Нет места в сумке.");
+ currentGold-=shopPrice(id);updateGoldHud();refreshShop();saveGame();
  showPlaceFeedback("Куплено: "+forestItems[id].name+". Осталось золота: "+currentGold+".");
 }
+function refreshShop(){
+ document.querySelectorAll("[data-buy]").forEach(button=>{
+  const id=button.dataset.buy,issue=purchaseIssue(id);
+  button.disabled=!!issue;
+  button.querySelector("small").textContent=issue||"Купить · в сумке "+countItem(id);
+ });
+}
+function tradeActions(actions,key){
+ const market=key==="merchant";
+ const bar=document.createElement("div");bar.className="trade-actions";
+ actionRow(bar,market?"Продать вещи":"Купить товары",()=>openCityPlace(market?"buyer":"merchant"));
+ const talk=actionRow(bar,"Поговорить",()=>marketTalk(key));
+ talk.id="talk-"+key;
+ actions.append(bar);
+}
 function renderShop(actions){
- for(const id of ["tonic",raceStarterWeapons[selectedRace],"pack","cap","vest","leggings","boots"]){
+ tradeActions(actions,"merchant");
+ for(const id of ["tonic","berries",raceStarterWeapons[selectedRace],"pack","cap","vest","leggings","boots"]){
   const item=forestItems[id];
   const button=actionRow(actions,"",()=>purchase(id));
   button.dataset.buy=id;button.classList.add("shop-row");
-  const text=document.createElement("span"),info=document.createElement("small");
+  const text=document.createElement("span"),info=document.createElement("span");
   text.textContent=item.name;
   info.textContent=item.damage?"Оружие твоей расы · урон +1":item.description;
-  text.append(info);
-  const cost=document.createElement("b");cost.textContent=(item.price||15)+" ◈";
+  text.append(info,document.createElement("small"));
+  const cost=document.createElement("b");cost.textContent=shopPrice(id)+" ◈";
   button.append(createItemTexture(id),text,cost);
  }
+ refreshShop();
+}
+
+const restOptions={
+ floor:{name:"На полу",hours:8,hp:15,energy:35,mana:10},
+ bed:{name:"В кровати",hours:6,hp:35,energy:65,mana:25}
+};
+const bedPrice=28;
+function buyBed(){
+ if(!cityReady()||worldState.hasBed)return;
+ if(currentGold<bedPrice)return showPlaceFeedback("Не хватает "+(bedPrice-currentGold)+" золота.");
+ if(!window.confirm("Купить кровать за "+bedPrice+" золота? Она навсегда останется дома."))return;
+ currentGold-=bedPrice;worldState.hasBed=true;
+ updateGoldHud();saveGame();renderHome();
+ showPlaceFeedback("Кровать установлена. Можно выбрать шестичасовой сон.");
+}
+function sleepAtHome(key){
+ const rest=restOptions[key];
+ if(!cityReady()||!rest||(key==="bed"&&!worldState.hasBed))return;
+ if(!window.confirm(rest.name+" · пройдёт "+rest.hours+" ч. Лечь спать?"))return;
+ const hp=Math.min(rest.hp,maximumHealth-currentHealth);
+ const energy=Math.min(rest.energy,maximumEnergy-currentEnergy);
+ const mana=Math.min(rest.mana,maximumMana-currentMana);
+ advanceGameTime(rest.hours*60,{skipEnergyRegen:true});
+ currentHealth+=hp;currentEnergy+=energy;currentMana+=mana;
+ updateHealthHud();updateEnergyHud();updateManaHud();
+ const started=markPatrol("sleep");
+ saveGame();
+ showPlaceFeedback("Прошло "+rest.hours+" ч. Здоровье +"+hp+", энергия +"+energy+", мана +"+mana+"."+(started?" Теперь осмотри окрестности в лесу.":""));
+}
+function renderHome(){
+ const actions=document.querySelector("#place-actions");actions.replaceChildren();
+ for(const [key,r] of Object.entries(restOptions)){
+  const buy=key==="bed"&&!worldState.hasBed;
+  const card=document.createElement("article");card.className="rest-card";
+  const title=document.createElement("strong"),note=document.createElement("p");
+  title.textContent=r.name+" · "+r.hours+" ч";
+  note.textContent="До +"+r.hp+" здоровья, +"+r.energy+" энергии и +"+r.mana+" маны.";
+  card.append(title,note);actions.append(card);
+  const label=buy?"Купить кровать · "+bedPrice+" золота":"Спать "+r.hours+" ч";
+  const b=actionRow(card,label,buy?buyBed:()=>sleepAtHome(key),key==="bed"?"primary":"secondary");
+  b.id=buy?"buy-bed":"sleep-"+key;
+  if(buy&&currentGold<bedPrice){
+   b.disabled=true;note.textContent+=" Не хватает "+(bedPrice-currentGold)+" золота.";
+  }
+ }
+}
+function markPatrol(step){
+ const task=activeOrder("inn-patrol");
+ if(!task||task.objectives.find(o=>o.id===step)?.done)return false;
+ if(step==="scout"&&!task.objectives.find(o=>o.id==="sleep")?.done)return false;
+ return updateQuestObjective(task.id,step);
+}
+
+const traders={
+ merchant:{name:"Продавец",question:"Что взять в дорогу?",advice:"В лес возьми настой. Шлем смягчит каждый удар, а рюкзак удвоит число ячеек.",title:"Заказ для караула",story:"Перед отъездом семьи караул выкупил всю бечёвку для ящиков. Скупщик видел, какой печатью их закрывали."},
+ buyer:{name:"Скупщик",question:"Что лучше оставить?",advice:"Оставь три травы для хозяина таверны. А оберег и печать не продавай сгоряча — второй пары не найдёшь.",title:"Оттиск на ящике",story:"У одного ящика треснул сургуч. Под гербом семьи я разглядел клеймо караула. Поищи обломки в Гниющих недрах."}
+};
+function marketTalk(key,topic="start"){
+ const npc=traders[key],api=window.AshesInvestigation;
+ const flag="market_"+key+"_crates";
+ let line=api?.hasFlag(flag)?"Снова об обозе или по делу?":"О чём хочешь спросить?";
+ if(topic==="advice")line=npc.advice;
+ if(topic==="crates"){
+  const record=api?.addRumor({id:"market-"+key+"-crates",title:npc.title,description:npc.name+" говорит: «"+npc.story+"»",status:"unverified"});
+  line=record&&api.setFlag(flag,true)?npc.story+"\n\nСведения занесены в журнал.":"Журнал защищён. Восстанови его из резервной копии и повтори разговор.";
+ }
+ const options=[];
+ if(topic!=="advice")options.push([npc.question,()=>marketTalk(key,"advice")]);
+ if(topic!=="crates")options.push(["Что ты знаешь о ящиках?",()=>marketTalk(key,"crates")]);
+ options.push(["Вернуться к торговле",()=>document.getElementById("talk").close()]);
+ window.TavernUI.show(npc.name,key,line,null,options);
+}
+function witnessTalk(witness){
+ const followUps={
+  old_timer:["Ты видел сам отъезд?","С крыльца видел две телеги. Люди ехали молча. Почему они уезжали, я не слышал."],
+  former_worker:["Где хранили приказы?","Одну копию всегда забирал караул. Ищи в заросшем дворе Забытых руин."],
+  traveler:["Куда вели следы?","Вдоль старого дуба. Там гремлины прячут добычу. Ключник бродит в лесу."]
+ };
+ const [question,answer]=followUps[witness.key];
+ window.TavernUI.show(witness.name,witness.sourceId,witness.dialogue,null,[[question,()=>{
+  const api=window.AshesInvestigation;
+  const ok=api.addRumor({id:"detail-"+witness.key,title:question,description:answer,sourceId:witness.sourceId,status:"unverified"})&&api.setFlag("asked_"+witness.key,true);
+  window.TavernUI.show(witness.name,witness.sourceId,ok?answer:answer+" Журнал защищён. Ответ не записан.");
+ }]]);
 }
 function brewTonic(){
  if(!cityReady())return;
@@ -125,7 +240,7 @@ function renderPassage(){
  const stage=passages[key],panel=document.querySelector("#route-actions");
  panel.replaceChildren();
  document.querySelector("#route-title").textContent=route.title;
- document.querySelector("#route-note").textContent=stage===0?"Защитник преграждает путь к тайнику. Вход стоит 5 энергии и занимает 15 минут.":stage===1?"Путь свободен. Забери находки, когда в сумке будет место.":"Тайник обыскан. Получено: "+supplies[route.loot].name+". "+route.text;
+ document.querySelector("#route-note").textContent=stage===0?"В тайнике — "+supplies[route.loot].name+". Вход занимает 15 минут и стоит 5 энергии. Для первого удара нужно ещё 3.":stage===1?"Путь свободен. Забери находки, когда в сумке будет место.":"Тайник обыскан. Получено: "+supplies[route.loot].name+". "+route.text;
  if(stage===1)actionRow(panel,"Обыскать тайник · "+supplies[route.loot].name,claimPassage,"primary");
  if(stage===2){
   const snapshot=window.AshesInvestigation?.getSnapshot();
@@ -136,7 +251,7 @@ function renderPassage(){
    });
   }
  }
- if(stage!==1)actionRow(panel,(stage?"Снова вступить в бой":route.fight)+" · 5 энергии",enterPassage);
+ if(stage!==1)actionRow(panel,(stage?"Повторный бой без тайника":route.fight)+" · 5 энергии",enterPassage);
 }
 
 const orders=[
@@ -147,6 +262,14 @@ const orders=[
   ["order","Забрать приказ в руинах · ключ в заброшенном лагере на карте леса"],
   ["wax","Найти сургуч в Гниющих недрах · победи ключника в лесу"],
   ["link","На доске связей соединить приказ и сургуч"]
+ ]},
+ {id:"inn-patrol",title:"Перед выходом",gold:10,xp:10,goals:[
+  ["sleep","Отдохнуть дома в Златоборе"],
+  ["scout","После сна нажать «Осмотреть окрестности» в Дремучем лесу"]
+ ]},
+ {id:"inn-market",title:"След на рынке",gold:8,xp:8,goals:[
+  ["merchant","Расспросить продавца о ящиках"],
+  ["buyer","Уточнить у скупщика, что он знает о ящиках"]
  ]}
 ];
 function completedOrder(id){return questState.history.some(q=>q.id===id)}
@@ -159,6 +282,8 @@ function refreshOrders(){
   herbs.done=n===3;herbs.text="Принести лесные травы из чащи · "+n+"/3";
  }
  const estate=activeOrder("inn-estate"),s=window.AshesInvestigation?.getSnapshot();
+ const market=activeOrder("inn-market");
+ if(market&&s)for(const o of market.objectives)o.done=!!s.dialogueFlags["market_"+o.id+"_crates"];
  if(estate&&s){
   const progress={
    voices:["old_timer","former_worker","traveler"].every(id=>s.dialogueFlags["tavern_witness_"+id]),
@@ -185,7 +310,8 @@ function runOrder(order){
  if(!task){
   if(order.id==="inn-estate"&&window.AshesInvestigation?.getSnapshot().caseStatus==="not_started")window.AshesInvestigation.setCaseStatus("investigating");
   if(!startQuest({id:order.id,title:order.title,giver:"Хозяин таверны",description:"Сдай поручение в таверне. Награда — "+orderReward(order)+".",objectives:order.goals.map(([id,text])=>({id,text}))}))return;
-  showPlaceFeedback("Принято: "+order.title+". Цели в журнале.");
+  refreshOrders();
+  showPlaceFeedback("Принято: "+order.title+". "+(activeOrder(order.id).objectives.find(o=>!o.done)?.text||"Можно сдавать."));
  }else{
   refreshOrders();
   if(!orderReady(order,task))return showPlaceFeedback("Осталось: "+task.objectives.find(o=>!o.done)?.text);
@@ -197,7 +323,7 @@ function runOrder(order){
    const conflict=api.getSnapshot().contradictions.find(c=>[c.firstId,c.secondId].includes("rumor-family-forced-out")&&[c.firstId,c.secondId].includes("rumor-family-left-voluntarily"));
    if(conflict)api.setContradictionStatus(conflict.id,"resolved");
   }
-  const outcome=(order.id==="inn-estate"?"Хозяин сверил приказ с печатью. Семью вынудили уехать. Кто подписал приказ, неизвестно. ":"")+"Получено "+orderReward(order)+".";
+  const outcome=(order.id==="inn-market"?"Оба свидетеля упомянули караул. Проверь приказ в Забытых руинах. ":"")+(order.id==="inn-estate"?"Хозяин сверил приказ с печатью. Семью вынудили уехать. Кто подписал приказ, неизвестно. ":"")+"Получено "+orderReward(order)+".";
   finishQuest(order.id,"completed",outcome);
   currentGold+=order.gold;updateGoldHud();awardExperience(order.xp);renderInventory();showPlaceFeedback(outcome);
   if(order.id==="inn-estate")window.TavernUI?.show("Хозяин таверны","source-tavern-keeper","«Я узнаю печать. Старик видел, как они уезжали, а работник понял почему. Передам бумаги родным».\n\n"+outcome);

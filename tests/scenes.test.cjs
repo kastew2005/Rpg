@@ -63,7 +63,7 @@ function check(){
    find("#choices button").click();
    assert(!find("#transcript").hidden,"conversation history");
    assert(document.querySelectorAll(".investigation-witnesses .local-portrait").length===3,"witness conversations");
-   find("#choices button:not(.primary)").click();
+   [...document.querySelectorAll("#choices button")].find(b=>b.textContent==="Поговорить: Старожил").click();
    assert(find("#speaker").textContent==="Старожил","source speaker");
    find("#talk").close();
    assert(find(".witness-heading .local-portrait"),"source attribution");

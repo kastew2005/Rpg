@@ -109,7 +109,7 @@ if("serviceWorker" in navigator&&location.protocol!=="file:"){window.addEventLis
 
 
 /* World map: location discovery and key-gated progression */
-const worldState={selected:"city",current:"city",forestSearched:false,keyFound:false,ruinsUnlocked:false,keykeeperKeyFound:false};
+const worldState={hasBed:false,selected:"city",current:"city",forestSearched:false,keyFound:false,ruinsUnlocked:false,keykeeperKeyFound:false};
 const worldLocations={
   city:{kicker:"ЦЕНТРАЛЬНЫЙ ГОРОД",title:"Златобор",state:"ДОСТУПНО",description:"Главный город приграничья. За каменными стенами расположились рынок, торговые ряды, кузницы и постоялые дворы. Здесь можно встретить торговцев, купцов и других жителей королевства.",details:["Рынок и лавки","Торговцы и купцы","Городские улицы"],hint:"Безопасное место, где начинается твоё путешествие.",action:"",locked:false},
   forest:{kicker:"ПЕРВАЯ ЗОНА ДЛЯ ИССЛЕДОВАНИЯ",title:"Дремучий лес",state:"ДОСТУПНО",description:"Неподалёку от Златобора начинается густая чаща. Среди деревьев скрываются гоблины и другая мелкая нечисть. В глубине леса можно отыскать старый железный ключ, оставленный прежними путниками.",details:["Слабые гоблины","Заброшенный лагерь","Поиск старого ключа"],hint:"Осмотри заброшенный лагерь в чаще. Там может найтись то, что откроет дорогу дальше.",action:"Обыскать заброшенный лагерь",locked:false},
@@ -347,6 +347,11 @@ function refreshProgressionVitals(){
  currentEnergy=Math.min(maximumEnergy,currentEnergy+energyGain);
  updateHealthHud();updateManaHud();updateEnergyHud();
 }
+function abilityPreview(ability,rank){
+ const healing=ability.type==="heal",step=healing?3:2;
+ const value=level=>(ability.power+(level-1)*step)+(ability.type==="drain"?" и лечение "+(2+level):"")+" · "+(ability.mana+(level-1)*2)+" маны";
+ return (healing?"Лечение ":"Базовый урон ")+value(Math.max(1,rank))+(rank>0&&rank<3?" → "+value(rank+1):"");
+}
 function renderCharacterProgression(){
  const data=raceProgression[selectedRace];if(!data)return;
  const stats=attackStats("normal");
@@ -374,7 +379,7 @@ function renderCharacterProgression(){
   const fill=document.createElement("span");fill.style.width=(level/max*100)+"%";track.append(fill);
   const action=document.createElement("button");action.type="button";action.className="progression-buy-button";
   action.disabled=progressionLocked||level>=max||experiencePoints<cost;
-  action.textContent=progressionLocked?"С 25 уровня":level>=max?"Максимальный уровень":"Улучшить · "+cost+" XP";
+  action.textContent=progressionLocked?"С 25 уровня · "+cost+" XP":level>=max?"Максимальный уровень":"Улучшить · "+cost+" XP";
   action.addEventListener("click",()=>upgradeCharacterSkill(skill.id));
   card.append(top,desc,track,action);skills.append(card);
  });
@@ -386,12 +391,12 @@ function renderCharacterProgression(){
   const name=document.createElement("h4");name.textContent=ability.name;
   const rank=document.createElement("span");rank.className="progression-rank";rank.textContent=unlocked?"УРОВЕНЬ "+level+" / 3":"НЕ ИЗУЧЕНА";
   top.append(name,rank);
-  const desc=document.createElement("p");desc.textContent=ability.description+" Расход маны: "+ability.mana+".";
+  const desc=document.createElement("p");desc.textContent=ability.description+" "+abilityPreview(ability,level);
   const track=document.createElement("div");track.className="progression-level-track";
   const fill=document.createElement("span");fill.style.width=(level/3*100)+"%";track.append(fill);
   const action=document.createElement("button");action.type="button";action.className="progression-buy-button ability-buy-button";
   action.disabled=progressionLocked||level>=3||experiencePoints<cost;
-  action.textContent=progressionLocked?"С 25 уровня":level>=3?"Максимальный уровень":(unlocked?"Улучшить":"Изучить")+" · "+cost+" XP";
+  action.textContent=progressionLocked?"С 25 уровня · "+cost+" XP":level>=3?"Максимальный уровень":(unlocked?"Улучшить":"Изучить")+" · "+cost+" XP";
   action.addEventListener("click",()=>purchaseCharacterAbility(ability.id));
   card.append(top,desc,track,action);abilities.append(card);
  });
@@ -403,6 +408,7 @@ function upgradeCharacterSkill(id){
  const cost=[150,300,550,850,1300][level]||0;if(experiencePoints<cost)return;
  experiencePoints-=cost;progressionState.skills[id]=level+1;
  refreshProgressionVitals();renderCharacterProgression();updateForestStatus();scheduleSave();
+ showUpgrade(skill.name,level+1,cost);
 }
 function purchaseCharacterAbility(id){
  if(characterLevel<25)return;
@@ -411,6 +417,12 @@ function purchaseCharacterAbility(id){
  const cost=level?([0,900,1200][level]||0):(["human_lunge","elf_arrow","dwarf_hammer","orc_cleave","dark_slash","demon_pulse"].includes(ability.id)?700:900);if(experiencePoints<cost)return;
  experiencePoints-=cost;progressionState.abilities[id]=level+1;
  renderCharacterProgression();updateForestStatus();scheduleSave();
+ showUpgrade(ability.name,level+1,cost);
+}
+function showUpgrade(name,rank,cost){
+ const message=document.querySelector("#upgrade-result");
+ message.hidden=false;message.textContent=name+" · уровень "+rank+" · потрачено "+cost+" XP";
+ window.actionMessage?.(message);
 }
 function renderCombatAbilities(){
  const actions=document.querySelector("#combat-actions");
@@ -566,6 +578,7 @@ function collectSaveData(){
   world:{
    selected:worldState.selected,
    current:worldState.current,
+   hasBed:worldState.hasBed,
    passages:{...passages},
    searchReadyAt,
    forestSearched:worldState.forestSearched,
@@ -665,6 +678,7 @@ function restoreGame(){
  }
  refreshProgressionVitals();updateManaHud();updateHealthHud();updateGoldHud();updateEnergyHud();
  const world=saved.world||{};
+ worldState.hasBed=world.hasBed===true;
  for(const key of Object.keys(routes)){
   const stage=world.passages?.[key];
   passages[key]=stage===1||stage===2?stage:0;
@@ -728,7 +742,7 @@ const cityPlaces={
  buyer:{kicker:"ТОРГОВЫЕ РЯДЫ",title:"Скупщик",description:"Скупщик осмотрит твои находки и предложит цену за каждый предмет. Выбери вещь из сумки, чтобы продать одну штуку или всю стопку.",actions:[]},
  merchant:{kicker:"ГОРОДСКАЯ ЛАВКА",title:"Продавец",description:"Нажми на товар, чтобы купить одну вещь. Снаряжение надевается в сумке. Броня снижает входящий урон, но враг всегда наносит хотя бы 1.",actions:[]},
  tavern:{kicker:"ТЁПЛЫЙ ОЧАГ ЗЛАТОБОРА",title:"Таверна",description:"Здесь путники отдыхают после дороги, восстанавливают ману, обмениваются слухами и берут поручения у местных жителей.",actions:["mana","rumor","quest"]},
- home:{kicker:"ЛИЧНОЕ ЖИЛИЩЕ",title:"Дом",description:"На полу постелен тёплый тюфяк. Восемь часов сна возвращают до 15 здоровья, 35 энергии и 10 маны. Дом безопасен: во время сна никто не нападёт.",actions:["sleep"]}
+ home:{kicker:"ЛИЧНОЕ ЖИЛИЩЕ",title:"Дом",description:"Здесь безопасно. Сон на полу бесплатный. Кровать покупается один раз и сокращает отдых на два часа.",actions:["sleep"]}
 };
 const cityAdventure=document.querySelector("#city-adventures");
 const adventuresAway=document.querySelector("#adventures-away");
@@ -742,6 +756,7 @@ function showPlaceFeedback(message){
 }
 function renderBuyerInventory(){
  const actions=document.querySelector("#place-actions");actions.replaceChildren();
+ tradeActions(actions,"buyer");
  const heading=document.createElement("p");heading.className="buyer-inventory-heading";heading.textContent="ТВОИ ПРЕДМЕТЫ";actions.append(heading);
  const list=document.createElement("div");list.className="buyer-inventory-list";
  inventoryState.items.forEach((item,index)=>{
@@ -826,10 +841,11 @@ function renderTavernWitnessButtons(actions){
   button.type="button";button.className="place-action-button secondary";
   const heard=snapshot.dialogueFlags["tavern_witness_"+witness.key]===true;
   button.textContent=heard?witness.name+" — уже поговорили":"Поговорить: "+witness.name;
-  button.disabled=heard;
+  button.dataset.speaker=witness.sourceId;
+  if(heard)button.textContent="Ещё раз · "+witness.name;
   button.addEventListener("click",()=>{
    const current=investigation.getSnapshot();
-   if(current.dialogueFlags["tavern_witness_"+witness.key])return;
+   if(current.dialogueFlags["tavern_witness_"+witness.key])return witnessTalk(witness);
    if(!investigation.setFlag("tavern_witness_"+witness.key,true))return window.TavernUI.show(witness.name,witness.sourceId,"Журнал недоступен. Сначала восстанови его из резервной копии.");
    investigation.addSource({id:witness.sourceId,title:witness.source,description:witness.sourceDescription});
    investigation.addRumor({id:witness.rumorId,title:witness.rumorTitle,description:witness.rumorDescription,sourceId:witness.sourceId,status:"unverified"});
@@ -840,7 +856,7 @@ function renderTavernWitnessButtons(actions){
    if(hasOld&&hasWorker)investigation.addContradiction("rumor-family-left-voluntarily","rumor-family-forced-out","Два свидетеля по-разному описывают отъезд прежней семьи: добровольный отъезд или вынужденное изгнание.");
    renderTavernInvestigationSummary(actions);
    renderTavernWitnessButtons(actions);
-   window.TavernUI.show(witness.name,witness.sourceId,witness.dialogue);
+   witnessTalk(witness);
   });
   button.prepend(witnessPortrait(witness.sourceId));
   panel.append(button);
@@ -888,25 +904,11 @@ function openCityPlace(key){
  placeFeedback.hidden=true;placeFeedback.textContent="";
  const actions=document.querySelector("#place-actions");actions.replaceChildren();
  const previousTavernScene=placeDetail.querySelector(".tavern-interior");if(previousTavernScene)previousTavernScene.remove();
+ window.TavernUI?.reset();
  if(key==="tavern")actions.before(createTavernInterior());
  if(key==="merchant"){renderShop(actions);return;}
  if(key==="buyer"){buyerSelectedIndex=-1;renderBuyerInventory();return;}
- if(key==="home"){
-  const note=document.createElement("small");note.className="tavern-energy-note";note.textContent="Сон на полу · 8 игровых часов";
-  const sleepButton=document.createElement("button");sleepButton.type="button";sleepButton.className="place-action-button";sleepButton.textContent="Лечь спать";
-  sleepButton.addEventListener("click",()=>{
-   if(worldState.current!=="city"||document.querySelector("#combat-overlay").hidden===false){showPlaceFeedback("Сейчас здесь нельзя безопасно уснуть.");return;}
-   if(!window.confirm("Лечь спать на полу на 8 игровых часов? Дом безопасен, время перейдёт вперёд."))return;
-   advanceGameTime(480,{skipEnergyRegen:true});
-   const healed=Math.min(15,maximumHealth-currentHealth);
-   const energyRestored=Math.min(35,maximumEnergy-currentEnergy);
-   const manaRestored=Math.min(10,maximumMana-currentMana);
-   currentHealth+=healed;currentEnergy+=energyRestored;currentMana+=manaRestored;
-   updateHealthHud();updateEnergyHud();updateManaHud();scheduleSave();
-   showPlaceFeedback("Ты проспал 8 часов на полу. Восстановлено: "+healed+" здоровья, "+energyRestored+" энергии и "+manaRestored+" маны. В доме было безопасно.");
-  });
-  actions.append(note,sleepButton);return;
- }
+ if(key==="home"){renderHome();return;}
  if(key==="tavern"){
   const energyButton=document.createElement("button");
   energyButton.type="button";energyButton.id="tavern-energy-button";energyButton.className="place-action-button";
@@ -925,13 +927,19 @@ function openCityPlace(key){
    currentMana=maximumMana;updateManaHud();scheduleSave();showPlaceFeedback("Ты отдохнул у очага. Запас маны полностью восстановлен.");
   });
   const rumorButton=document.createElement("button");
-  window.TavernUI.reset();
   rumorButton.id="innkeeper";
   rumorButton.type="button";rumorButton.className="place-action-button secondary";
   const keeperFlags=window.AshesInvestigation?.getSnapshot().dialogueFlags;
   rumorButton.textContent=keeperFlags?.tavern_keeper_greeted&&!keeperFlags.tavern_estate_first_question
    ?"Расспросить о старом поместье":"Поговорить с хозяином таверны";
-  const speak=(line,next)=>window.TavernUI.show("Хозяин таверны","source-tavern-keeper",line,next);
+  const speak=(line,next)=>window.TavernUI.show("Хозяин таверны","source-tavern-keeper",line,next,next?[]:[
+   ["Что мне делать дальше?",()=>{refreshOrders();window.TavernUI.show("Хозяин таверны","source-tavern-keeper",journalHint());}],
+   ["Посмотреть поручения",()=>{
+    document.getElementById("talk").close();
+    const board=document.querySelector(".inn-board");board.open=true;renderOrders();
+    window.requestAnimationFrame(()=>board.scrollIntoView({block:"start"}));
+   }]
+  ]);
   rumorButton.addEventListener("click",()=>{
    const investigation=window.AshesInvestigation;
    if(!investigation){showPlaceFeedback("Сейчас не удаётся открыть записи расследования. Попробуй позже.");return;}
@@ -972,7 +980,7 @@ function renderAdventuresLocation(){
  document.querySelector("#forest-adventures").hidden=!inForest;
  adventuresAway.hidden=inCity||inForest;
  if(!adventuresAway.hidden)renderPassage();
- if(inCity)renderOrders();
+ if(inCity){renderOrders();refreshShop();}
  document.querySelector("#adventure-location-name").textContent=worldLocations[worldState.current].title;
  if(!inCity){placeDetail.hidden=true;placeGrid.hidden=false;}
  updateForestStatus();
@@ -1256,9 +1264,10 @@ document.querySelector("#forest-scout-button").addEventListener("click",()=>{
  if(refreshSearch()||!spendEnergy(ENERGY_ACTION_COST,"forest"))return;
  startSearchRest();
  advanceGameTime(15);
+ const patrolled=markPatrol("scout");
  if(maybeForestEncounter())return;
  const finds=["Ты замечаешь следы мелких лап, но никого не встречаешь.","Ветер шевелит ветви. В чаще пока спокойно.","Среди деревьев мелькает тень, но существо быстро скрывается.","Ты находишь примятую траву и старые следы."];
- setForestFeedback(finds[Math.floor(Math.random()*finds.length)]);
+ setForestFeedback(finds[Math.floor(Math.random()*finds.length)]+(patrolled?" Дозор завершён. Вернись в таверну.":""));
 });
 function playCombatEffect(target,type,label,style=type){
  const art=document.querySelector(target);if(!art)return;
@@ -1306,7 +1315,7 @@ function startForestCombat(kind,resume=null){
  const playerArt=document.querySelector(".player-combatant .combatant-art");
  if(playerArt)playerArt.replaceChildren(createHeroCombatPortrait());
  document.querySelector("#combat-player-name").textContent=document.querySelector("#hero-display-name").textContent||"Путник";
- document.querySelector("#combat-log").textContent=resume?"Схватка продолжается. Противник — "+activeEnemy.name+".":activeEnemy.name+" выскакивает из зарослей и нападает!";
+ document.querySelector("#combat-log").textContent=resume?"Схватка продолжается. Противник — "+activeEnemy.name+".":worldLocations[worldState.current].title+" · "+activeEnemy.name+". Каждый ход стоит "+ENERGY_COMBAT_COST+" энергии."+(nightBoosted?" Ночью враг бьёт сильнее.":"");
  document.querySelector("#combat-actions").hidden=false;
  document.querySelector("#combat-items-panel").hidden=true;
  document.querySelector("#combat-items-toggle").hidden=false;
@@ -1384,7 +1393,9 @@ function finishCombat(victory){
   awardExperience(gained);
   const soulHealing=getSkillLevel("victoryHeal");
   if(soulHealing>0)currentHealth=Math.min(maximumHealth,currentHealth+soulHealing);
-  let message=activeEnemy.name+" повержен. Получено "+gained+" опыта.";
+  const coins={rat:1,gremlin:2,thornStalker:3,keykeeper:4}[activeEnemy.kind]||1;
+  currentGold+=coins;updateGoldHud();
+  let message=activeEnemy.name+" повержен. Награда · "+gained+" XP · "+coins+" золота.";
   if(hunted)message+=" Поручение «Опасная дорога» можно сдать в таверне.";
   if(cleared)message+=" Путь открыт. Обыщи тайник в разделе «Дела».";
   if(Math.random()<activeEnemy.dropChance){
