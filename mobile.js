@@ -14,9 +14,13 @@
   create.classList.toggle("primary",!create.disabled);
   byId("retry-save").hidden=!saveBlocked;
   summary.classList.toggle("save-error",saveBlocked);
+  const portrait=byId("resume-portrait");
+  portrait.hidden=!hasHero||saveBlocked;
+  portrait.dataset.face=byId("hero-avatar-art").dataset.face||"human";
+  create.hidden=hasHero&&!saveBlocked;
   summary.textContent=saveBlocked
    ? byId("save-status").textContent+" Новый герой не заменит эти данные."
-   : hasHero ? [byId("hero-display-name").textContent,"ур. "+characterLevel,worldLocations[worldState.current].title].join(" · ")+" — единственный слот занят."
+   : hasHero ? [byId("hero-display-name").textContent,byId("hero-display-race").textContent,"ур. "+characterLevel].join(" · ")+"\n"+worldLocations[worldState.current].title
    : "Создай героя и начни путь в Златоборе.";
   window.scrollTo({top:0,behavior:"instant"});
   (saveBlocked?byId("retry-save"):hasHero?resume:create).focus({preventScroll:true});

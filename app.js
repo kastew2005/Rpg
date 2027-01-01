@@ -227,7 +227,7 @@ const itemStackLimits={...Object.fromEntries(Object.entries(supplies).map(([id,i
 let currentGold=0;
 function updateGoldHud(){
  const purse=document.querySelector(".gold-purse strong");
- if(purse)purse.innerHTML=currentGold+' <em>золота</em>';
+ if(purse)purse.innerHTML=currentGold+' <em>'+coinsText(currentGold).split(" ")[1]+'</em>';
 }
 function normalizeInventoryStacks(items){
  const normalized=Array(50).fill(null);
@@ -744,7 +744,7 @@ if(locationDetailsToggle&&locationDetailsPanel){
 /* City destinations and tavern actions. */
 const cityPlaces={
  buyer:{kicker:"ТОРГОВЫЕ РЯДЫ",title:"Скупщик",description:"Скупщик осмотрит твои находки и предложит цену за каждый предмет. Выбери вещь из сумки, чтобы продать одну штуку или всю стопку.",actions:[]},
- merchant:{kicker:"ГОРОДСКАЯ ЛАВКА",title:"Продавец",description:"Нажми на товар, чтобы купить одну вещь. Снаряжение надевается в сумке. Броня снижает входящий урон, но враг всегда наносит хотя бы 1.",actions:[]},
+ merchant:{kicker:"ГОРОДСКАЯ ЛАВКА",title:"Продавец",description:"Выбери товар, чтобы сравнить снаряжение или узнать свойства вещи. Покупку нужно подтвердить.",actions:[]},
  tavern:{kicker:"ТЁПЛЫЙ ОЧАГ ЗЛАТОБОРА",title:"Таверна",description:"Здесь путники отдыхают после дороги, восстанавливают ману, обмениваются слухами и берут поручения у местных жителей.",actions:["mana","rumor","quest"]},
  home:{kicker:"ЛИЧНОЕ ЖИЛИЩЕ",title:"Дом",description:"Здесь безопасно. Сон на полу бесплатный. Кровать покупается один раз и сокращает отдых на два часа.",actions:["sleep"]}
 };
@@ -791,10 +791,13 @@ function renderBuyerInventory(){
  }
 }
 let buyerSelectedIndex=-1;
-function sellBuyerItem(all){
+function sellBuyerItem(all,confirmed=false){
  const item=inventoryState.items[buyerSelectedIndex];if(!item||!cityReady())return;
- if((item.id==="charm"||item.id==="seal")&&!window.confirm("Продать «"+item.name+"»? В тайнике второго такого предмета нет."))return;
- if(all&&item.quantity>1&&!window.confirm("Продать всю стопку «"+item.name+"» × "+item.quantity+"?"))return;
+ const unique=item.id==="charm"||item.id==="seal";
+ if(!confirmed&&(unique||(all&&item.quantity>1))){
+  return requestChoice({title:item.name,item:item.id,text:unique?"В тайнике второго такого предмета нет.":"Продать всю стопку из "+item.quantity+" шт.?",accept:"Продать",danger:true},
+   ()=>{if(inventoryState.items[buyerSelectedIndex]===item)sellBuyerItem(all,true)});
+ }
  const count=all?(item.quantity||1):1;
  const unitValue=Math.max(0,Math.round((item.value||0)*(1+getSkillLevel("trade")*.1)));
  const earned=count*unitValue;
@@ -802,7 +805,7 @@ function sellBuyerItem(all){
  if(count>=(item.quantity||1))inventoryState.items[buyerSelectedIndex]=null;
  else item.quantity-=count;
  updateGoldHud();saveGame();renderBuyerInventory();renderInventory();
- showPlaceFeedback("Продано: "+item.name+" × "+count+". Получено "+earned+" золота.");
+ showPlaceFeedback("Продано: "+item.name+" × "+count+". +"+coinsText(earned)+".");
 }
 function renderTavernInvestigationSummary(actions){
  const investigation=window.AshesInvestigation;
@@ -1005,10 +1008,25 @@ function getInventoryCapacity(){
  const backpack=inventoryState.equipment.backpack;
  return backpack&&Number.isInteger(backpack.capacity)?Math.max(10,Math.min(50,backpack.capacity)):10;
 }
+function inventoryPage(gear){
+ document.querySelector("#bag-page").hidden=gear;
+ document.querySelector("#gear-page").hidden=!gear;
+ document.querySelector("#bag-tab").setAttribute("aria-pressed",String(!gear));
+ document.querySelector("#gear-tab").setAttribute("aria-pressed",String(gear));
+ document.querySelector("#item-inspection").hidden=true;
+}
+for(const [id,gear] of [["#bag-tab",false],["#gear-tab",true]]){
+ document.querySelector(id).addEventListener("click",()=>{
+  inventoryState.selected=null;
+  inventoryPage(gear);
+  renderInventory();
+ });
+}
 function renderInventory(){
  const raceKey=Object.prototype.hasOwnProperty.call(races,selectedRace)?selectedRace:"human";
  const race=races[raceKey];
  document.querySelector("#inventory-character-race").textContent=race.name;
+ document.querySelector("#loadout-stats").textContent="Защита "+gearDefense()+" · Урон оружия +"+(inventoryState.equipment.weapon?.damage||0);
  document.querySelector("#screen-inventory").dataset.race=raceKey;
  document.querySelector(".figure").setAttribute("aria-label",race.name+" во весь рост");
  document.querySelector("#inventory-character-name").textContent=document.querySelector("#hero-display-name").textContent||"Путник";
@@ -1053,11 +1071,15 @@ function inspectInventorySlot(reference){
  const kicker=document.querySelector("#inspection-kicker");
  const icon=document.querySelector("#inspection-icon");
  const panel=document.querySelector("#item-inspection");
+ inventoryPage(isEquipment);
+ panel.hidden=false;
  panel.classList.toggle("has-item",Boolean(item));
  if(item){
   kicker.textContent=isEquipment?"ЭКИПИРОВКА":"ПРЕДМЕТ В СУМКЕ";
   title.textContent=(item.name||"Неизвестный предмет")+(item.quantity>1?" × "+item.quantity:"");
   description.textContent=(item.description||"Выбери действие с предметом в сумке.")+(item.quantity>1?" В стопке: "+item.quantity+" шт.":"");
+  const comparison=isEquipment?"":gearComparison(item);
+  if(comparison&&comparison!==item.description)description.textContent=comparison+". "+description.textContent;
   icon.replaceChildren(createItemTexture(item.id));
  }else{
   kicker.textContent=isEquipment?"СЛОТ ЭКИПИРОВКИ":"ЯЧЕЙКА СУМКИ";
@@ -1211,17 +1233,23 @@ function triggerForestRandomEvent(){
  const kind=drawEvent();
  if(!kind)return false;
  if(kind!=="merchant"&&kind!=="chest")return resolveEvent(kind);
+ const find=document.querySelector("#last-find");
+ const prefix=find.hidden?"":find.textContent+"\n\n";
  if(kind==="merchant"){
   const price=8;
-  const accepted=window.confirm("Из тумана выходит странствующий торговец.\n\n«Путник, у меня есть осколок чар. Отдам за "+price+" золотых. Купишь?»\n\nТвоё золото: "+currentGold);
-  if(!accepted){setForestFeedback("Странствующий торговец пожал плечами и растворился среди деревьев.");return true;}
-  if(currentGold<price){setForestFeedback("Торговец покачал головой: золота недостаточно. Он ушёл дальше по тропе.");return true;}
-  if(!addForestItem("enchantedShard",1)){setForestFeedback("Торговец готов продать осколок, но в сумке нет свободного места.");return true;}
-  currentGold-=price;updateGoldHud();scheduleSave();
-  setForestFeedback("Сделка состоялась: ты купил осколок чар за "+price+" золотых.");return true;
+  const issue=currentGold<price?"Не хватает монет: "+(price-currentGold):!bagFits("enchantedShard")?"Нет места в сумке":"";
+  requestChoice({title:"Странствующий торговец",text:prefix+"«Путник, купишь осколок чар?»\nУ тебя "+coinsText(currentGold)+".",item:"enchantedShard",accept:"Купить · "+coinsText(price),issue,decline:"Уйти"},()=>{
+   if(currentGold<price||!addForestItem("enchantedShard",1))return setForestFeedback("Сделка отменена. Проверь золото и место в сумке.");
+   currentGold-=price;updateGoldHud();saveGame();
+   setForestFeedback("Получен осколок чар. Осталось "+coinsText(currentGold)+".");
+  },()=>setForestFeedback("Торговец растворился среди деревьев."));
+ }else{
+  requestChoice({title:"Зачарованный сундук",text:prefix+"В корнях поваленного дерева что-то мерцает.",accept:"Открыть сундук",decline:"Пройти мимо"},
+   openForestChest,()=>setForestFeedback("Ты оставил сундук нетронутым."));
  }
- const open=window.confirm("В корнях поваленного дерева мерцает зачарованный сундук.\n\nОткрыть его?");
- if(!open){setForestFeedback("Ты оставил зачарованный сундук нетронутым.");return true;}
+ return true;
+}
+function openForestChest(){
  if(Math.random()<0.65){
   if(addForestItem("enchantedShard",1))setForestFeedback("Сундук открылся с тихим звоном. Внутри лежал осколок чар!");
   else{currentGold+=6;updateGoldHud();setForestFeedback("Осколок не поместился в сумку. Ты забрал 6 золотых из сундука.");}
@@ -1242,9 +1270,10 @@ function refreshSearch(){
  if(!waiting)searchReadyAt=0;
  searchButtons.forEach(button=>button.disabled=waiting);
  const meter=document.querySelector("#search-rest progress");
+ meter.hidden=!waiting;
  meter.max=SEARCH_DELAY;
  meter.value=waiting?SEARCH_DELAY-left:SEARCH_DELAY;
- document.querySelector("#search-time").textContent=waiting?"До поиска "+Math.ceil(left/1000)+" с":"Можно искать";
+ document.querySelector("#search-time").textContent=waiting?"До поиска "+Math.ceil(left/1000)+" с":"Поиск · 5 энергии · отдых 5 с";
  if(waiting)searchTimer=window.setTimeout(refreshSearch,(left-1)%1000+1);
  return waiting;
 }
@@ -1265,10 +1294,12 @@ function gatherForest(itemKey){
  startSearchRest();
  advanceGameTime(10);
  window.AshesArt?.burst(document.querySelector('[data-gather="'+itemKey+'"]'),"gather");
- if(maybeForestEncounter())return;
- if(triggerForestRandomEvent())return;
- const message="Ты нашёл: "+forestItems[itemKey].name+(added>1?" × "+added:"")+".";
- setForestFeedback(message);scheduleSave();
+ const find=document.querySelector("#last-find");
+ find.hidden=false;
+ find.textContent=forestItems[itemKey].name+" × "+added+" · −"+ENERGY_ACTION_COST+" энергии · 10 мин";
+ scheduleSave();
+ setForestFeedback("Находка в сумке.");
+ if(!maybeForestEncounter())triggerForestRandomEvent();
 }
 document.querySelectorAll("[data-gather]").forEach(button=>button.querySelector(".gather-icon").replaceChildren(createItemTexture(button.dataset.gather)));
 document.querySelectorAll("[data-gather]").forEach(button=>button.addEventListener("click",()=>gatherForest(button.dataset.gather)));
@@ -1276,6 +1307,7 @@ document.querySelector("#forest-scout-button").addEventListener("click",()=>{
  if(worldState.current!=="forest"||!document.querySelector("#combat-overlay").hidden)return;
  if(refreshSearch()||!spendEnergy(ENERGY_ACTION_COST,"forest"))return;
  startSearchRest();
+ document.querySelector("#last-find").hidden=true;
  advanceGameTime(15);
  const patrolled=markPatrol("scout");
  if(maybeForestEncounter()||triggerForestRandomEvent())return;
@@ -1317,20 +1349,27 @@ function startForestCombat(kind,resume=null){
  setEnemyIntent(activeEnemy.intent,resume?.intentKnown);
  combatReturnFocus=document.activeElement instanceof HTMLElement?document.activeElement:null;
  const combatOverlay=document.querySelector("#combat-overlay"),gameShell=document.querySelector(".game-shell");
- combatOverlay.hidden=false;gameShell.classList.add("combat-active");gameShell.setAttribute("aria-hidden","true");
+ combatOverlay.dataset.result="";
+ combatOverlay.hidden=false;
+ combatOverlay.scrollTop=0;
+ document.querySelector("#enemy-intent").hidden=false;
+ document.querySelector("#combat-hud-toggle span").textContent="⌄";
+ gameShell.classList.add("combat-active");gameShell.setAttribute("aria-hidden","true");
  document.body.classList.add("combat-screen-open");
  document.querySelector("#combat-hud-details").hidden=true;
  document.querySelector("#combat-hud-toggle").setAttribute("aria-expanded","false");
  updateCombatHud();
- window.requestAnimationFrame(()=>document.querySelector("#combat-actions [data-combat-action]:not(:disabled), #combat-finish:not([hidden])")?.focus());
- document.querySelector("#combat-title").textContent=resume?"Бой продолжается":"На тебя напали!";
+ window.requestAnimationFrame(()=>document.querySelector("#combat-actions [data-combat-action]:not(:disabled), #combat-finish:not([hidden])")?.focus({preventScroll:true}));
+ document.querySelector("#combat-title").textContent=worldLocations[worldState.current].title;
  playCombatEffect("#enemy-art","enter");
  document.querySelector("#enemy-name").textContent=activeEnemy.name;
  document.querySelector("#enemy-art").replaceChildren(createCreatureTexture(kind));
  const playerArt=document.querySelector(".player-combatant .combatant-art");
  if(playerArt)playerArt.replaceChildren(createHeroCombatPortrait());
  document.querySelector("#combat-player-name").textContent=document.querySelector("#hero-display-name").textContent||"Путник";
- document.querySelector("#combat-log").textContent=resume?"Схватка продолжается. Противник — "+activeEnemy.name+".":worldLocations[worldState.current].title+" · "+activeEnemy.name+". Каждый ход стоит "+ENERGY_COMBAT_COST+" энергии."+(nightBoosted?" Ночью враг бьёт сильнее.":"");
+ const find=document.querySelector("#last-find");
+ const found=!resume&&worldState.current==="forest"&&!find.hidden?find.textContent+" · ":"";
+ combatLog(found+(resume?"Бой продолжается. ":"")+"Ход · "+ENERGY_COMBAT_COST+" энергии."+(nightBoosted?" Ночью враг сильнее.":""));
  document.querySelector("#combat-actions").hidden=false;
  document.querySelector("#combat-items-panel").hidden=true;
  document.querySelector("#combat-items-toggle").hidden=false;
@@ -1351,7 +1390,7 @@ function renderCombatVitals(){
  for(const action of ["normal","strong"]){
   const stats=attackStats(action,true);
   const note=document.querySelector('[data-combat-action="'+action+'"] small');
-  note.textContent=Math.round(stats.chance*100)+"% попадания · "+stats.damage(0)+"–"+stats.damage(2)+" урона";
+  note.textContent=Math.round(stats.chance*100)+"% · "+stats.damage(0)+"–"+stats.damage(2)+" урона";
  }
  document.querySelector("#enemy-health-fill").style.width=(activeEnemy.hp/activeEnemy.maxHp*100)+"%";
  document.querySelector("#enemy-health-text").textContent=activeEnemy.hp+" / "+activeEnemy.maxHp+" HP";
@@ -1369,21 +1408,25 @@ function updateCombatHud(){
  const conditions=[];if(diseaseRemainingMs>0)conditions.push("Недуг");if(hiddenTurns>0)conditions.push("Скрытность · "+hiddenTurns);
  set("combat-hud-condition",conditions.length?conditions.join(" · "):"Нет особых эффектов");
 }
-function combatLog(message){document.querySelector("#combat-log").textContent=message;}
+function combatLog(message){
+ const log=document.querySelector("#combat-log");
+ log.textContent=message;
+ log.scrollTop=0;
+}
 function setEnemyIntent(intent,known){
  if(!activeEnemy)return;
  activeEnemy.intent=intent;
  activeEnemy.intentKnown=typeof known==="boolean"?known:Math.random()<.55;
  const label={
   rat:"Подбирается для быстрого укуса",
-  gremlin:"Готовит обычный размашистый удар",
+  gremlin:"Замахивается для удара",
   keykeeper:intent==="prepare"?"Собирается с силами":"Готовит тяжёлый удар",
-  thornStalker:"Прижимается к земле перед шипастым наскоком"
+  thornStalker:"Готовит шипастый наскок"
  };
  const element=document.querySelector("#enemy-intent");if(!element)return;
  element.dataset.intent=activeEnemy.intentKnown?intent:"unknown";
  document.querySelector(".combatants").dataset.threat=element.dataset.intent;
- element.textContent=activeEnemy.intentKnown?"Намерение: "+(label[activeEnemy.kind]||"Готовится атаковать"):"Намерение неясно";
+ element.textContent=activeEnemy.intentKnown?"Враг · "+(label[activeEnemy.kind]||"Готовится атаковать"):"Намерение неясно";
 }
 function advanceEnemyIntent(){
  if(!activeEnemy)return;
@@ -1397,6 +1440,14 @@ function advanceEnemyIntent(){
 function finishCombat(victory){
  if(!activeEnemy||combatFinished)return;
  journey.focus=false;combatFinished=true;
+ const overlay=document.querySelector("#combat-overlay");
+ overlay.dataset.result=victory?"won":"lost";
+ overlay.scrollTop=0;
+ document.querySelector("#enemy-intent").hidden=true;
+ document.querySelector(".combatants").dataset.threat="";
+ document.querySelector("#combat-hud-details").hidden=true;
+ document.querySelector("#combat-hud-toggle").setAttribute("aria-expanded","false");
+ document.querySelector("#combat-hud-toggle span").textContent="⌄";
  document.querySelector("#combat-actions").hidden=true;
  document.querySelector("#combat-finish").textContent="Продолжить";
  document.querySelector("#combat-finish").hidden=false;
@@ -1415,7 +1466,7 @@ function finishCombat(victory){
   if(soulHealing>0)currentHealth=Math.min(maximumHealth,currentHealth+soulHealing);
   const coins={warden:14,rat:1,gremlin:2,thornStalker:3,keykeeper:4}[activeEnemy.kind]||1;
   currentGold+=coins;updateGoldHud();
-  let message=activeEnemy.name+" повержен. Награда · "+gained+" XP · "+coins+" золота.";
+  let message="Награда  ·  +"+gained+" опыта  ·  +"+coinsText(coins)+"\n";
   if(hunted)message+=" Поручение «Опасная дорога» можно сдать в таверне.";
   if(cleared)message+=" Путь открыт. Обыщи тайник в разделе «Дела».";
   if(Math.random()<activeEnemy.dropChance){
@@ -1441,6 +1492,7 @@ function finishCombat(victory){
   combatLog("Здоровье закончилось. Схватка окончена. Нажми «Продолжить», чтобы прийти в себя.");
  }
  renderCombatVitals();updateHealthHud();updateForestStatus();saveGame();
+ document.querySelector("#combat-finish").focus({preventScroll:true});
 }
 function enemyTurn(damageScale=1,forceHit=false){
  if(activeEnemy.intent==="prepare"){
@@ -1464,10 +1516,10 @@ function enemyTurn(damageScale=1,forceHit=false){
  const armorDefense=gearDefense();
  const damage=Math.max(1,boosted-armorDefense);
  currentHealth=Math.max(0,currentHealth-damage);
- let message=activeEnemy.name+" атакует "+(activeEnemy.attackVerb||"") +" и наносит "+damage+" урона.";
+ let message="Ответ врага · −"+damage+" здоровья";
  if(activeEnemy.kind==="rat"&&diseaseRemainingMs<=0&&Math.random()<.05){
   diseaseRemainingMs=180000;
-  message+=" Крыса заражает тебя болезнью! Недуг продлится 3 минуты игрового времени.";
+  message+=". Недуг на 3 минуты.";
  }
  renderCombatVitals();updateHealthHud();updateForestStatus();
  playCombatEffect(".player-combatant .combatant-art","hit","-"+damage+" HP");playPanelImpact();
@@ -1502,7 +1554,7 @@ function playerCombatAction(action){
   playCombatEffect(".player-combatant .combatant-art","hide","СКРЫТНОСТЬ");
   const healed=Math.min(2,maximumHealth-currentHealth);
   currentHealth+=healed;
-  combatLog(hideMessage+"Ты скрываешься в зарослях на два хода и восстанавливаешь "+healed+" HP. Противник не сможет атаковать, пока ты скрыт.");
+  combatLog(hideMessage+"Скрытность · 2 хода. Здоровье +"+healed+".");
   combatRound++;document.querySelector("#combat-round").textContent="ХОД "+combatRound;
   renderCombatVitals();updateHealthHud();saveGame();return;
  }
@@ -1513,15 +1565,15 @@ function playerCombatAction(action){
   const damage=stats.damage(Math.floor(Math.random()*3));
   activeEnemy.hp=Math.max(0,activeEnemy.hp-damage);
   playCombatEffect("#enemy-art","hit","-"+damage+" HP",action==="strong"?"heavy":"hit");
-  message=(action==="normal"?"Ты наносишь обычный удар. ":"Ты вкладываешь все силы в сильный удар. ")+"Урон: "+damage+".";
- }else{playCombatEffect("#enemy-art","dodge","МИМО");message=action==="normal"?"Ты промахиваешься — гремучая тварь увернулась.":"Сильный удар не попадает в цель.";}
+  message=(action==="normal"?"Удар":"Сильный удар")+" · "+damage+" урона";
+ }else{playCombatEffect("#enemy-art","dodge","МИМО");message=action==="normal"?"Удар мимо.":"Сильный удар не попадает в цель.";}
  if(activeEnemy.hp<=0){combatLog(message);renderCombatVitals();finishCombat(true);return;}
- if(hiddenTurns>0){hiddenTurns--;message+=" Ты остаёшься скрытым, враг не может ответить. Осталось безопасных ходов: "+hiddenTurns+".";}
+ if(hiddenTurns>0){hiddenTurns--;message+="\nБез ответа · осталось скрытых ходов: "+hiddenTurns+".";}
  else{
   enemyTurn();
   if(currentHealth<=0){combatLog(message+" "+document.querySelector("#combat-log").textContent);return;}
   const enemyMessage=document.querySelector("#combat-log").textContent;
-  message+=" "+enemyMessage;
+  message+="\n"+enemyMessage;
  }
  combatLog(message);
  combatRound++;document.querySelector("#combat-round").textContent="ХОД "+combatRound;
@@ -1531,7 +1583,7 @@ document.querySelectorAll("[data-combat-action]").forEach(button=>button.addEven
 document.querySelector("#combat-items-toggle").addEventListener("click",()=>{
  const panel=document.querySelector("#combat-items-panel"),toggle=document.querySelector("#combat-items-toggle"),open=panel.hidden;
  panel.hidden=!open;toggle.setAttribute("aria-expanded",String(open));
- if(open){renderCombatItems();window.requestAnimationFrame(()=>panel.querySelector("button[data-combat-item]:not(:disabled)")?.focus());}
+ if(open){renderCombatItems();window.requestAnimationFrame(()=>{panel.scrollIntoView?.({block:"nearest"});(panel.querySelector("button[data-combat-item]:not(:disabled)")||document.querySelector("#combat-items-close")).focus()});}
 });
 document.querySelector("#combat-items-close").addEventListener("click",()=>{
  document.querySelector("#combat-items-panel").hidden=true;
@@ -1654,7 +1706,7 @@ function initInvestigationJournal(){
   if(!s.notes.length)notes.append(make("p","investigation-empty","Личных заметок пока нет."));
   s.notes.slice().sort((a,b)=>b.updatedAt-a.updatedAt).forEach(note=>{const card=make("article","investigation-note-card");card.append(make("p","",note.text));if(note.important)card.append(make("span","investigation-important","★ Важная заметка"));const linked=records.find(x=>x.id===note.relatedId);if(linked)card.append(make("small","", "Связана с: "+linked.title));card.append(make("small","investigation-record-meta",formatTime(note.gameTime)));
    const actions=make("div","investigation-record-controls");const edit=make("button","investigation-inline-button","Изменить");edit.type="button";edit.addEventListener("click",()=>{editingNoteId=note.id;$("#investigation-note-text").value=note.text;$("#investigation-note-related").value=note.relatedId||"";$("#investigation-note-important").checked=note.important;$("#investigation-note-form button[type=submit]").textContent="Сохранить изменения";$("#investigation-note-text").focus();});
-   const del=make("button","investigation-inline-button danger","Удалить");del.type="button";del.addEventListener("click",()=>{if(window.confirm("Удалить эту личную заметку?"))api.deleteNote(note.id);});actions.append(edit,del);card.append(actions);notes.append(card);});
+   const del=make("button","investigation-inline-button danger","Удалить");del.type="button";del.addEventListener("click",()=>{requestChoice({title:"Удалить заметку?",text:"Вернуть запись будет нельзя.",accept:"Удалить",danger:true},()=>api.deleteNote(note.id));});actions.append(edit,del);card.append(actions);notes.append(card);});
   const board=$("#investigation-board-list");board.replaceChildren();
   if(!s.links.length)board.append(make("p","investigation-empty","Пока нет собственных связей. Выбери две записи выше, чтобы соединить их."));
   s.links.forEach(link=>{const a=records.find(x=>x.id===link.fromId),b=records.find(x=>x.id===link.toId);const card=make("article","investigation-link-card");card.append(make("b","",(a&&a.title||"Запись")+" ↔ "+(b&&b.title||"Запись")),make("p","",link.label||"Связь без пояснения"));board.append(card);});
@@ -1676,14 +1728,14 @@ function initInvestigationJournal(){
   if(!id)return;
   $("#investigation-link-label").value="";refresh();});
  $("#investigation-backup").addEventListener("click",()=>{$("#investigation-tool-status").textContent=api.createBackup()?"Резервная копия сохранена на этом устройстве.":"Не удалось создать копию. Проверь свободное место в хранилище.";});
- $("#investigation-restore-backup").addEventListener("click",()=>{if(!window.confirm("Заменить текущий журнал последней резервной копией? Перед восстановлением текущее состояние будет сохранено отдельно, а исходная резервная копия останется нетронутой."))return;const ok=api.restoreBackup();$("#investigation-tool-status").textContent=ok?"Резервная копия восстановлена.":"Не удалось восстановить копию. Исходные данные не удалены.";});
+ $("#investigation-restore-backup").addEventListener("click",()=>requestChoice({title:"Восстановить журнал?",text:"Заменить текущий журнал последней резервной копией? Перед восстановлением текущее состояние будет сохранено отдельно, а исходная резервная копия останется нетронутой.",accept:"Восстановить",danger:true},()=>{const ok=api.restoreBackup();$("#investigation-tool-status").textContent=ok?"Резервная копия восстановлена.":"Не удалось восстановить копию. Исходные данные не удалены.";}));
  $("#investigation-export").addEventListener("click",()=>{try{const blob=new Blob([api.exportData()],{type:"application/json"}),url=URL.createObjectURL(blob),a=make("a");a.href=url;a.download="ashes-kingdom-investigation.json";document.body.append(a);a.click();a.remove();window.setTimeout(()=>URL.revokeObjectURL(url),1500);$("#investigation-tool-status").textContent="Файл экспорта подготовлен."; }catch(error){$("#investigation-tool-status").textContent="Экспорт не удался.";console.warn(error);}});
  $("#investigation-import-trigger").addEventListener("click",()=>$("#investigation-import-file").click());
  $("#investigation-import-file").addEventListener("change",async e=>{const file=e.target.files&&e.target.files[0];if(!file)return;
   const trigger=$("#investigation-import-trigger");
   trigger.disabled=true;trigger.setAttribute("aria-busy","true");
   trigger.textContent="Чтение файла…";
-  try{const raw=await file.text();if(!window.confirm("Импорт заменит текущий журнал. Перед заменой будет создана резервная копия. Продолжить?"))return;const ok=api.importData(raw);$("#investigation-tool-status").textContent=ok?"Журнал импортирован.":"Файл не распознан или повреждён.";refresh();}catch(error){$("#investigation-tool-status").textContent="Не удалось прочитать файл.";console.warn(error);}finally{e.target.value="";trigger.disabled=false;trigger.removeAttribute("aria-busy");trigger.textContent="Импортировать журнал";}});
+  try{const raw=await file.text();const accepted=await new Promise(resolve=>requestChoice({title:"Заменить журнал?",text:"Перед импортом будет создана резервная копия.",accept:"Импортировать",danger:true},()=>resolve(true),()=>resolve(false)));if(!accepted)return;const ok=api.importData(raw);$("#investigation-tool-status").textContent=ok?"Журнал импортирован.":"Файл не распознан или повреждён.";refresh();}catch(error){$("#investigation-tool-status").textContent="Не удалось прочитать файл.";console.warn(error);}finally{e.target.value="";trigger.disabled=false;trigger.removeAttribute("aria-busy");trigger.textContent="Импортировать журнал";}});
  [["records","newRecords"],["conflicts","conflicts"],["changes","changes"]].forEach(([id,key])=>$("#investigation-notify-"+id).addEventListener("change",()=>{const snapshot=api.getSnapshot();snapshot.notificationPrefs[key]= $("#investigation-notify-"+id).checked;api.setNotificationPrefs(snapshot.notificationPrefs);}));
  $("#investigation-unread").addEventListener("click",()=>api.markRead());
  refresh();
@@ -1751,8 +1803,8 @@ if(gameNav){
   if(key==="character")renderCharacterProgression();
   if(key==="investigation"){renderCodex();renderHonors();target.dispatchEvent(new CustomEvent("refresh"));}
   if(key==="inventory"){
-   if(inventoryState.selected)inspectInventorySlot(inventoryState.selected);
-   else renderInventory();
+   inventoryState.selected=null;inventoryPage(false);renderInventory();
+   screenScrollPositions.inventory=0;
   }
   if(key==="investigation"||key==="map"||key==="adventures"){
    refreshOrders();renderQuestJournal();

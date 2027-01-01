@@ -1,18 +1,18 @@
-const CACHE_NAME="ashes-kingdom-v45";
+const CACHE_NAME="ashes-kingdom-v46";
 const APP_SHELL=[
  "./",
  "./index.html",
  "./styles.css?v=full-combat-screen-1",
  "./polish.css?v=2",
- "./mobile.css?v=5",
- "./mobile.js?v=4",
+ "./mobile.css?v=46",
+ "./mobile.js?v=46",
  "./atlas.css?v=1",
  "./atlas.js?v=1",
- "./scenery.css?v=1",
+ "./scenery.css?v=46",
  "./scenery.js?v=2",
- "./activities.js?v=3",
- "./journey.js?v=1",
- "./app.js?v=roads-3",
+ "./activities.js?v=46",
+ "./journey.js?v=46",
+ "./app.js?v=46",
  "./investigation.js?v=2",
  "./manifest.webmanifest",
  "./assets/locals.webp",
@@ -29,15 +29,15 @@ const APP_SHELL=[
 const REQUIRED_SHELL=[
  "./index.html",
  "./styles.css?v=full-combat-screen-1",
- "./mobile.css?v=5",
- "./mobile.js?v=4",
+ "./mobile.css?v=46",
+ "./mobile.js?v=46",
  "./atlas.css?v=1",
  "./atlas.js?v=1",
- "./scenery.css?v=1",
+ "./scenery.css?v=46",
  "./scenery.js?v=2",
- "./activities.js?v=3",
- "./journey.js?v=1",
- "./app.js?v=roads-3",
+ "./activities.js?v=46",
+ "./journey.js?v=46",
+ "./app.js?v=46",
  "./investigation.js?v=2"
 ];
 

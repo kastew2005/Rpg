@@ -33,6 +33,8 @@ function boot(saved) {
     HTMLElement: class {}, console});
   const run = script => vm.runInContext(script, context);
   run(source);
+  // The headless model has no native <dialog>. Mobile tests exercise its real controls.
+  run("requestChoice=(options,yes,no)=>window.confirm?.(options.text)&&!options.issue?yes():no?.()");
   return {run, find, save: () => saved};
 }
 const hero = JSON.stringify({version: 1, character: {created: true, name: "Борис", race: "human"}});
@@ -105,6 +107,9 @@ assert.equal(boot(resumed.save()).run("activeEnemy"), null);
 const win = boot(forest);
 win.run('currentEnergy=3; Math.random=()=>0.4; startForestCombat("rat"); playerCombatAction("normal")');
 assert.equal(win.find("#combat-finish").textContent, "Продолжить");
+assert.equal(win.find("#enemy-intent").hidden,true);
+assert.match(win.find("#combat-log").textContent,/1 монета/);
+assert.equal(win.run('[1,2,5,11,14,21,24].map(coinsText).join(",")'),"1 монета,2 монеты,5 монет,11 монет,14 монет,21 монета,24 монеты");
 assert.equal(boot(win.save()).run("totalExperience"), 1);
 assert.equal(boot(win.save()).run("activeEnemy"), null);
 const loss = boot(forest);
@@ -121,10 +126,12 @@ assert.match(dusk.find("#forest-risk").textContent,/29%/);
 dusk.run('startForestCombat("keykeeper"); setEnemyIntent("prepare",false)');
 assert.equal(dusk.find("#enemy-intent").dataset.intent,"unknown");
 dusk.run('inventoryState.equipment.weapon={damage:1}; diseaseRemainingMs=60000; renderCombatVitals()');
-assert.match(dusk.find('[data-combat-action="normal"] small').textContent,/70% попадания · 3–5/);
+assert.match(dusk.find('[data-combat-action="normal"] small').textContent,/70% · 3–5/);
 console.log("Gameplay regression checks passed.");
 
 const town=boot(hero);
+assert.equal(town.run('gearComparison(forestItems.cap)'),"Защита: 0 → 1");
+assert.equal(town.run('gearComparison(forestItems.pack)'),"Ячеек: 10 → 20");
 town.run('currentGold=0; purchase("cap"); runOrder(orders[0]); addForestItem("herb",2); runOrder(orders[0])');
 assert.equal(town.run('countItem("cap")+currentGold'),0);
 town.run('addForestItem("herb"); runOrder(orders[0]); runOrder(orders[0]); saveGame()');

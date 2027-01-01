@@ -11,20 +11,20 @@
   <link rel="apple-touch-icon" href="./assets/app-icon.svg">
   <link rel="stylesheet" href="./styles.css?v=full-combat-screen-1">
   <link rel="stylesheet" href="./polish.css?v=2">
-  <link rel="stylesheet" href="./scenery.css?v=1">
+  <link rel="stylesheet" href="./scenery.css?v=46">
   <link rel="stylesheet" href="./atlas.css?v=1">
-  <link rel="stylesheet" href="./mobile.css?v=5">
+  <link rel="stylesheet" href="./mobile.css?v=46">
 </head>
 <body>
   <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
   <main id="title-screen" class="title-screen" hidden>
     <div class="title-card">
       <div class="title-art">
-        <img src="./assets/app-icon.svg" alt="" width="58" height="58">
+        <div class="title-mark" aria-hidden="true">✦</div>
         <h1>Пепел <em>королевства</em></h1>
       </div>
       <div class="title-actions">
-        <p id="hero-summary" role="status"></p>
+        <div class="resume-card"><span class="likeness" id="resume-portrait" hidden aria-hidden="true"></span><p id="hero-summary" role="status"></p></div>
         <button type="button" class="ui-button primary" id="continue-game">Продолжить</button>
         <button type="button" class="ui-button" id="new-game" aria-describedby="hero-summary">Новая игра</button>
         <button type="button" class="ui-button" id="retry-save" hidden>Повторить загрузку</button>
@@ -35,8 +35,19 @@
       </div>
     </div>
   </main>
+  <dialog class="sheet" id="choice" aria-labelledby="choice-title" aria-describedby="choice-text choice-note">
+    <h2 id="choice-title"></h2>
+    <div id="choice-item" aria-hidden="true"></div>
+    <p id="choice-text"></p>
+    <p id="choice-note" role="status"></p>
+    <form method="dialog">
+      <button value="yes" id="choice-yes" class="ui-button primary"></button>
+      <button value="no" id="choice-no" class="ui-button" autofocus>Отмена</button>
+    </form>
+  </dialog>
   <dialog class="sheet" id="about-game" aria-labelledby="about-title">
     <h2 id="about-title">Пепел королевства</h2>
+    <p>Сборка 46</p>
     <p>В «Мире» выбери место и отправляйся в путь. В «Делах» исследуй лес или загляни в таверну Златобора. Свидетельства ищи в «Журнале».</p>
     <p>У игры один герой. Прогресс хранится в этом браузере на устройстве. Очистка данных сайта может удалить сохранение.</p>
     <form method="dialog"><button class="ui-button primary">Назад</button></form>
@@ -44,15 +55,15 @@
   <dialog class="sheet preferences" id="screen-settings" aria-labelledby="settings-title">
     <div class="sheet-heading">
       <h2 id="settings-title">Настройки</h2>
-      <form method="dialog"><button class="ui-button ghost" id="settings-back-button">Назад</button></form>
+      <form method="dialog"><button class="ui-button ghost" id="settings-back-button">Готово</button></form>
     </div>
     <fieldset><legend>Звук</legend>
       <label class="switch-row">Звук при смене раздела<input id="nav-sound" type="checkbox" role="switch" checked></label>
     </fieldset>
     <fieldset><legend>Интерфейс и доступность</legend>
       <label class="switch-row">Крупный текст для чтения<input id="large-text" type="checkbox" role="switch"></label>
+      <p class="sample">«К вечеру над Златобором поднялся туман…»</p>
       <label class="switch-row">Метки целей на карте<input id="show-marks" type="checkbox" role="switch" checked></label>
-      <p class="sample">Так будут выглядеть реплики, описания и записи в журнале.</p>
       <label class="switch-row">Анимации и частицы<input type="checkbox" role="switch" id="scene-motion" checked aria-describedby="motion-hint"></label>
       <p id="motion-hint" hidden>Движение отключено в настройках устройства.</p>
     </fieldset>
@@ -245,6 +256,7 @@
             <button class="gather-button" type="button" data-gather="scrap"><span class="gather-icon">⌁</span><strong>Осмотреть землю</strong><small>Ветки, камешки и прочий хлам</small></button>
           </div>
           <button class="forest-scout-button" id="forest-scout-button" type="button"><span>⌕</span> Осмотреть окрестности</button>
+          <p id="last-find" hidden></p>
           <p class="forest-feedback" id="forest-feedback" role="status" aria-live="polite">В лесу тихо. Выбери, что хочешь поискать.</p>
         </section>
         <section class="forest-progress-card">
@@ -263,16 +275,16 @@
         <div><p class="eyebrow">СНАРЯЖЕНИЕ И ВЕЩИ</p><h2 id="inventory-title">Инвентарь</h2></div>
         <span class="inventory-count" id="inventory-count">0 / 10</span>
       </div>
-      <section class="backpack-inventory-section">
+      <div class="bag-tabs" role="group" aria-label="Разделы инвентаря">
+        <button type="button" class="ui-button" id="bag-tab" aria-controls="bag-page" aria-pressed="true">Сумка</button>
+        <button type="button" class="ui-button" id="gear-tab" aria-controls="gear-page" aria-pressed="false">Экипировка</button>
+      </div>
+      <section class="backpack-inventory-section" id="bag-page">
         <div class="backpack-heading"><div><h3>Сумка</h3><p>Предметы, которые ты носишь с собой</p></div><span id="bag-capacity">10 ячеек</span></div>
         <p id="empty-bag" hidden>Сумка пуста. В Дремучем лесу можно собрать травы и ягоды.</p>
         <div class="inventory-slots" id="inventory-slots" aria-label="Ячейки инвентаря"></div>
       </section>
-      <section class="item-inspection" id="item-inspection" tabindex="-1" aria-live="polite">
-        <div class="inspection-icon" id="inspection-icon">✧</div>
-        <div class="inspection-copy"><p class="eyebrow" id="inspection-kicker">ОСМОТР ПРЕДМЕТА</p><h3 id="inspection-title">Выбери ячейку</h3><p id="inspection-description">Нажми на слот экипировки или сумки, чтобы посмотреть его содержимое и свойства.</p><div class="inspection-actions" id="inspection-actions"></div></div>
-      </section>
-      <div class="inventory-upper">
+      <div class="inventory-upper" id="gear-page" hidden>
         <section class="character-display" aria-label="Внешний вид персонажа">
           <div class="character-display-heading"><span>ПЕРСОНАЖ</span><span id="inventory-character-race">—</span></div>
           <div class="character-stage">
@@ -280,7 +292,7 @@
             <span class="figure" role="img" aria-label="Герой во весь рост"></span>
             <div class="character-stage-caption" id="inventory-character-name">Путник</div>
           </div>
-          <p class="character-display-note">Выбери ячейку, чтобы осмотреть снаряжение.</p>
+          <p class="character-display-note" id="loadout-stats"></p>
         </section>
         <section class="equipment-section" aria-label="Слоты экипировки">
           <div class="equipment-heading"><h3>Экипировка</h3><span>СЛОТЫ СНАРЯЖЕНИЯ</span></div>
@@ -296,6 +308,10 @@
           </div>
         </section>
       </div>
+      <section class="item-inspection" id="item-inspection" hidden tabindex="-1" aria-live="polite">
+        <div class="inspection-icon" id="inspection-icon">✧</div>
+        <div class="inspection-copy"><p class="eyebrow" id="inspection-kicker">ОСМОТР ПРЕДМЕТА</p><h3 id="inspection-title">Выбери ячейку</h3><p id="inspection-description">Нажми на слот экипировки или сумки, чтобы посмотреть его содержимое и свойства.</p><div class="inspection-actions" id="inspection-actions"></div></div>
+      </section>
     </section>
     <section class="game-screen character-screen" id="screen-character" data-screen-panel="character" aria-labelledby="character-title" hidden>
       <header class="progression-heading">
@@ -403,11 +419,11 @@
   <section class="combat-overlay" id="combat-overlay" hidden aria-modal="true" role="dialog" aria-labelledby="combat-title" aria-describedby="combat-log">
     <div class="combat-panel">
       <header class="combat-screen-header">
-        <div><p class="eyebrow">ПЕПЕЛ КОРОЛЕВСТВА · БОЕВОЙ РЕЖИМ</p><h2 id="combat-title">На тебя напали!</h2></div>
+        <div><h2 id="combat-title">На тебя напали!</h2></div>
         <span class="combat-round" id="combat-round">ХОД 1</span>
+        <button type="button" id="combat-hud-toggle" aria-expanded="false" aria-controls="combat-hud-details">Сводка <span aria-hidden="true">⌄</span></button>
       </header>
       <section class="combat-hero-hud" aria-label="Состояние героя в бою">
-        <div class="combat-hero-hud-heading"><span>СОСТОЯНИЕ ГЕРОЯ</span><button type="button" id="combat-hud-toggle" aria-expanded="false" aria-controls="combat-hud-details">Подробности <span aria-hidden="true">⌄</span></button></div>
         <div class="combat-hud-bars">
           <div class="combat-hud-resource health"><div><span>♥ Здоровье</span><strong id="combat-hud-health-value">100 / 100</strong></div><div class="combat-hud-track"><span id="combat-hud-health-fill"></span></div></div>
           <div class="combat-hud-resource mana"><div><span>✧ Мана</span><strong id="combat-hud-mana-value">100 / 100</strong></div><div class="combat-hud-track"><span id="combat-hud-mana-fill"></span></div></div>
@@ -421,17 +437,18 @@
         </div>
       </section>
       <div class="combatants">
-        <div class="combatant enemy-combatant"><div class="combatant-art" id="enemy-art">♟</div><strong id="enemy-name">Гремлин</strong><span class="combatant-subtitle">Противник</span><div class="combat-health"><span id="enemy-health-fill"></span></div><small id="enemy-health-text">16 / 16 HP</small><p class="enemy-intent" id="enemy-intent" aria-live="polite">Намерение противника неизвестно</p></div>
+        <div class="combatant enemy-combatant"><div class="combatant-art" id="enemy-art">♟</div><strong id="enemy-name">Гремлин</strong><span class="combatant-subtitle">Противник</span><div class="combat-health"><span id="enemy-health-fill"></span></div><small id="enemy-health-text">16 / 16 HP</small></div>
         <div class="combat-vs">VS</div>
         <div class="combatant player-combatant"><div class="combatant-art">⚔</div><strong id="combat-player-name">Путник</strong><span class="combatant-subtitle">Ты</span><div class="combat-health"><span id="player-health-fill"></span></div><small id="player-health-text">100 / 100 HP</small></div>
       </div>
+      <p class="enemy-intent" id="enemy-intent" aria-live="polite">Намерение противника неизвестно</p>
       <p class="combat-condition" id="combat-condition" hidden></p>
       <div class="combat-log" id="combat-log" role="log" aria-live="polite">Противник преграждает тебе путь.</div>
       <div class="combat-actions" id="combat-actions">
         <button type="button" class="combat-action" data-combat-action="normal"><strong>Обычная атака</strong><small>Быстрый удар · умеренный урон</small></button>
         <button type="button" class="combat-action strong" data-combat-action="strong"><strong>Сильный удар</strong><small>Тяжёлый удар · высокий урон</small></button>
-        <button type="button" class="combat-action hide" data-combat-action="hide"><strong>Спрятаться</strong><small>Попытка скрыться и выиграть время</small></button>
-        <button type="button" class="combat-action combat-items-toggle" id="combat-items-toggle" aria-expanded="false" aria-controls="combat-items-panel"><strong>Предметы</strong><small>Использовать боевой расходник · тратит ход</small></button>
+        <button type="button" class="combat-action hide" data-combat-action="hide"><strong>Спрятаться</strong><small>2 хода · до +2 ОЗ</small></button>
+        <button type="button" class="combat-action combat-items-toggle" id="combat-items-toggle" aria-expanded="false" aria-controls="combat-items-panel"><strong>Предметы</strong><small>Тратит ход</small></button>
         <div class="combat-items-panel" id="combat-items-panel" hidden aria-label="Боевая сумка">
           <div class="combat-items-heading"><strong>Боевая сумка</strong><button type="button" id="combat-items-close" aria-label="Закрыть боевую сумку">×</button></div>
           <div class="combat-items-list" id="combat-items-list"></div>
@@ -444,10 +461,10 @@
   </div>
   <script src="./atlas.js?v=1" defer></script>
   <script src="./scenery.js?v=2" defer></script>
-  <script src="./activities.js?v=3" defer></script>
-  <script src="./journey.js?v=1" defer></script>
-  <script src="./app.js?v=roads-3" defer></script>
+  <script src="./activities.js?v=46" defer></script>
+  <script src="./journey.js?v=46" defer></script>
+  <script src="./app.js?v=46" defer></script>
   <script src="./investigation.js?v=2" defer></script>
-  <script src="./mobile.js?v=4" defer></script>
+  <script src="./mobile.js?v=46" defer></script>
 </body>
 </html>

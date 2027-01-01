@@ -14,7 +14,6 @@ html{-webkit-text-size-adjust:100%;scroll-behavior:auto}
  background:linear-gradient(#130f0955 0%,#1d1811ad 50%,var(--surface)),url("./assets/city.webp") center/cover}
 .title-art h1{font:normal clamp(32px,8vw,42px)/1.06 Georgia,serif;text-shadow:0 2px 6px #000}
 .title-art em{display:block;color:var(--amber)}
-.title-art img{border-radius:14px;box-shadow:0 0 0 1px var(--edge)}
 .title-actions,.title-links{display:grid;gap:12px}
 .title-actions{padding:16px 24px 24px}
 .title-links{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -262,7 +261,6 @@ body .investigation-toast{bottom:var(--bar);font-size:14px;pointer-events:none}
 .rest-card{width:100%;padding:16px;background:var(--surface);border:1px solid var(--edge);border-radius:var(--radius);color:var(--paper);font:500 var(--reading)/1.5 system-ui}
 .rest-card p{margin:8px 0 12px;color:var(--quiet)}
 .rest-card button,.trade-actions button{width:100%;min-height:48px}
-#place-actions .shop-row span span{display:block;color:var(--quiet);font:400 15px/1.45 system-ui;margin-top:4px}
 #place-actions .shop-row small{color:var(--amber);font-weight:600}
 #place-actions .shop-row:disabled{opacity:1;background:#191614;border-color:#5e5346}
 #place-actions .shop-row:disabled small{color:#e5b6a4}
@@ -301,3 +299,148 @@ body .investigation-toast{bottom:var(--bar);font-size:14px;pointer-events:none}
 #upgrade-result,.guide{overflow-wrap:anywhere}
 .foe[data-foe="warden"]{--sx:100%;--sy:100%;filter:sepia(.8) contrast(1.25);border:2px solid #e6b579;border-radius:50%}
 @media(max-width:540px){#screen-investigation .investigation-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Shared game decisions and touch controls */
+#choice{padding:22px;border-radius:20px}
+#choice form{display:grid;gap:8px;margin-top:18px}
+#choice-text{white-space:pre-line;overflow-wrap:anywhere}
+#choice-note:not(:empty){color:#ffc19d;font-weight:600}
+#choice-item:not(:empty){display:grid;place-items:center;background:radial-gradient(closest-side,#ae7a3133,transparent);margin:16px 0}
+#choice-item>*{width:64px;height:64px}
+#choice-yes.danger{color:#ffebdb;background:#763e31;border-color:#ce8f70}
+#choice-yes:disabled{background:#332c25;color:#dbcbba;border-color:#726354}
+#screen-settings{padding:16px 20px}
+#screen-settings .sheet-heading{top:-16px;padding:4px 0}
+#screen-settings .sample{padding:10px 12px;border-left:2px solid #a87a45;background:#15110c;margin:0 0 6px}
+#screen-settings::backdrop{background:#0d0a08ed}
+#last-find{color:var(--amber);font-size:15px;margin:12px 0}
+#search-rest progress[hidden]{display:none}
+#search-time{min-height:22px}
+/* Full-screen sections must not inherit the 34px gap between creation steps. */
+#combat-overlay,#combat-overlay .combat-hero-hud{margin:0}
+#combat-overlay .combat-panel{align-content:start}
+#combat-overlay .combat-screen-header{gap:8px;align-items:center;padding-bottom:6px}
+#combat-overlay .combat-screen-header>div{flex:1;min-width:0}
+#combat-overlay .combat-round{letter-spacing:.04em;border:0;background:none;font-size:12px;padding:5px}
+#combat-hud-toggle{border:1px solid #705638;border-radius:10px;background:#30251d;color:var(--paper);font:500 14px system-ui;padding:8px 10px}
+#combat-overlay .combatants{align-items:start;min-height:0;align-content:center;border-radius:12px;padding:16px 6px}
+#combat-overlay .combatant{min-width:0;align-self:start}
+#combat-overlay .combatant strong{font:600 14px/1.2 Georgia,serif;min-height:2.4em;display:grid;align-content:center;overflow-wrap:anywhere}
+#combat-overlay .combatant-subtitle,#combat-overlay .player-combatant :is(.combat-health,small){display:none}
+#combat-overlay .combat-vs{align-self:center}
+#combat-overlay .player-combatant::after{content:"Твой герой";font:500 13px/1.4 system-ui;color:var(--amber)}
+#combat-overlay .combat-health{background:#191110}
+#combat-overlay .enemy-intent{grid-column:1;grid-row:4;max-width:none;margin:0;padding:7px 10px;line-height:1.35;font-size:14px;border-radius:8px;text-align:center}
+#combat-overlay .combat-log{grid-row:5;white-space:pre-line;min-height:0;max-height:none;overflow:visible;padding:10px 12px;line-height:1.38;border:0;border-left:2px solid #936f44}
+#combat-overlay .combat-actions{grid-row:3/6}
+#combat-overlay .combat-condition{grid-row:6}
+#combat-overlay .combat-finish{grid-row:7;grid-column:1/-1}
+#combat-overlay:is([data-result=won],[data-result=lost]) .combat-log{grid-column:1/-1;color:var(--paper);font-size:var(--reading);padding:16px}
+#combat-overlay:is([data-result=won],[data-result=lost]) .combatants{grid-column:1/-1}
+#combat-overlay[data-result=won] #enemy-art{filter:grayscale(.85);opacity:.62}
+#combat-overlay[data-result=won] .combat-log::first-line{font-weight:700;color:var(--amber)}
+#combat-overlay[data-result=won] #combat-title{color:var(--amber)}
+@media(max-width:900px){
+ #combat-overlay{padding:0;display:block}
+ #combat-overlay .combat-panel{width:100%;margin:0;display:flex;flex-direction:column;justify-content:flex-start;gap:8px;padding:calc(6px + env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));border:0;min-height:100dvh}
+ #combat-overlay .combat-panel>*{flex:none;margin:0;min-width:0}
+ #combat-overlay .combat-panel::before{display:none}
+ #combat-overlay #combat-title{font-size:clamp(17px,5vw,21px);line-height:1.15;overflow-wrap:anywhere}
+ #combat-overlay .combat-hero-hud{padding:6px 8px;border:0;border-radius:8px}
+ #combat-overlay .combat-hud-bars{gap:10px}
+ #combat-overlay .combat-hud-resource>div:first-child{display:grid;gap:0}
+ #combat-overlay .combat-hud-track{margin-top:3px}
+ #combat-overlay .combatants{flex:1 0 auto;max-height:max(220px,38dvh);overflow:visible}
+ #combat-overlay .combatant-art{width:clamp(62px,12dvh,102px);height:clamp(62px,12dvh,102px)}
+ #combat-overlay .combatant{gap:3px}
+ #combat-overlay .combat-actions{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:auto}
+ #combat-overlay .combat-action{border-radius:10px;min-height:64px;gap:4px;padding:9px 7px;align-content:center}
+ #combat-overlay .combat-action strong{font-size:15px;line-height:1.2}
+ #combat-overlay .combat-action small{line-height:1.25}
+ #combat-overlay .combat-condition{font-size:14px}
+ #combat-overlay .combat-finish{margin-top:auto}
+}
+@media(max-height:700px) and (max-width:900px){
+ #combat-overlay .combat-panel{gap:6px}
+ #combat-overlay .combatants{padding:10px 4px;max-height:35dvh}
+ #combat-overlay .combatant-art{width:clamp(58px,calc(20dvh - 50px),86px);height:auto;aspect-ratio:1}
+ #combat-overlay .combat-log{padding:7px 10px}
+ #combat-overlay .combat-action strong::before{display:none}
+ #combat-overlay .combat-action strong{font-size:14px}
+ #combat-overlay .combatant strong{min-height:0}
+ #combat-overlay .combat-screen-header{padding-bottom:2px}
+ #combat-overlay .combat-hud-resource>div:first-child{display:flex;flex-direction:column;gap:0;align-items:start}
+ #combat-overlay .combat-action .etch{display:none}
+ #combat-overlay .combat-actions{gap:6px}
+ #combat-overlay .combat-action small{font-size:13px}
+ #combat-overlay .combat-action{padding:7px;min-height:58px}
+}
+
+/* Title and saved hero */
+.title-mark{display:flex;align-items:center;gap:10px;color:#ffdd9e;font:28px Georgia;text-shadow:0 2px 6px #000}
+.title-mark::before,.title-mark::after{content:"";width:64px;height:1px;background:linear-gradient(to right,transparent,#e3b879)}
+.title-mark::after{transform:rotate(180deg)}
+.resume-card{display:flex;align-items:center;justify-content:center;gap:14px}
+.resume-card:has(#resume-portrait:not([hidden])){padding:12px;background:#171410;border:1px solid #55422c;border-radius:12px;justify-content:start}
+#resume-portrait{width:54px;height:54px;flex:none;border-radius:50%;border:1px solid #d5ab6e}
+#resume-portrait:not([hidden])+#hero-summary{white-space:pre-line;text-align:left;font-size:15px;margin:0}
+#resume-portrait:not([hidden])+#hero-summary::first-line{font-weight:600;color:var(--paper)}
+@media(max-width:600px) and (orientation:portrait){
+ #title-screen{padding:0;align-items:stretch}
+ .title-card{width:100%;border:0;border-radius:0;display:flex;flex-direction:column;min-height:100dvh}
+ .title-art{flex:1;padding-top:calc(58px + env(safe-area-inset-top));min-height:220px;background:linear-gradient(#1b130513 14%,#100c0799 60%,var(--surface) 100%),url("./assets/city.webp") center/cover}
+ .title-actions{padding:16px 22px calc(18px + env(safe-area-inset-bottom))}
+ .title-actions .primary{min-height:54px}
+}
+
+/* Work with the bag or with the gear, sharing one inspection panel. */
+.bag-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:12px 0}
+.bag-tabs button{font-size:15px;min-width:0;padding:8px 4px;background:transparent;color:var(--quiet);border-color:#604d34}
+.bag-tabs button[aria-pressed=true],#shop-filter[aria-pressed=true]{background:#42301d;color:var(--amber);border-color:#d5a462}
+#screen-inventory :is(.backpack-heading,.equipment-heading){display:none}
+#screen-inventory #bag-page{border:0;padding:0;background:none;box-shadow:none}
+#screen-inventory .inventory-slots{grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:8px}
+#screen-inventory .inventory-slot{border-radius:8px}
+#screen-inventory .inventory-slot::before{display:none}
+#screen-inventory .inventory-stack-count{padding:1px 5px;background:#140f0b;border-radius:6px;color:var(--amber)}
+#screen-inventory .item-inspection{margin:12px 0 0;scroll-margin-bottom:12px}
+#screen-inventory .inspection-copy h3{font-size:19px;overflow-wrap:anywhere}
+#screen-inventory .inspection-copy p:not(.eyebrow){font-size:var(--reading);color:var(--quiet)}
+#screen-inventory #loadout-stats{color:var(--amber);font-size:14px;line-height:1.45}
+#screen-inventory .character-display-heading{font-size:13px;color:var(--quiet)}
+#screen-inventory .character-stage-caption{position:static;overflow-wrap:anywhere;font-size:16px;z-index:1}
+#screen-inventory .character-stage{flex-direction:column}
+#screen-inventory .figure{mask-image:linear-gradient(90deg,transparent,#000 15% 85%,transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 15% 85%,transparent)}
+@media(max-width:700px){
+ #screen-inventory .inventory-slots{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #screen-inventory #gear-page{display:grid;grid-template-columns:minmax(0,1fr) minmax(74px,1fr) minmax(0,1fr);grid-template-rows:auto repeat(4,auto) auto auto;gap:6px;max-width:480px;margin:10px auto}
+ #gear-page :is(.character-display,.equipment-section,.equipment-grid){display:contents}
+ #gear-page .character-stage{grid-column:2;grid-row:2/6;align-self:stretch;background:radial-gradient(ellipse,#54392388,transparent 70%)}
+ #gear-page .character-stage::before,#gear-page .character-aura{display:none}
+ #gear-page .character-display-heading{grid-column:1/-1;grid-row:1}
+ #gear-page .character-display-note{grid-column:1/-1;grid-row:6}
+ #gear-page .character-stage-caption{width:100%}
+ #gear-page .equipment-slot:nth-child(-n+4){grid-column:1}
+ #gear-page .equipment-slot:nth-child(n+5){grid-column:3}
+ #gear-page .equipment-slot:nth-child(4n+1){grid-row:2}
+ #gear-page .equipment-slot:nth-child(4n+2){grid-row:3}
+ #gear-page .equipment-slot:nth-child(4n+3){grid-row:4}
+ #gear-page .equipment-slot:nth-child(4n+4){grid-row:5}
+ #screen-inventory #gear-page .equipment-slot{display:grid;gap:4px;padding:6px 2px;align-self:stretch;min-height:68px;justify-items:center;align-content:center;border-radius:9px;text-align:center}
+ #gear-page .equipment-slot-icon{width:32px;height:32px;min-width:0}
+ #gear-page .equipment-slot-copy small,#gear-page .equipment-slot:not(.has-item) .equipment-slot-state{display:none}
+ #screen-inventory #gear-page .equipment-slot-copy strong,#screen-inventory #gear-page .equipment-slot-state{overflow-wrap:anywhere;white-space:normal;font-size:12px;line-height:1.25}
+}
+
+/* The amount stays visible while browsing. Unaffordable goods can still be inspected. */
+.shop-tools{position:sticky;top:env(safe-area-inset-top,0px);z-index:3;display:flex;justify-content:space-between;align-items:center;gap:6px;background:#201b16;border-bottom:1px solid #826139;padding:6px 0}
+#shop-wallet{font-size:16px;color:var(--amber)}
+#shop-filter{padding:8px;min-height:44px;font-size:14px}
+#shop-empty{color:var(--quiet);line-height:1.5}
+#place-actions .shop-row{padding:10px;gap:9px;min-height:74px;border-color:#635139;background:#211c17}
+#place-actions .shop-row>span{min-width:0;overflow-wrap:anywhere}
+#place-actions .shop-row small{color:var(--quiet);font-size:14px;font-weight:400;margin:2px 0 0}
+#place-actions .shop-cost{display:flex;align-items:center;gap:4px}
+#place-actions .shop-cost .loot{display:block;width:19px;height:19px;margin:0}
+#place-actions .shop-row.expensive b{color:#c3b4a1}
+#place-actions .shop-row:not(.expensive){border-color:#ad8956}
