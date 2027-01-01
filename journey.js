@@ -86,6 +86,7 @@ function paintGuide(){
  });
 }
 function bindGuide(){
+ document.querySelector('[data-screen="character"]').classList.toggle("can-train",unspentPaths()>0);
  document.getElementById("guide-go").onclick=()=>guideTo(nextObjective());
  document.getElementById("lesson-skip").onclick=()=>{journey.lesson=0;showLesson();saveGame()};
  document.getElementById("lesson-go").onclick=()=>{

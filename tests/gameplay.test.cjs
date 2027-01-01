@@ -1,7 +1,7 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
-const source = ["activities","journey","app"].map(name=>fs.readFileSync(require.resolve("../"+name+".js"), "utf8")).join("\n");
+const source = ["activities","journey","tactics","app"].map(name=>fs.readFileSync(require.resolve("../"+name+".js"), "utf8")).join("\n");
 const html = fs.readFileSync(require.resolve("../index.html"), "utf8");
 
 // Minimal DOM for exercising the real startup and event handlers in isolation.
@@ -268,3 +268,42 @@ const bossEnd=boot(rage.save());
 assert.equal(bossEnd.run('journey.honors.includes("warden")'),true);
 bossEnd.run("awakenWarden()");
 assert.equal(bossEnd.run("activeEnemy"),null);
+
+// An intentional response beats a repeated normal attack. Save in mid-combo.
+const duel=boot(forest);
+duel.run('Math.random=()=>.99; startForestCombat("thornStalker");playerCombatAction("step")');
+assert.equal(duel.run('currentHealth'),100);
+assert.equal(duel.run('activeEnemy.intent'),"volley");
+const distant=boot(duel.save());
+assert.equal(distant.run("activeEnemy.tactics.far"),true);
+distant.run('Math.random=()=>.99;playerCombatAction("strong");playerCombatAction("step")');
+assert.equal(distant.run("combatRound"),2);
+distant.run('playerCombatAction("normal")');
+assert.equal(distant.run("currentHealth"),100);
+assert.equal(distant.run("activeEnemy.tactics.open"),true);
+const combo=boot(distant.save());
+combo.run('Math.random=()=>.99;playerCombatAction("strong")');
+assert.equal(combo.run("combatFinished"),true);
+const ward=boot(forest);
+ward.run('Math.random=()=>.4;startForestCombat("gremlin");playerCombatAction("parry")');
+assert.equal(ward.run("activeEnemy.intent"),"ward");
+assert.equal(ward.run("currentHealth"),100);
+ward.run('playerCombatAction("spark");playerCombatAction("spark")');
+assert.equal(ward.run("currentMana"),88);
+assert.equal(ward.run("combatRound"),3);
+const burned=boot(ward.save());
+burned.run('playerCombatAction("spark");playerCombatAction("step")');
+assert.equal(burned.run("activeEnemy.hp"),5);
+assert.equal(burned.run("activeEnemy.tactics.cooldowns.spark"),1);
+const builds=boot(hero);
+builds.run('choosePath("ash");choosePath("watch");awardExperience(25);choosePath("ash");purchaseCharacterAbility("human_lunge");saveGame()');
+assert.equal(builds.run("pathRank('watch')"),0);
+const skilled=boot(builds.save());
+assert.equal(skilled.run("pathRank('ash')"),2);
+skilled.run('worldState.current="forest";startForestCombat("keykeeper");playerCombatAction("ability:human_lunge");playerCombatAction("ability:human_lunge")');
+assert.equal(skilled.run("combatRound"),2);
+assert.equal(skilled.run("maximumMana-currentMana"),12);
+const legacy=JSON.parse(skilled.save());
+delete legacy.combat.tactics;delete legacy.progression.paths;
+assert.equal(boot(JSON.stringify(legacy)).run('unspentPaths()'),2);
+console.log("Tactical turns, range, cooldowns, combos, powers and legacy defaults passed.");

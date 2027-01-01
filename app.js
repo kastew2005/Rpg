@@ -80,7 +80,7 @@ const raceProgression={
   ]
  }
 };
-let progressionState={skills:{},abilities:{}};
+let progressionState={skills:{},abilities:{},paths:{}};
 const nameInput=document.querySelector("#character-name");
 const cards=[...document.querySelectorAll(".race-card")];
 const details=document.querySelector("#race-details");
@@ -302,6 +302,7 @@ function updateEnergyHud(){
  if(activeEnemy&&!combatFinished){
   const exit=document.querySelector("#combat-finish");
   exit.hidden=!exhausted;
+  syncTactics();
   exit.textContent=exhausted?"Нет сил · Отступить без награды":"Продолжить";
  }
 }
@@ -352,7 +353,7 @@ function abilityPreview(ability,rank){
  return (healing?"Лечение ":"Базовый урон ")+value(Math.max(1,rank))+(rank>0&&rank<3?" → "+value(rank+1):"");
 }
 function renderCharacterProgression(){
- renderDrills();
+ renderPaths();renderDrills();
  const data=raceProgression[selectedRace];if(!data)return;
  const stats=attackStats("normal");
  document.querySelector("#gear-stats").textContent="Обычный удар · "+stats.damage(0)+"–"+stats.damage(2)+" урона · "+Math.round(stats.chance*100)+"% попадания · Защита "+gearDefense()+" · "+(inventoryState.equipment.weapon?.name||"Без оружия");
@@ -361,14 +362,14 @@ function renderCharacterProgression(){
  updateLevelDisplay();
  const levelGate=document.querySelector("#progression-level-gate");
  if(levelGate){
-  levelGate.hidden=characterLevel>=25;
-  levelGate.querySelector("strong").textContent="Мастерство · с 25 уровня";
-  levelGate.querySelector("p").textContent="До открытия навыков и способностей осталось "+Math.max(0,experienceAtLevel(25)-totalExperience)+" XP. Траты не снижают уровень.";
+  levelGate.hidden=characterLevel>=2;
+  levelGate.querySelector("strong").textContent="Мастерство · с 2 уровня";
+  levelGate.querySelector("p").textContent="До открытия навыков и способностей осталось "+Math.max(0,experienceAtLevel(2)-totalExperience)+" XP. Траты не снижают уровень.";
  }
- const progressionLocked=characterLevel<25;
+ const progressionLocked=characterLevel<2;
  const skills=document.querySelector("#character-skills");skills.replaceChildren();
  data.skills.forEach(skill=>{
-  const level=progressionState.skills[skill.id]||0,cost=[150,300,550,850,1300][level]||0,max=5;
+  const level=progressionState.skills[skill.id]||0,cost=[12,30,65,125,240][level]||0,max=5;
   const card=document.createElement("article");card.className="progression-card";
   const top=document.createElement("div");top.className="progression-card-top";
   const name=document.createElement("h4");name.textContent=skill.name;
@@ -379,13 +380,13 @@ function renderCharacterProgression(){
   const fill=document.createElement("span");fill.style.width=(level/max*100)+"%";track.append(fill);
   const action=document.createElement("button");action.type="button";action.className="progression-buy-button";
   action.disabled=progressionLocked||level>=max||experiencePoints<cost;
-  action.textContent=progressionLocked?"С 25 уровня · "+cost+" XP":level>=max?"Максимальный уровень":"Улучшить · "+cost+" XP";
+  action.textContent=progressionLocked?"С 2 уровня · "+cost+" XP":level>=max?"Максимальный уровень":"Улучшить · "+cost+" XP";
   action.addEventListener("click",()=>upgradeCharacterSkill(skill.id));
   card.append(top,desc,track,action);skills.append(card);
  });
  const abilities=document.querySelector("#character-abilities");abilities.replaceChildren();
  data.abilities.forEach(ability=>{
-  const level=getAbilityLevel(ability.id),unlocked=level>0,cost=unlocked?([0,900,1200][level]||0):(["human_lunge","elf_arrow","dwarf_hammer","orc_cleave","dark_slash","demon_pulse"].includes(ability.id)?700:900);
+  const level=getAbilityLevel(ability.id),unlocked=level>0,cost=[20,55,120][level]||0;
   const card=document.createElement("article");card.className="progression-card ability-card"+(unlocked?" is-unlocked":"");
   const top=document.createElement("div");top.className="progression-card-top";
   const name=document.createElement("h4");name.textContent=ability.name;
@@ -396,25 +397,25 @@ function renderCharacterProgression(){
   const fill=document.createElement("span");fill.style.width=(level/3*100)+"%";track.append(fill);
   const action=document.createElement("button");action.type="button";action.className="progression-buy-button ability-buy-button";
   action.disabled=progressionLocked||level>=3||experiencePoints<cost;
-  action.textContent=progressionLocked?"С 25 уровня · "+cost+" XP":level>=3?"Максимальный уровень":(unlocked?"Улучшить":"Изучить")+" · "+cost+" XP";
+  action.textContent=progressionLocked?"С 2 уровня · "+cost+" XP":level>=3?"Максимальный уровень":(unlocked?"Улучшить":"Изучить")+" · "+cost+" XP";
   action.addEventListener("click",()=>purchaseCharacterAbility(ability.id));
   card.append(top,desc,track,action);abilities.append(card);
  });
 }
 function upgradeCharacterSkill(id){
- if(characterLevel<25)return;
+ if(characterLevel<2)return;
  const skill=raceProgression[selectedRace]?.skills.find(entry=>entry.id===id);if(!skill)return;
  const level=progressionState.skills[id]||0;if(level>=5)return;
- const cost=[150,300,550,850,1300][level]||0;if(experiencePoints<cost)return;
+ const cost=[12,30,65,125,240][level]||0;if(experiencePoints<cost)return;
  experiencePoints-=cost;progressionState.skills[id]=level+1;
  refreshProgressionVitals();renderCharacterProgression();updateForestStatus();scheduleSave();
  showUpgrade(skill.name,level+1,cost);
 }
 function purchaseCharacterAbility(id){
- if(characterLevel<25)return;
+ if(characterLevel<2)return;
  const ability=raceProgression[selectedRace]?.abilities.find(entry=>entry.id===id);if(!ability)return;
  const level=getAbilityLevel(id);if(level>=3)return;
- const cost=level?([0,900,1200][level]||0):(["human_lunge","elf_arrow","dwarf_hammer","orc_cleave","dark_slash","demon_pulse"].includes(ability.id)?700:900);if(experiencePoints<cost)return;
+ const cost=[20,55,120][level]||0;if(experiencePoints<cost)return;
  experiencePoints-=cost;progressionState.abilities[id]=level+1;
  renderCharacterProgression();updateForestStatus();scheduleSave();
  showUpgrade(ability.name,level+1,cost);
@@ -425,7 +426,7 @@ function showUpgrade(name,rank,cost){
  window.actionMessage?.(message);
 }
 function renderCombatAbilities(){
- const actions=document.querySelector("#combat-actions");
+ const actions=document.querySelector("#combat-extra");
  actions.querySelector(".racial-combat-actions")?.remove();
  const data=raceProgression[selectedRace];if(!data)return;
  const learned=data.abilities.filter(ability=>getAbilityLevel(ability.id)>0);
@@ -438,6 +439,7 @@ function renderCombatAbilities(){
   button.disabled=currentMana<cost||currentEnergy<ENERGY_COMBAT_COST;
   const title=document.createElement("strong");title.textContent=ability.name+" · ур. "+level;
   const note=document.createElement("small");note.textContent="Расход маны: "+cost+" · "+(ability.type==="heal"?"восстановление":ability.type==="drain"?"урон и лечение":"особая атака");
+  button.dataset.skill=ability.id;button.dataset.hint=note.textContent;
   button.append(title,note);button.addEventListener("click",()=>playerCombatAction("ability:"+ability.id));group.append(button);
  });
  actions.append(group);
@@ -447,8 +449,9 @@ function useCombatAbility(id){
  const ability=raceProgression[selectedRace]?.abilities.find(entry=>entry.id===id);if(!ability)return;
  const level=getAbilityLevel(id);if(!level)return;
  const cost=ability.mana+(level-1)*2;if(currentMana<cost){combatLog("Недостаточно маны для этой способности.");return;}
- if(!spendEnergy(ENERGY_COMBAT_COST,"combat"))return;
- advanceGameTime(1);
+ if(ability.type==="heal"&&currentHealth===maximumHealth){combatLog("Здоровье уже полное.");return}
+ if(!startTurn(id))return;
+ activeEnemy.tactics.cooldowns[id]=2;
  const beforeHealing=currentHealth;
  currentMana-=cost;let message=ability.name+"!";
  if(ability.type==="damage"||ability.type==="drain"){
@@ -466,13 +469,7 @@ function useCombatAbility(id){
   if(ability.manaRestore){const restored=Math.min(maximumMana-currentMana,ability.manaRestore);currentMana+=restored;message+=" Мана: +"+restored+".";}
  }
  if(currentHealth>beforeHealing)playCombatEffect(".player-combatant .combatant-art","heal","+"+(currentHealth-beforeHealing)+" HP");
- updateManaHud();updateHealthHud();renderCombatVitals();
- if(activeEnemy.hp<=0){combatLog(message);finishCombat(true);return;}
- enemyTurn();
- if(currentHealth<=0){combatLog(message+" "+document.querySelector("#combat-log").textContent);return;}
- message+=" "+document.querySelector("#combat-log").textContent;
- combatLog(message);combatRound++;document.querySelector("#combat-round").textContent="ХОД "+combatRound;
- renderCombatVitals();updateForestStatus();renderCombatAbilities();saveGame();
+ resolveRound(message,"ability");
 }
 function updateHealthHud(){
  const value=document.querySelector("#health-value");
@@ -592,7 +589,7 @@ function collectSaveData(){
   combat:activeEnemy&&!combatFinished?{
    kind:activeEnemy.kind,hp:activeEnemy.hp,nightBoosted:activeEnemy.nightBoosted,
    intent:activeEnemy.intent,intentKnown:activeEnemy.intentKnown,
-   enemyActionCount:activeEnemy.enemyActionCount,round:combatRound,hiddenTurns
+   enemyActionCount:activeEnemy.enemyActionCount,round:combatRound,hiddenTurns,tactics:activeEnemy.tactics
   }:null,
   quests:questState
  };
@@ -663,6 +660,7 @@ function restoreGame(){
  progressionState=normalizeProgression(saved.progression);
  totalExperience=Number.isFinite(saved.totalExperience)?Math.max(0,Math.floor(saved.totalExperience)):Math.max(0,Math.floor(Number(saved.experience)||0));
  characterLevel=calculateCharacterLevel(totalExperience);
+ restorePaths(saved.progression?.paths);
  refreshProgressionVitals();
  currentMana=Number.isFinite(saved.mana)?Math.max(0,Math.min(maximumMana,Math.floor(saved.mana))):maximumMana;
  currentEnergy=Number.isFinite(saved.energy)?Math.max(0,Math.min(maximumEnergy,Math.floor(saved.energy))):maximumEnergy;
@@ -1337,16 +1335,18 @@ function startForestCombat(kind,resume=null){
  if(resume&&(!Number.isInteger(resume.hp)||resume.hp<1||resume.hp>templates[kind].maxHp))return;
  const nightBoosted=resume?resume.nightBoosted===true:getTimePeriod()==="Ночь";
  activeEnemy={...templates[kind],kind,hp:templates[kind].maxHp,damageMultiplier:(templates[kind].damageMultiplier||1)*(nightBoosted?1.15:1),nightBoosted,enemyActionCount:0,intent:"attack"};
- if(kind==="keykeeper")activeEnemy.intent="prepare";
+ activeEnemy.tactics=restoreTactics(resume?.tactics);
  combatRound=1;hiddenTurns=0;combatFinished=false;
  if(resume){
   activeEnemy.hp=resume.hp;
-  if(kind==="keykeeper"&&resume.intent==="attack")activeEnemy.intent="attack";
+
   if(Number.isSafeInteger(resume.enemyActionCount))activeEnemy.enemyActionCount=Math.max(0,resume.enemyActionCount);
   if(Number.isSafeInteger(resume.round))combatRound=Math.max(1,resume.round);
   if(Number.isInteger(resume.hiddenTurns))hiddenTurns=Math.max(0,Math.min(2,resume.hiddenTurns));
  }
- setEnemyIntent(activeEnemy.intent,resume?.intentKnown);
+ const initial=nextMove(activeEnemy);
+ setEnemyIntent(resume&&Object.hasOwn(maneuvers,resume.intent)?resume.intent:initial,true);
+ closeTechniques();
  combatReturnFocus=document.activeElement instanceof HTMLElement?document.activeElement:null;
  const combatOverlay=document.querySelector("#combat-overlay"),gameShell=document.querySelector(".game-shell");
  combatOverlay.dataset.result="";
@@ -1387,11 +1387,7 @@ function renderCombatVitals(){
  }
  document.querySelector(".combatants").dataset.stealth=String(hiddenTurns>0);
  document.querySelector(".combatants").dataset.wounded=String(currentHealth<=maximumHealth*.3);
- for(const action of ["normal","strong"]){
-  const stats=attackStats(action,true);
-  const note=document.querySelector('[data-combat-action="'+action+'"] small');
-  note.textContent=Math.round(stats.chance*100)+"% · "+stats.damage(0)+"–"+stats.damage(2)+" урона";
- }
+ syncTactics();
  document.querySelector("#enemy-health-fill").style.width=(activeEnemy.hp/activeEnemy.maxHp*100)+"%";
  document.querySelector("#enemy-health-text").textContent=activeEnemy.hp+" / "+activeEnemy.maxHp+" HP";
  document.querySelector("#player-health-fill").style.width=(currentHealth/maximumHealth*100)+"%";
@@ -1412,30 +1408,6 @@ function combatLog(message){
  const log=document.querySelector("#combat-log");
  log.textContent=message;
  log.scrollTop=0;
-}
-function setEnemyIntent(intent,known){
- if(!activeEnemy)return;
- activeEnemy.intent=intent;
- activeEnemy.intentKnown=typeof known==="boolean"?known:Math.random()<.55;
- const label={
-  rat:"Подбирается для быстрого укуса",
-  gremlin:"Замахивается для удара",
-  keykeeper:intent==="prepare"?"Собирается с силами":"Готовит тяжёлый удар",
-  thornStalker:"Готовит шипастый наскок"
- };
- const element=document.querySelector("#enemy-intent");if(!element)return;
- element.dataset.intent=activeEnemy.intentKnown?intent:"unknown";
- document.querySelector(".combatants").dataset.threat=element.dataset.intent;
- element.textContent=activeEnemy.intentKnown?"Враг · "+(label[activeEnemy.kind]||"Готовится атаковать"):"Намерение неясно";
-}
-function advanceEnemyIntent(){
- if(!activeEnemy)return;
- activeEnemy.enemyActionCount=(activeEnemy.enemyActionCount||0)+1;
- if(activeEnemy.kind==="keykeeper"){
-  setEnemyIntent(activeEnemy.intent==="prepare"?"attack":"prepare");
- }else{
-  setEnemyIntent("attack");
- }
 }
 function finishCombat(victory){
  if(!activeEnemy||combatFinished)return;
@@ -1461,12 +1433,14 @@ function finishCombat(victory){
   if(cleared)passages[zone]=1;
   const rawGained=activeEnemy.xp+(Math.random()<.35?1:0);
   const gained=Math.max(1,Math.round(rawGained*(1+getSkillLevel("xp")*.05)));
+  const oldLevel=characterLevel;
   awardExperience(gained);
   const soulHealing=getSkillLevel("victoryHeal");
   if(soulHealing>0)currentHealth=Math.min(maximumHealth,currentHealth+soulHealing);
   const coins={warden:14,rat:1,gremlin:2,thornStalker:3,keykeeper:4}[activeEnemy.kind]||1;
   currentGold+=coins;updateGoldHud();
   let message="Награда  ·  +"+gained+" опыта  ·  +"+coinsText(coins)+"\n";
+  if(characterLevel>oldLevel)message+=" Уровень "+characterLevel+"! Выбери путь в разделе «Герой».";
   if(hunted)message+=" Поручение «Опасная дорога» можно сдать в таверне.";
   if(cleared)message+=" Путь открыт. Обыщи тайник в разделе «Дела».";
   if(Math.random()<activeEnemy.dropChance){
@@ -1494,38 +1468,6 @@ function finishCombat(victory){
  renderCombatVitals();updateHealthHud();updateForestStatus();saveGame();
  document.querySelector("#combat-finish").focus({preventScroll:true});
 }
-function enemyTurn(damageScale=1,forceHit=false){
- if(activeEnemy.intent==="prepare"){
-  advanceEnemyIntent();
-  combatLog(activeEnemy.prepareMessage||activeEnemy.name+" тратит ход на подготовку и не атакует.");
-  return;
- }
- if(hiddenTurns>0){
-  hiddenTurns--;
-  const healed=Math.min(2,maximumHealth-currentHealth);
-  currentHealth+=healed;
-  combatLog("Ты остаёшься незамеченным. Враг теряет тебя из виду, ты восстанавливаешь "+healed+" HP. Безопасных ходов осталось: "+hiddenTurns+".");
-  advanceEnemyIntent();renderCombatVitals();updateHealthHud();return;
- }
- if(!forceHit&&Math.random()<Math.min(.5,getSkillLevel("dodge")*.04)){
-  playCombatEffect(".player-combatant .combatant-art","dodge","УКЛОНЕНИЕ");combatLog("Ты уходишь от удара благодаря Шагу сумрака.");advanceEnemyIntent();return;
- }
- const raw=activeEnemy.damageMin+Math.floor(Math.random()*(activeEnemy.damageMax-activeEnemy.damageMin+1));
- const enemyPower=(activeEnemy.damageMultiplier||1)*(activeEnemy.kind==="warden"&&activeEnemy.hp<=14?1.5:1);
- const boosted=Math.ceil(raw*damageScale*enemyPower*(diseaseRemainingMs>0?1.3:1));
- const armorDefense=gearDefense();
- const damage=Math.max(1,boosted-armorDefense);
- currentHealth=Math.max(0,currentHealth-damage);
- let message="Ответ врага · −"+damage+" здоровья";
- if(activeEnemy.kind==="rat"&&diseaseRemainingMs<=0&&Math.random()<.05){
-  diseaseRemainingMs=180000;
-  message+=". Недуг на 3 минуты.";
- }
- renderCombatVitals();updateHealthHud();updateForestStatus();
- playCombatEffect(".player-combatant .combatant-art","hit","-"+damage+" HP");playPanelImpact();
- if(currentHealth<=0){finishCombat(false);return;}
- advanceEnemyIntent();combatLog(message);
-}
 function attackStats(action,preview=false){
  const chance=Math.min(.95,(action==="normal" ? .70 : .30)+getSkillLevel("accuracy")*.04+(journey.focus?0.10:0)+(journey.drills.aim?0.03:0)+(inventoryState.equipment.amulet1?.id==="charm" ? .05 : 0));
  const weapon=inventoryState.equipment.weapon;
@@ -1534,51 +1476,19 @@ function attackStats(action,preview=false){
  const penalty=diseaseRemainingMs>(preview?60000:0) ? .9 : 1;
  return {chance,damage:roll=>Math.max(1,Math.floor((base+roll)*penalty))};
 }
-function playerCombatAction(action){
- if(!activeEnemy||combatFinished)return;
- if(action.startsWith("ability:")){useCombatAbility(action.slice(8));return;}
- if(!spendEnergy(ENERGY_COMBAT_COST,"combat"))return;
- advanceGameTime(1);
- if(action==="hide"){
-  const caught=Math.random()<.5;
-  let hideMessage="";
-  if(caught){
-   const reducedDamageScale=.35+Math.random()*.35;
-   enemyTurn(reducedDamageScale,true);
-   if(currentHealth<=0||combatFinished)return;
-   hideMessage="Противник заметил тебя и задел при попытке скрыться. ";
-  }else{
-   hideMessage="Тебе удалось скрыться без ответного удара. ";
-  }
-  hiddenTurns=2;
-  playCombatEffect(".player-combatant .combatant-art","hide","СКРЫТНОСТЬ");
-  const healed=Math.min(2,maximumHealth-currentHealth);
-  currentHealth+=healed;
-  combatLog(hideMessage+"Скрытность · 2 хода. Здоровье +"+healed+".");
-  combatRound++;document.querySelector("#combat-round").textContent="ХОД "+combatRound;
-  renderCombatVitals();updateHealthHud();saveGame();return;
- }
- const stats=attackStats(action);
- const hit=Math.random()<stats.chance;
- let message;
- if(hit){
-  const damage=stats.damage(Math.floor(Math.random()*3));
-  activeEnemy.hp=Math.max(0,activeEnemy.hp-damage);
-  playCombatEffect("#enemy-art","hit","-"+damage+" HP",action==="strong"?"heavy":"hit");
-  message=(action==="normal"?"Удар":"Сильный удар")+" · "+damage+" урона";
- }else{playCombatEffect("#enemy-art","dodge","МИМО");message=action==="normal"?"Удар мимо.":"Сильный удар не попадает в цель.";}
- if(activeEnemy.hp<=0){combatLog(message);renderCombatVitals();finishCombat(true);return;}
- if(hiddenTurns>0){hiddenTurns--;message+="\nБез ответа · осталось скрытых ходов: "+hiddenTurns+".";}
- else{
-  enemyTurn();
-  if(currentHealth<=0){combatLog(message+" "+document.querySelector("#combat-log").textContent);return;}
-  const enemyMessage=document.querySelector("#combat-log").textContent;
-  message+="\n"+enemyMessage;
- }
- combatLog(message);
- combatRound++;document.querySelector("#combat-round").textContent="ХОД "+combatRound;
- renderCombatVitals();updateHealthHud();updateForestStatus();saveGame();
+function closeTechniques(){
+ document.querySelector("#combat-extra").hidden=true;
+ document.querySelector("#techniques").setAttribute("aria-expanded","false");
+ document.querySelector("#combat-items-panel").hidden=true;
+ document.querySelector("#combat-items-toggle").setAttribute("aria-expanded","false");
 }
+document.querySelector("#techniques").addEventListener("click",()=>{
+ const panel=document.querySelector("#combat-extra");
+ if(!panel.hidden){closeTechniques();return}
+ panel.hidden=false;
+ document.querySelector("#techniques").setAttribute("aria-expanded","true");
+ panel.scrollIntoView?.({block:"nearest"});
+});
 document.querySelectorAll("[data-combat-action]").forEach(button=>button.addEventListener("click",()=>playerCombatAction(button.dataset.combatAction)));
 document.querySelector("#combat-items-toggle").addEventListener("click",()=>{
  const panel=document.querySelector("#combat-items-panel"),toggle=document.querySelector("#combat-items-toggle"),open=panel.hidden;
@@ -1613,8 +1523,7 @@ function useCombatItem(index){
  const item=inventoryState.items[index];
  if(!item||!Number.isFinite(item.combatHeal)||item.combatHeal<=0||item.quantity<=0)return;
  if(currentHealth>=maximumHealth){combatLog("Здоровье уже полностью восстановлено.");return;}
- if(!spendEnergy(ENERGY_COMBAT_COST,"combat"))return;
- advanceGameTime(1);
+ if(!startTurn("item"))return;
  const restored=Math.min(maximumHealth-currentHealth,item.combatHeal);
  currentHealth+=restored;
  playCombatEffect(".player-combatant .combatant-art","heal","+"+restored+" HP");
@@ -1623,13 +1532,7 @@ function useCombatItem(index){
  renderInventory();renderCombatItems();updateHealthHud();
  document.querySelector("#combat-items-panel").hidden=true;
  document.querySelector("#combat-items-toggle").setAttribute("aria-expanded","false");
- const itemMessage="Ты используешь: "+item.name+". Восстановлено "+restored+" HP.";
- enemyTurn();
- if(currentHealth<=0){combatLog(itemMessage+" "+document.querySelector("#combat-log").textContent);return;}
- const enemyMessage=document.querySelector("#combat-log").textContent;
- combatLog(itemMessage+" "+enemyMessage);
- combatRound++;document.querySelector("#combat-round").textContent="ХОД "+combatRound;
- renderCombatVitals();updateForestStatus();saveGame();
+ resolveRound(item.name+" · +"+restored+" здоровья","item");
 }
 const combatHudToggle=document.querySelector("#combat-hud-toggle");
 combatHudToggle.addEventListener("click",()=>{
