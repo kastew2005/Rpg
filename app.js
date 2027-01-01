@@ -589,7 +589,7 @@ function collectSaveData(){
   combat:activeEnemy&&!combatFinished?{
    kind:activeEnemy.kind,hp:activeEnemy.hp,nightBoosted:activeEnemy.nightBoosted,
    intent:activeEnemy.intent,intentKnown:activeEnemy.intentKnown,
-   enemyActionCount:activeEnemy.enemyActionCount,round:combatRound,hiddenTurns,tactics:activeEnemy.tactics
+   enemyActionCount:activeEnemy.enemyActionCount,round:combatRound,hiddenTurns,tactics:activeEnemy.tactics,vault:activeEnemy.vault
   }:null,
   quests:questState
  };
@@ -713,6 +713,7 @@ function restoreGame(){
  if(window.AshesInvestigation)window.AshesInvestigation.setGameTime(gameDay,gameTimeMinutes);
  // A defeated player may have closed the page before pressing Continue.
  if(currentHealth===0)currentHealth=1;
+ else if(saved.combat?.vault===true)startForestCombat(saved.combat.kind,saved.combat,true);
  else if(saved.combat&&(worldState.current==="forest"||routes[worldState.current]?.enemy===saved.combat.kind||(worldState.current==="ruins"&&!journey.warden&&saved.combat.kind==="warden")))startForestCombat(saved.combat.kind,saved.combat);
  setSaveStatus("Сохранение загружено");
  return true;
@@ -984,6 +985,7 @@ function openCityPlace(key){
 function renderAdventuresLocation(){
  const inCity=worldState.current==="city";
  const inForest=worldState.current==="forest";
+ renderFieldOptions();
  cityAdventure.hidden=!inCity;
  document.querySelector("#forest-adventures").hidden=!inForest;
  adventuresAway.hidden=inCity||inForest;
@@ -1267,6 +1269,7 @@ function refreshSearch(){
  const waiting=left>0&&left<=SEARCH_DELAY;
  if(!waiting)searchReadyAt=0;
  searchButtons.forEach(button=>button.disabled=waiting);
+ document.querySelectorAll("#forest-options button").forEach(button=>button.disabled=waiting);
  const meter=document.querySelector("#search-rest progress");
  meter.hidden=!waiting;
  meter.max=SEARCH_DELAY;
@@ -1322,7 +1325,7 @@ function playCombatEffect(target,type,label,style=type){
  if(label){const float=document.createElement("span");float.className="combat-float "+(type==="hit"?"damage":type==="heal"?"heal":"miss");float.textContent=label;art.append(float);window.setTimeout(()=>float.remove(),850);}
 }
 function playPanelImpact(){const panel=document.querySelector(".combat-panel");if(!panel)return;panel.classList.remove("combat-impact");void panel.offsetWidth;panel.classList.add("combat-impact");window.setTimeout(()=>panel.classList.remove("combat-impact"),430);}
-function startForestCombat(kind,resume=null){
+function startForestCombat(kind,resume=null,vault=false){
  const templates={
   warden:{name:"Пепельный страж",maxHp:28,damageMin:3,damageMax:5,xp:22,dropChance:1,drop:"enchantedShard",attackVerb:"каменной лапой"},
   gremlin:{name:"Гремлин",icon:"♟",maxHp:12,damageMin:2,damageMax:4,xp:4,dropChance:.18,drop:"gremlinJunk",attackVerb:"обычным размашистым ударом"},
@@ -1330,11 +1333,14 @@ function startForestCombat(kind,resume=null){
   thornStalker:{name:"Шипастый лазутчик",icon:"♣",maxHp:15,damageMin:2,damageMax:5,damageMultiplier:1.1,xp:6,dropChance:.42,drop:"thornCore",attackVerb:"резким шипастым наскоком"},
   rat:{name:"Крыса",icon:"🐀",maxHp:3,damageMin:1,damageMax:2,xp:1,dropChance:.08,drop:"ratJunk",attackVerb:"быстрым укусом"}
  };
- if(kind==="warden"&&(worldState.current!=="ruins"||journey.warden))return;
+ if(vault){
+  if(!vaultAccessible()||journey.depth>=3||vaultRooms[journey.depth].kind!==kind)return;
+  Object.assign(templates[kind],vaultTemplate(journey.depth));
+ }else if(kind==="warden"&&(worldState.current!=="ruins"||journey.warden))return;
  if(typeof kind!=="string"||!Object.hasOwn(templates,kind))return;
  if(resume&&(!Number.isInteger(resume.hp)||resume.hp<1||resume.hp>templates[kind].maxHp))return;
  const nightBoosted=resume?resume.nightBoosted===true:getTimePeriod()==="Ночь";
- activeEnemy={...templates[kind],kind,hp:templates[kind].maxHp,damageMultiplier:(templates[kind].damageMultiplier||1)*(nightBoosted?1.15:1),nightBoosted,enemyActionCount:0,intent:"attack"};
+ activeEnemy={...templates[kind],vault,kind,hp:templates[kind].maxHp,damageMultiplier:(templates[kind].damageMultiplier||1)*(nightBoosted?1.15:1),nightBoosted,enemyActionCount:0,intent:"attack"};
  activeEnemy.tactics=restoreTactics(resume?.tactics);
  combatRound=1;hiddenTurns=0;combatFinished=false;
  if(resume){
@@ -1383,7 +1389,7 @@ function startForestCombat(kind,resume=null){
 function renderCombatVitals(){
  if(!activeEnemy)return;
  if(activeEnemy.kind==="warden"){
-  document.querySelector("#enemy-name").textContent="Пепельный страж · "+(activeEnemy.hp<=14?"Ярость ×1,5":"Дозор")+(journey.solved?" · урон +2":"");
+  document.querySelector("#enemy-name").textContent=activeEnemy.name+" · "+(activeEnemy.hp<=activeEnemy.maxHp/2?"Ярость ×1,5":"Дозор")+(journey.solved?" · урон +2":"");
  }
  document.querySelector(".combatants").dataset.stealth=String(hiddenTurns>0);
  document.querySelector(".combatants").dataset.wounded=String(currentHealth<=maximumHealth*.3);
@@ -1423,7 +1429,10 @@ function finishCombat(victory){
  document.querySelector("#combat-actions").hidden=true;
  document.querySelector("#combat-finish").textContent="Продолжить";
  document.querySelector("#combat-finish").hidden=false;
- if(victory){
+ if(activeEnemy.vault){
+  document.querySelector("#combat-title").textContent=victory?"Ярус пройден":"Погреб затоплен";
+  combatLog(vaultResult(victory));
+ }else if(victory){
   const zone=worldState.current;
   journey.wins++;
   if(activeEnemy.kind==="warden"){journey.warden=true;earnFame(2);}
@@ -1552,6 +1561,8 @@ document.querySelector("#combat-overlay").addEventListener("keydown",event=>{
 document.querySelector("#combat-finish").addEventListener("click",()=>{
  if(!activeEnemy||(!combatFinished&&currentEnergy>=ENERGY_COMBAT_COST))return;
  journey.focus=false;const retreated=!combatFinished;
+ const lostVault=retreated&&activeEnemy.vault;
+ if(lostVault)closeVault();
  if(retreated&&worldState.current==="forest")setForestFeedback("Ты отступил без награды. Восстанови силы в Златоборе.");
  hiddenTurns=0;
  if(currentHealth<=0)currentHealth=1;
@@ -1559,9 +1570,10 @@ document.querySelector("#combat-finish").addEventListener("click",()=>{
  overlay.hidden=true;gameShell.classList.remove("combat-active");gameShell.removeAttribute("aria-hidden");
  document.body.classList.remove("combat-screen-open");
  activeEnemy=null;document.querySelector("#combat-items-panel").hidden=true;document.querySelector("#combat-items-toggle").setAttribute("aria-expanded","false");updateHealthHud();updateManaHud();updateEnergyHud();updateForestStatus();saveGame();
+ if(worldState.current==="forest")renderFieldOptions();
  if(routes[worldState.current]){
   renderPassage();
-  if(retreated)document.querySelector("#route-note").textContent="Ты отступил без награды. Восстанови силы в Златоборе и возвращайся.";
+  if(retreated)document.querySelector("#route-note").textContent=lostVault?"Награда вылазки потеряна. Погреб откроется завтра.":"Ты отступил без награды. Восстанови силы в Златоборе и возвращайся.";
  }
  const returnTarget=combatReturnFocus;combatReturnFocus=null;
  if(returnTarget?.isConnected)window.requestAnimationFrame(()=>returnTarget.focus());

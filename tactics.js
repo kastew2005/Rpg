@@ -18,6 +18,13 @@ const patterns={
  warden:["attack","prepare","crush","ward"],
  fury:["flare","attack","crush"]
 };
+// In the cellar, familiar enemies change their rhythm and punish repeated counters.
+const cellarPatterns={
+ gremlin:["attack","mend","ward","attack","crush"],
+ thornStalker:["ambush","volley","ward","attack","attack"],
+ warden:["prepare","crush","attack","ward","ambush"],
+ fury:["flare","attack","ambush","volley","crush"]
+};
 function restoreTactics(raw={}){
  const cooldowns={};
  for(const key of ["step","parry","spark","hide",...raceProgression[selectedRace].abilities.map(a=>a.id)]){
@@ -28,10 +35,10 @@ function restoreTactics(raw={}){
 }
 function nextMove(enemy){
  const t=enemy.tactics;
- if(enemy.kind==="warden"&&enemy.hp<=14&&!t.fury){
+ if(enemy.kind==="warden"&&enemy.hp<=enemy.maxHp/2&&!t.fury){
   t.fury=true;t.phaseTurn=0;
  }
- const list=patterns[t.fury?"fury":enemy.kind];
+ const list=(enemy.vault?cellarPatterns:patterns)[t.fury?"fury":enemy.kind];
  let intent=list[t.phaseTurn%list.length];
  if(intent==="mend"&&enemy.maxHp-enemy.hp<3)intent="attack";
  if(t.far&&intent==="attack"&&enemy.kind!=="keykeeper")intent="ambush";
@@ -64,7 +71,7 @@ function setEnemyIntent(intent,known=true){
 }
 function firePower(){
  const e=activeEnemy;
- return 3+(e.kind==="thornStalker"?3:0)+(e.tactics.far?2:0)+pathPower("ash");
+ return 3+(inventoryState.equipment.amulet2?.id==="coalSeal"?2:0)+(e.kind==="thornStalker"?3:0)+(e.tactics.far?2:0)+pathPower("ash");
 }
 function strikePreview(action,preview){
  const e=activeEnemy,t=e.tactics,stats=attackStats(action,preview);
@@ -80,6 +87,10 @@ function syncTactics(){
  const e=activeEnemy,t=e.tactics;
  describeMove();
  const state=[t.far?"Вдали":"Вблизи"];
+ if(!t.open&&!t.burn&&!hiddenTurns&&!t.shield){
+  if(e.kind==="thornStalker")state.push("Слабость к огню");
+  if(e.kind==="keykeeper")state.push("Контрудар +2");
+ }
  if(t.open)state.push("Связка");
  if(t.burn)state.push("Горение "+t.burn);
  if(t.shield)state.push("Щит "+t.shield);
@@ -156,10 +167,10 @@ function playerCombatAction(action){
  }
  resolveRound(message,action);
 }
-function answerMove(action){
+function answerMove(action,burning){
  const e=activeEnemy,t=e.tactics,m=maneuvers[e.intent];
  if(e.intent==="mend"){
-  if(t.burn||action==="finish"||action==="spark")return "Зов сорван";
+  if(burning||action==="finish")return "Зов сорван";
   const n=Math.min(5,e.maxHp-e.hp);e.hp+=n;
   return "Знахарь лечит врага +"+n;
  }
@@ -188,15 +199,20 @@ function answerMove(action){
 function resolveRound(message,action){
  closeTechniques();
  const e=activeEnemy,t=e.tactics;
- if(e.hp>0&&t.burn>0&&action!=="spark"){
+ const burning=t.burn>0;
+ if(e.hp>0&&burning&&action!=="spark"){
   t.burn--;message+=" · огонь −"+hitEnemy(2,"magic");
  }
  let reply="";
- if(e.hp>0)reply=answerMove(action);
+ if(e.hp>0)reply=answerMove(action,burning);
  if(action==="hide"&&currentHealth>0){
   hiddenTurns=2;currentHealth=Math.min(maximumHealth,currentHealth+2);
  }
- if(action==="parry"&&mendedGuard())message+=" · +3 ОЗ";
+ if(action==="parry"&&maneuvers[e.intent].parry&&pathRank("watch")>=3){
+  const heal=Math.min(maximumHealth-currentHealth,3);
+  currentHealth+=heal;
+  if(heal)message+=" · +"+heal+" ОЗ";
+ }
  updateHealthHud();updateManaHud();
  if(e.hp<=0||currentHealth<=0){finishCombat(e.hp<=0);return}
  advanceEnemyIntent();
@@ -204,10 +220,6 @@ function resolveRound(message,action){
  document.querySelector("#combat-round").textContent="ХОД "+combatRound;
  combatLog(message+"\n"+reply);
  renderCombatVitals();updateForestStatus();saveGame();
-}
-function mendedGuard(){
- if(!maneuvers[activeEnemy.intent].parry||pathRank("watch")<3||currentHealth>=maximumHealth)return false;
- currentHealth=Math.min(maximumHealth,currentHealth+3);return true;
 }
 
 // Points are derived from lifetime levels. Old heroes receive every unspent point.

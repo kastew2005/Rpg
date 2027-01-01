@@ -1,7 +1,7 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
-const source = ["activities","journey","tactics","app"].map(name=>fs.readFileSync(require.resolve("../"+name+".js"), "utf8")).join("\n");
+const source = ["activities","expedition","journey","tactics","app"].map(name=>fs.readFileSync(require.resolve("../"+name+".js"), "utf8")).join("\n");
 const html = fs.readFileSync(require.resolve("../index.html"), "utf8");
 
 // Minimal DOM for exercising the real startup and event handlers in isolation.
@@ -13,7 +13,7 @@ function boot(saved) {
       children: [],value: "", textContent: "", hidden: true, style: {}, dataset: {},
       classList: { add() {}, remove() {}, toggle() {} },
       setAttribute() {}, setAttributeNS() {}, removeAttribute() {}, remove() {},
-      replaceChildren() {}, append() {}, appendChild() {}, focus() {},
+      replaceChildren() {}, prepend() {}, append() {}, appendChild() {}, focus() {},
       querySelector: find, querySelectorAll: () => [],
       addEventListener(type, handler) { (listeners[type] ??= []).push(handler); },
       click() { for (const handler of listeners.click || []) handler(); }
@@ -307,3 +307,47 @@ const legacy=JSON.parse(skilled.save());
 delete legacy.combat.tactics;delete legacy.progression.paths;
 assert.equal(boot(JSON.stringify(legacy)).run('unspentPaths()'),2);
 console.log("Tactical turns, range, cooldowns, combos, powers and legacy defaults passed.");
+const messenger=boot(hero);
+messenger.run('runOrder(orders[0]);worldState.current="forest";fieldApproach("aid");fieldApproach("aid")');
+assert.equal(messenger.run("currentMana"),82);
+const aided=boot(messenger.save());
+aided.run('worldState.current="city";runOrder(orders[0]);runOrder(orders[0])');
+assert.equal(aided.run('journey.fame'),2);
+assert.equal(aided.run('currentGold'),0);
+assert.equal(aided.run('totalExperience'),14);
+assert.equal(aided.run('journey.cellarKnown'),true);
+const decoy=boot(hero);
+decoy.run('runOrder(orders[1]);worldState.current="forest";fieldApproach("divert")');
+assert.equal(decoy.run("journey.divert"),false);
+decoy.run('addForestItem("eggs",2);fieldApproach("divert");worldState.current="city";runOrder(orders[1]);runOrder(orders[1])');
+assert.equal(decoy.run('currentGold'),6);
+assert.equal(decoy.run('countItem("eggs")'),0);
+const vault=boot(ruinsSave);
+vault.run('passages.ruins=2;journey.solved=true;journey.warden=true;currentGold=31;descend();Math.random=()=>.4;playerCombatAction("parry")');
+assert.equal(vault.run("activeEnemy.vault"),true);
+const cellar2=boot(vault.save());
+assert.equal(cellar2.run("activeEnemy.tactics.open"),true);
+cellar2.run('finishCombat(true);finishCombat(true);document.querySelector("#combat-finish").click()');
+assert.equal(cellar2.run("currentGold"),31);
+assert.equal(cellar2.run("journey.depth"),1);
+const paid=boot(cellar2.save());
+paid.run('takeVault();takeVault();descend()');
+assert.equal(paid.run("currentGold"),39);
+assert.equal(paid.run("activeEnemy"),null);
+const drowned=boot(cellar2.save());
+drowned.run('descend();currentHealth=1;Math.random=()=>.99;playerCombatAction("normal");document.querySelector("#combat-finish").click();takeVault()');
+assert.equal(drowned.run("currentGold"),31);
+assert.equal(drowned.run("journey.depth"),0);
+assert.equal(drowned.run("journey.vaultDay"),1);
+const deepest=boot(cellar2.save());
+deepest.run('descend();finishCombat(true);document.querySelector("#combat-finish").click();descend();saveGame()');
+const last=boot(deepest.save());
+assert.equal(last.run('activeEnemy.name'),"Остывший король");
+last.run('finishCombat(true);document.querySelector("#combat-finish").click();addForestItem("cap",10);takeVault()');
+assert.equal(last.run("journey.depth"),3);
+last.run('takeItems("cap",1);takeVault();takeVault()');
+assert.equal(last.run('countItem("coalSeal")'),1);
+assert.equal(last.run('currentGold'),71);
+assert.equal(last.run('journey.vaultWon'),true);
+assert.equal(boot(last.save()).run('countItem("coalSeal")'),1);
+console.log("Alternate contracts, expedition risks, reload and one-time settlement passed.");
