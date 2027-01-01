@@ -68,8 +68,15 @@ async function run(){
   await tap("#new-game");
   await tap('[data-race="elf"]');
   await size("creation");
+  await page.evaluate(()=>{
+   const box=document.getElementById("arrival");
+   const observer=new MutationObserver(()=>{
+    if(box.open&&box.getBoundingClientRect().height>0){window.arrivalSeen=true;observer.disconnect()}
+   });
+   observer.observe(box,{attributes:true,attributeFilter:["open"]});
+  });
   await tap("#start-button");
-  await page.waitForSelector("#arrival[open]",{state:"visible"});
+  assert.equal(await page.evaluate(()=>window.arrivalSeen),true,JSON.stringify(errors));
   assert.equal(await page.getAttribute("#arrival .likeness","data-face"),"elf");
   await size("arrival");
   const original=await data();

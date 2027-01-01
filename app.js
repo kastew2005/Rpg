@@ -94,14 +94,13 @@ function updateHeroAvatar(raceKey){
 function fillList(id,items){const list=document.getElementById(id);list.replaceChildren(...items.map(item=>{const li=document.createElement("li");li.textContent=item;return li;}));}
 function updateStart(){const validName=nameInput.value.trim().length>=2;startArea.hidden=!selectedRace;if(selectedRace){document.querySelector("#start-caption").textContent=validName?`ТВОЯ ИСТОРИЯ ЖДЁТ, ${nameInput.value.trim().toLocaleUpperCase("ru-RU")}`:"ВВЕДИ ИМЯ, ЧТОБЫ НАЧАТЬ";}}
 function selectRace(key){const race=races[key];if(!race)return;selectedRace=key;cards.forEach(card=>card.setAttribute("aria-pressed",String(card.dataset.race===key)));document.querySelector("#details-kicker").textContent=race.kicker;document.querySelector("#details-title").textContent=race.name;document.querySelector("#race-lore").textContent=race.lore;fillList("race-abilities",race.abilities);fillList("race-pros",race.pros);fillList("race-cons",race.cons);details.hidden=false;updateStart();
-  // iOS Safari/PWA may calculate scroll position before the reveal animation
-  // has finished changing the panel's geometry. Scroll after that layout settles.
-  const reduceMotion=(document.documentElement?.dataset.motion==="off"||window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-  window.setTimeout(()=>{
+  // Scroll once before the next paint. A late scroll can move Start under a touch.
+  window.requestAnimationFrame(()=>{
     if(selectedRace!==key||!document.querySelector("#game-menu").hidden||document.querySelector("#play-view").hidden)return;
-    const top=details.getBoundingClientRect().top+(window.scrollY||document.documentElement.scrollTop)-18;
-    window.scrollTo({top:Math.max(0,top),behavior:reduceMotion?"auto":"smooth"});
-  },420);}
+    const reduceMotion=document.documentElement.dataset.motion==="off"||window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    details.scrollIntoView({block:"start",behavior:reduceMotion?"instant":"smooth"});
+  });
+}
 cards.forEach(card=>card.addEventListener("click",()=>selectRace(card.dataset.race)));
 nameInput.addEventListener("input",()=>{nameInput.value=nameInput.value.replace(/[<>]/g,"");updateStart();});
 startButton.addEventListener("click",()=>{if(!document.querySelector("#game-menu").hidden)return;if(saveBlocked){setSaveStatus("Нельзя создать героя поверх повреждённого сохранения. Сначала восстанови или экспортируй исходные данные.",true);return;}if(!selectedRace)return;if(nameInput.value.trim().length<2){nameInput.focus();nameInput.setAttribute("aria-invalid","true");document.querySelector("#name-hint").textContent="Сначала введи имя персонажа (минимум 2 символа).";return;}nameInput.removeAttribute("aria-invalid");document.querySelector("#name-hint").textContent="От 2 до 20 символов. Имя можно будет увидеть в игровом мире.";const race=races[selectedRace];document.querySelector("#hero-display-name").textContent=nameInput.value.trim();document.querySelector("#hero-display-race").textContent=race.name;updateHeroAvatar(selectedRace);document.querySelector(".creation-shell").hidden=true;document.querySelector("#game-menu").hidden=false;journey.lesson=1;showLesson();saveGame();window.showArrival?.();document.title="Пепел королевства — "+nameInput.value.trim();window.scrollTo({top:0,behavior:"instant"});});
