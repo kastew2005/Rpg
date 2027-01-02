@@ -111,6 +111,10 @@ function syncTactics(){
  if(!activeEnemy||combatFinished)return;
  const e=activeEnemy,t=e.tactics;
  describeMove();
+ const arena=document.querySelector(".combatants");
+ arena.dataset.fire=t.burn?"burn":"";
+ arena.dataset.guard=t.shield?"shield":"";
+ arena.dataset.range=t.far?"far":"near";
  const state=[t.far?"Вдали":"Вблизи"];
  if(!t.open&&!t.burn&&!hiddenTurns&&!t.shield){
   if(e.kind==="thornStalker")state.push("Слабость к огню");
@@ -159,11 +163,24 @@ function startTurn(action){
  for(const key of Object.keys(t.cooldowns))if(t.cooldowns[key])t.cooldowns[key]--;
  return true;
 }
+function showTechnique(action){
+ if(document.documentElement?.dataset.motion!=="on"||document.hidden)return;
+ const player=document.querySelector(".player-combatant .combatant-art");
+ const moves={
+  normal:["translateX(-14px)","translateX(0)"],
+  strong:["translateX(6px)","translateX(-22px)","translateX(0)"],
+  step:["translateX(15px) scale(.84)","translateX(0)"],
+  parry:["scale(1.13)","scale(1)"]
+ };
+ if(moves[action])player.animate?.({transform:moves[action]},{duration:action==="strong"?390:260,easing:"ease-out"});
+ if(action==="spark"||action==="parry")window.AshesArt?.burst(player,action==="spark"?"ember":action);
+}
 function playerCombatAction(action){
  if(!activeEnemy||combatFinished)return;
  if(action.startsWith("ability:"))return useCombatAbility(action.slice(8));
  if(!["normal","strong","parry","step","spark","hide"].includes(action)||!startTurn(action))return;
  const t=activeEnemy.tactics;
+ showTechnique(action);
  let message;
  if(action==="normal"||action==="strong"){
   const hit=strikePreview(action,false);
@@ -179,7 +196,7 @@ function playerCombatAction(action){
   currentMana-=12;
   t.cooldowns.spark=pathRank("ash")>=3?1:2;
   t.burn=pathRank("ash")>=2?3:2;
-  message="Искра · −"+hitEnemy(firePower(),"magic");
+  message="Искра · −"+hitEnemy(firePower(),"ember");
  }else if(action==="step"){
   t.cooldowns.step=2;t.far=true;
   if(wears("kilnPlate"))t.shield=Math.max(4,t.shield);
@@ -235,7 +252,7 @@ function resolveRound(message,action){
  const e=activeEnemy,t=e.tactics;
  const burning=t.burn>0;
  if(e.hp>0&&burning&&action!=="spark"){
-  t.burn--;message+=" · огонь −"+hitEnemy(2,"magic");
+  t.burn--;message+=" · огонь −"+hitEnemy(2,"ember");
   if(wears("roseHeart")&&currentHealth<maximumHealth){
    const hp=Math.min(2,maximumHealth-currentHealth);
    currentHealth+=hp;message+=" · +"+hp+" ОЗ";
@@ -297,6 +314,7 @@ function renderPaths(){
   const rank=pathRank(key);
   const card=document.createElement("article");
   const button=actionRow(card,name+" · "+rank+(points?"  ＋":""),()=>choosePath(key));
+  if(window.Atlas)button.prepend(window.Atlas.glyph(key));
   button.dataset.path=key;button.disabled=!points;
   for(const [i,effect] of [first,second,third].entries()){
    const note=document.createElement("p");

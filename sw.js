@@ -19,6 +19,7 @@ const APP_SHELL=[
  "./app.js?v=48",
  "./investigation.js?v=2",
  "./manifest.webmanifest",
+ "./assets/foundry.webp",
  "./assets/dominion.webp",
  "./assets/regalia.webp",
  "./assets/locals.webp",

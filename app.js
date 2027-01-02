@@ -128,6 +128,9 @@ const locationAction=document.querySelector("#location-action");
 function renderLocation(key){
  const place=worldLocations[key];if(!place)return;
  worldState.selected=key;
+ const preview=document.querySelector("#realm-preview");
+ preview.hidden=!crownZones[key];preview.dataset.realm=key;
+ preview.textContent=crownZones[key]?place.title+" · "+place.kicker:"";
  window.AshesArt?.route(worldState.current,key);
  document.querySelector("#current-location-name").textContent=worldLocations[worldState.current].title;
  document.querySelector("#map-overlay-note").textContent=place.locked?place.hint:place.title+" · "+routeStatus(key);
@@ -374,7 +377,7 @@ function renderCharacterProgression(){
   const level=progressionState.skills[skill.id]||0,cost=[12,30,65,125,240][level]||0,max=5;
   const card=document.createElement("article");card.className="progression-card";
   const top=document.createElement("div");top.className="progression-card-top";
-  const name=document.createElement("h4");name.textContent=skill.name;
+  const name=document.createElement("h4");name.textContent=skill.name;if(window.Atlas)name.prepend(window.Atlas.glyph(skill.effect));
   const rank=document.createElement("span");rank.className="progression-rank";rank.textContent="УРОВЕНЬ "+level+" / "+max;
   top.append(name,rank);
   const desc=document.createElement("p");desc.textContent=skill.description;
@@ -391,7 +394,7 @@ function renderCharacterProgression(){
   const level=getAbilityLevel(ability.id),unlocked=level>0,cost=[20,55,120][level]||0;
   const card=document.createElement("article");card.className="progression-card ability-card"+(unlocked?" is-unlocked":"");
   const top=document.createElement("div");top.className="progression-card-top";
-  const name=document.createElement("h4");name.textContent=ability.name;
+  const name=document.createElement("h4");name.textContent=ability.name;if(window.Atlas)name.prepend(window.Atlas.glyph(ability.type));
   const rank=document.createElement("span");rank.className="progression-rank";rank.textContent=unlocked?"УРОВЕНЬ "+level+" / 3":"НЕ ИЗУЧЕНА";
   top.append(name,rank);
   const desc=document.createElement("p");desc.textContent=ability.description+" "+abilityPreview(ability,level);
@@ -439,7 +442,7 @@ function renderCombatAbilities(){
   const button=document.createElement("button");button.type="button";button.className="combat-action racial-ability-action";
   button.dataset.mana=String(cost);
   button.disabled=currentMana<cost||currentEnergy<ENERGY_COMBAT_COST;
-  const title=document.createElement("strong");title.textContent=ability.name+" · ур. "+level;
+  const title=document.createElement("strong");title.textContent=ability.name+" · ур. "+level;if(window.Atlas)title.prepend(window.Atlas.glyph(ability.type));
   const note=document.createElement("small");note.textContent="Расход маны: "+cost+" · "+(ability.type==="heal"?"восстановление":ability.type==="drain"?"урон и лечение":"особая атака");
   button.dataset.skill=ability.id;button.dataset.hint=note.textContent;
   button.append(title,note);button.addEventListener("click",()=>playerCombatAction("ability:"+ability.id));group.append(button);
@@ -453,6 +456,7 @@ function useCombatAbility(id){
  const cost=ability.mana+(level-1)*2;if(currentMana<cost){combatLog("Недостаточно маны для этой способности.");return;}
  if(ability.type==="heal"&&currentHealth===maximumHealth){combatLog("Здоровье уже полное.");return}
  if(!startTurn(id))return;
+ showTechnique("spark");
  activeEnemy.tactics.cooldowns[id]=2;
  const beforeHealing=currentHealth;
  currentMana-=cost;let message=ability.name+"!";
@@ -1152,7 +1156,11 @@ function makeSprite(classes){
  sprite.setAttribute("aria-hidden","true");
  return sprite;
 }
+const foundryIcons=["cap","vest","leggings","boots","pack","remedy","tonic","stew","focus","coalSeal"];
 function createItemTexture(itemId){
+ if(foundryIcons.includes(itemId)){
+  const icon=makeSprite("item-texture provision");icon.dataset.provision=itemId;return icon;
+ }
  if(supplies[itemId]?.relic){
   const sprite=makeSprite("item-texture regalia");
   sprite.dataset.relic=itemId;return sprite;
@@ -1168,6 +1176,7 @@ function createItemTexture(itemId){
 function createCreatureTexture(kind){
  const sprite=makeSprite("combat-portrait-svg foe");
  sprite.dataset.foe=kind;
+ if(kind==="warden"&&activeEnemy?.vault)sprite.dataset.king="true";
  return sprite;
 }
 function createHeroCombatPortrait(){
@@ -1362,7 +1371,9 @@ function startForestCombat(kind,resume=null,vault=false){
  }
  if(!resume&&kind==="kilns"&&journey.crown.kilns.water==="garden")activeEnemy.tactics.heat=2;
  if(!resume&&kind==="courts"&&journey.crown.courts.first===2)activeEnemy.tactics.open=true;
- document.querySelector(".combatants").dataset.realm=royal?kind:"";
+ const arena=document.querySelector(".combatants");
+ arena.dataset.realm=royal?kind:"";arena.dataset.zone=worldState.current;
+ arena.dataset.fire="";arena.dataset.guard="";arena.dataset.range="";
  combatRound=1;hiddenTurns=0;combatFinished=false;
  if(resume){
   activeEnemy.hp=resume.hp;
@@ -1441,6 +1452,8 @@ function finishCombat(victory){
  journey.focus=false;combatFinished=true;
  const overlay=document.querySelector("#combat-overlay");
  overlay.dataset.result=victory?"won":"lost";
+ if(victory&&(activeEnemy.vault||crownZones[activeEnemy.kind]))playCombatEffect("#enemy-art","defeat","ПОБЕДА");
+ if(!victory)playCombatEffect(".player-combatant .combatant-art","defeat");
  overlay.scrollTop=0;
  document.querySelector("#enemy-intent").hidden=true;
  document.querySelector(".combatants").dataset.threat="";
@@ -1452,7 +1465,6 @@ function finishCombat(victory){
  document.querySelector("#combat-finish").hidden=false;
  if(victory&&crownZones[activeEnemy.kind]){
   document.querySelector("#combat-title").textContent="Победа!";
-  playCombatEffect("#enemy-art","defeat","ПОБЕДА");
   crownVictory(activeEnemy.kind);
  }else if(activeEnemy.vault){
   document.querySelector("#combat-title").textContent=victory?"Ярус пройден":"Погреб затоплен";

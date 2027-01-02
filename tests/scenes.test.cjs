@@ -16,7 +16,7 @@ function check(){
     const image=find("#preload-"+name);
     assert(image.complete && image.naturalWidth===1086 && image.naturalHeight===478,name+" panorama");
    }
-   for(const name of ["heroes","figures","foes","loot","realm","locals"]){
+   for(const name of ["heroes","figures","foes","loot","realm","locals","dominion","regalia","foundry"]){
     assert(find("#preload-"+name).naturalWidth>0,name+" artwork");
    }
    const positions=selector=>new Set([...document.querySelectorAll(selector)].map(el=>getComputedStyle(el).backgroundPosition));
@@ -52,6 +52,8 @@ function check(){
    for(const id of Object.keys(forestItems))sheet.append(createItemTexture(id));
    document.body.append(sheet);
    assert(positions(".loot").size===15,"loot and coins");
+   assert(positions(".regalia").size===3,"three relics");
+   assert(positions(".provision").size===10,"ten supplies");
    sheet.remove();
    find('[data-screen="map"]').click();
    find('[data-location="forest"]').click();
@@ -92,7 +94,7 @@ function check(){
  });
 }
 try{
- const preload=["city","forest","tavern","heroes","figures","foes","loot","realm","locals"].map(name=>'<img hidden id="preload-'+name+'" src="./assets/'+name+'.webp">').join("");
+ const preload=["city","forest","tavern","heroes","figures","foes","loot","realm","locals","dominion","regalia","foundry"].map(name=>'<img hidden id="preload-'+name+'" src="./assets/'+name+'.webp">').join("");
  const source=fs.readFileSync("index.html","utf8");
  fs.writeFileSync(file,source.replace("</body>",preload+"<script>document.addEventListener('DOMContentLoaded',"+check.toString()+")</script></body>"),{flag:"wx"});
  for(const width of [390,1280]){

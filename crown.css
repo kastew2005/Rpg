@@ -35,3 +35,58 @@
  #map-frame:not(.magnified) .kingdom-map{min-height:264px;object-fit:cover}
  #crown-view{aspect-ratio:2.1;background-size:100% 100%,auto 301%}
 }
+
+/* One four-by-four sheet for common foes and 10 supplies. */
+.foe:is([data-foe="rat"],[data-foe="gremlin"],[data-foe="keykeeper"],[data-foe="thornStalker"],[data-foe="warden"]),.provision{
+ display:block;background-image:url("./assets/foundry.webp");background-position:var(--ux,0%) var(--uy,0%);background-size:400% 400%;background-repeat:no-repeat;filter:none;
+}
+.foe[data-foe="warden"],[data-provision="cap"],[data-provision="vest"]{--uy:33.3333%}
+:is([data-provision="leggings"],[data-provision="boots"],[data-provision="pack"],[data-provision="remedy"]){--uy:66.6667%}
+:is([data-provision="tonic"],[data-provision="stew"],[data-provision="focus"],[data-provision="coalSeal"]){--uy:100%}
+:is([data-foe="gremlin"],[data-king="true"],[data-provision="boots"],[data-provision="stew"]){--ux:33.3333%}
+:is([data-foe="keykeeper"],[data-provision="cap"],[data-provision="pack"],[data-provision="focus"]){--ux:66.6667%}
+:is([data-foe="thornStalker"],[data-provision="vest"],[data-provision="remedy"],[data-provision="coalSeal"]){--ux:100%}
+.provision{width:100%;aspect-ratio:1;border-radius:16%;box-shadow:inset 0 0 0 1px #e6ba764d}
+.shop-row .provision{width:34px;height:34px}
+.equipment-slot-icon :is(.regalia,.provision){width:100%;height:auto}
+#paths button .etch,.progression-card h4 .etch{color:#e1b877;width:20px;height:20px;margin-right:8px;vertical-align:-4px}
+#combat-overlay .combat-action strong .etch{display:inline-block;width:16px;height:16px;margin-right:5px;vertical-align:-3px}
+#combat-overlay [data-combat-action="spark"] .etch{color:#ffb47c}
+#combat-overlay [data-combat-action="parry"] .etch{color:#a7dce9}
+@media(max-width:410px) and (max-height:730px){
+ #combat-overlay .combat-action strong .etch{display:none}
+}
+#combat-overlay .enemy-intent:is([data-intent="toll"],[data-intent="pour"]){border-color:#f09f68;color:#ffe1bc;background:#482316}
+#combat-overlay .enemy-intent[data-intent="bloom"]{color:#c3ffe4;background:#152e27;border-color:#76bda3}
+.combatants[data-fire="burn"] #enemy-art{box-shadow:0 0 0 2px #e48140,0 -7px 22px #ffa347aa}
+.combatants[data-guard="shield"] .player-combatant .combatant-art{box-shadow:0 0 0 3px #8cdcec,0 0 24px #4ccaff9c}
+.combatants[data-range="far"] .player-combatant .combatant-art{right:-9px}
+.combatants[data-realm]:not([data-realm=""])::before{background:linear-gradient(#130e0b26,#100d0b99 56%,#0d0a08ef)}
+.combatants[data-realm]:not([data-realm=""]) strong{color:#ffedc4;text-shadow:0 2px 4px #000}
+.combatants[data-realm]:not([data-realm=""]) #enemy-art{border:2px solid var(--aura)}
+#combat-overlay[data-result="won"] #enemy-art .foe,#combat-overlay[data-result="lost"] .player-combatant .likeness{opacity:.42;filter:grayscale(.85)}
+.spark-field.ember{color:#fb6932}
+.spark-field.parry{color:#8deeff}
+.spark-field:is(.heavy,.parry) .spark{width:2px;height:9px}
+.spark-field.defeat .spark{background:#e8c89f;box-shadow:none}
+.spark-field.defeat{animation:ash-fall .76s ease-in both}
+@keyframes ash-fall{to{transform:translateY(25px);opacity:0}}
+html[data-motion="on"] #combat-overlay .combatant-art.combat-defeat .combat-portrait-svg{animation:fallen .64s cubic-bezier(.5,0,.7,1) both}
+@keyframes fallen{0%{opacity:1;transform:scale(1.05)}30%{opacity:.9;transform:translateY(-3px)}100%{opacity:.42;transform:translateY(6px) scale(.9)}}
+html[data-motion="on"] .combatants[data-threat="attack"] .foe{animation:windup .34s ease-out}
+@keyframes windup{30%{transform:translateX(-4px) rotate(-4deg)}75%{transform:translateX(3px)}}
+#realm-preview{min-height:94px;margin:12px 0;padding:12px 16px;display:flex;align-items:end;border:1px solid #896948;border-radius:10px;color:#ffefcf;text-shadow:0 1px 5px #000;font:600 14px/1.5 system-ui}
+#realm-preview,.travel-fog:is([data-destination="courts"],[data-destination="kilns"],[data-destination="gardens"]) .travel-scene{
+ background:linear-gradient(transparent,#0b0a09ef),url("./assets/dominion.webp") center var(--band)/auto 301% no-repeat,#13100d;
+}
+#realm-preview{aspect-ratio:2.96;box-sizing:border-box;width:100%;max-height:210px}
+.travel-fog[data-destination="courts"]{--band:0%}
+.travel-fog[data-destination="kilns"]{--band:50%}
+.travel-fog[data-destination="gardens"]{--band:100%}
+#crown-view[hidden],#realm-preview[hidden]{display:none}
+html[data-motion="on"] #realm-preview:not([hidden]){animation:open-card .23s ease-out}
+html[data-motion="on"] #crown-view[data-realm="courts"] .mote{animation-name:snow-ash}
+@keyframes snow-ash{0%,100%{opacity:0}0%{transform:translateY(-70px)}50%{opacity:.8}100%{transform:translate(var(--drift),40px)}}
+#crown-view[data-realm="gardens"] .mote:nth-child(3n){width:6px;height:4px;border-radius:80% 10%;background:#df7597;box-shadow:none}
+#crown-view[data-realm="kilns"] .mote:nth-child(3n){width:20px;height:24px;background:radial-gradient(#ded4c765,transparent 70%);box-shadow:none}
+@media(prefers-reduced-motion:reduce){.spark-field,.motes{display:none}}
