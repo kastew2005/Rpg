@@ -468,3 +468,31 @@ assert.equal(dry.run("activeEnemy.tactics.shield"),8);
 dry.run('playerCombatAction("normal")');
 assert(dry.run("activeEnemy.hp<activeEnemy.maxHp"));
 console.log("Both garden routes, full bag, secret returns and one-time rewards passed.");
+
+// No shortcuts to victory. Start with one free point, no gear, no extra stats.
+// Each new encounter uses the previous relic. The rest of the world stays available.
+const road=boot(ruinsSave);
+road.run('passages.ruins=2;syncCrown();choosePath("ash");Math.random=()=>.4;gameTimeMinutes=480');
+for(const [key,steps,turns,slot] of [
+ ["courts","crypt bell1 bell0 bell2","parry strong normal step parry strong parry strong step normal","weapon"],
+ ["kilns","chain pump vent pump garden","normal step spark normal step parry strong parry strong","chest"],
+ ["gardens","boat moon","normal parry step normal strong parry step normal strong normal strong","amulet1"]
+]){
+ assert.equal(road.run('crownAccess("'+key+'")'),true);
+ road.run('worldState.current="'+key+'"');
+ for(const id of steps.split(" ").concat("challenge"))road.run('actInCrown(worldState.current,"'+id+'",true)');
+ for(const action of turns.split(" ")){
+  assert.equal(road.run("combatFinished"),false);
+  road.run('playerCombatAction("'+action+'")');
+ }
+ assert.equal(road.run("activeEnemy.hp"),0);
+ road.find("#combat-finish").click();
+ road.run('actInCrown(worldState.current,"claim");changeGear(0,"'+slot+'")');
+}
+const geared=boot(road.save());
+geared.run('worldState.current="forest";currentEnergy=90;currentHealth=50;startForestCombat("keykeeper");playerCombatAction("spark");playerCombatAction("parry")');
+assert.equal(geared.run("currentHealth"),52);
+assert.equal(geared.run("activeEnemy.tactics.cooldowns.spark"),0);
+geared.run('playerCombatAction("step")');
+assert.equal(geared.run("activeEnemy.tactics.shield"),4);
+console.log("Three consecutive boss victories and equipped relic effects passed.");

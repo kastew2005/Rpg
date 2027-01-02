@@ -90,3 +90,17 @@ html[data-motion="on"] #crown-view[data-realm="courts"] .mote{animation-name:sno
 #crown-view[data-realm="gardens"] .mote:nth-child(3n){width:6px;height:4px;border-radius:80% 10%;background:#df7597;box-shadow:none}
 #crown-view[data-realm="kilns"] .mote:nth-child(3n){width:20px;height:24px;background:radial-gradient(#ded4c765,transparent 70%);box-shadow:none}
 @media(prefers-reduced-motion:reduce){.spark-field,.motes{display:none}}
+#crown-journal{margin:12px 0;padding:4px 14px;background:linear-gradient(115deg,#342819,#171310);border:1px solid #8e6e45;border-radius:12px}
+#crown-journal summary{cursor:pointer;padding:13px 0;min-height:48px;color:var(--amber);font:600 16px/1.45 system-ui}
+#crown-stops article{border-top:1px solid #70553b;padding-block:12px;font:var(--reading)/1.45 system-ui}
+#crown-stops p{margin:6px 0;color:var(--quiet)}
+#crown-stops button{min-height:46px;width:100%;margin-top:5px}
+.crown-dial{display:flex;gap:6px;min-width:0}
+.crown-dial span{flex:1;padding:7px 0;border-radius:6px;background:#120f0c;border:1px solid #62533e;text-align:center;font:600 14px/1.3 system-ui;color:#b1a48f}
+.crown-dial .lit{background:#713c22;color:#ffe7c0;border-color:#ce884e}
+.crown-dial .target{border-color:#9dded7;box-shadow:inset 0 -3px #8fccc8;color:#b9ffef}
+#route-actions [data-crown] .etch{width:20px;height:20px;vertical-align:-4px;margin-right:8px}
+#crown-view[data-realm="gardens"][data-water="wheel"]:not([data-stage="3"]){filter:saturate(.6) sepia(.28)}
+#crown-view[data-realm="kilns"][data-stage="3"]{filter:saturate(.68)}
+#crown-view[data-realm="courts"][data-restored="true"]::after{background:linear-gradient(137deg,#f6d99769,transparent 58%)}
+#crown-view[data-realm="courts"][data-restored="true"] .mote{background:#ffcfda;width:6px;height:4px}

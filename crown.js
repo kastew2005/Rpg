@@ -31,10 +31,9 @@ function syncCrown(){
 }
 function crownGoal(){
  for(const key of Object.keys(crownZones)){
-  if(crownAccess(key)&&journey.crown[key].stage<3)return key;
+  if(crownAccess(key)&&!journey.crown[key].claimed)return key;
  }
- return Object.keys(crownZones).find(k=>crownAccess(k)&&!journey.crown[k].claimed)||
-  Object.keys(crownZones).find(k=>crownAccess(k)&&!journey.crown[k].secret);
+ return Object.keys(crownZones).find(k=>crownAccess(k)&&!journey.crown[k].secret);
 }
 function crownHint(){
  const key=crownGoal();
@@ -77,11 +76,27 @@ function renderCrown(key,message){
  box.replaceChildren();
  const view=document.querySelector("#crown-view");
  view.hidden=false;view.dataset.realm=key;view.dataset.stage=s.stage;
+ view.dataset.water=journey.crown.kilns.water;
+ view.dataset.restored=String(journey.crown.courts.secret);
  document.querySelector("#crown-chapter").textContent=zone.place.kicker;
  document.querySelector("#route-title").textContent=zone.place.title;
  document.querySelector("#route-note").textContent=message||zone.story(s);
  const step=document.createElement("p");step.className="crown-step";
  step.textContent=zone.objective(s);box.append(step);
+ if(s.stage===1&&key!=="gardens"){
+  const dial=document.createElement("div");
+  dial.className="crown-dial";
+  dial.setAttribute("aria-hidden","true");
+  const pressure=key==="kilns",length=pressure?6:3;
+  for(let i=0;i<length;i++){
+   const tick=document.createElement("span");
+   if(i<(pressure?s.pressure:s.notes))tick.className="lit";
+   tick.textContent=pressure?String(i+1):i<s.notes?bells[bellScore(s)[i]]:"◇";
+   if(pressure&&i===3)tick.classList.add("target");
+   dial.append(tick);
+  }
+  box.append(dial);
+ }
  if(s.stage>=2){
   const card=document.createElement("div");card.className="crown-card";
   const copy=document.createElement("span");
@@ -92,6 +107,10 @@ function renderCrown(key,message){
  for(const row of crownActions(key)){
   const b=actionRow(box,row.text,()=>actInCrown(key,row.id),row.confirm||row.id==="claim"?"primary":"secondary");
   b.dataset.crown=row.id;
+  if(window.Atlas){
+   const glyph={bell0:"spark",bell1:"parry",bell2:"courts",pump:"kilns",vent:"step",challenge:"adventures",seed:"sprig",moon:"moon",sun:"sun",shade:"hide",garden:"gardens",wheel:"settings",claim:"inventory"}[row.id];
+   if(glyph)b.prepend(window.Atlas.glyph(glyph));
+  }
  }
 }
 function crownVictory(key){
@@ -101,7 +120,7 @@ function crownVictory(key){
  currentGold+=zone.gold;updateGoldHud();awardExperience(zone.boss.xp);earnFame();
  crownRecord(key,zone.boss.name,zone.end);
  syncCrown();renderQuestJournal();
- combatLog("+"+zone.boss.xp+" опыта · "+coinsText(zone.gold)+" · доверие +1\n"+zone.end+" Забери реликвию в «Делах».");
+ combatLog("+"+zone.boss.xp+" опыта · "+coinsText(zone.gold)+" · доверие "+journey.fame+"/10\n"+zone.end+" Забери реликвию в «Делах».");
 }
 function crownIntent(e){
  const zone=crownZones[e.kind],t=e.tactics;
@@ -121,7 +140,7 @@ crownZones.courts={
  place:{title:"Пепельные Дворы",kicker:"I · СТОЛИЦА БЕЗ КОРОЛЯ",description:"На ступенях суда застыл последний караул. Из башни тянутся три обгоревшие верёвки.",details:["Склеп звонарей","Три колокола","Клинок звона"],locked:true,state:"ЗАКРЫТО",hint:"Обыщи тайник в Забытых руинах."},
  gate:"Обыщи тайник в Забытых руинах.",loot:"chimeBlade",gold:22,harvest:"Проверить походную аптечку",supply:"tonic",
  boss:{name:"Сир Велан",maxHp:34,damageMin:3,damageMax:5,xp:34},
- lesson:"Велан клянётся мёртвому королю. Сорви звон связкой или парируй удар меча. После половины здоровья он ускорится.",
+ lesson:"Велан клянётся мёртвому королю. Сорви звон связкой или парируй удар меча. При половине здоровья он ускорится.",
  end:"Велан сложил меч. Под троном открыт спуск в Старые Печи.",
  restore:old=>({first:old.first===1?1:2,notes:bounded(old.notes,2)}),
  objective:s=>["Найди вход в склеп звонарей.","Звон · "+s.notes+"/3. "+(s.notes?"Начало: "+bellScore(s).slice(0,s.notes).map(i=>bells[i]).join(" → "):"Выбери, кому отдать честь."),s.first===1?"Поминальный звон · первый удар можно парировать.":"Коронация · начнёшь с готовой связкой.",!s.claimed?"Забери меч со ступеней суда.":s.secret?"В городе снова горят окна.":"Вернись с семенем из Садов к пустому трону."][s.stage],
@@ -152,10 +171,10 @@ crownZones.kilns={
  place:{title:"Старые Печи",kicker:"II · УГОЛЬНЫЕ НИЗЫ",description:"Здесь переплавляли колокола в панцири. Последний литейщик до сих пор держит заслонку.",details:["Водяное колесо","Каналы под шахтой","Панцирь литейщика"],locked:true,state:"ЗАКРЫТО",hint:"Победи сира Велана."},
  boss:{name:"Горн Девятый",maxHp:44,damageMin:4,damageMax:6,xp:46},
  gold:30,loot:"kilnPlate",harvest:"Забрать паёк из вагонетки",supply:"stew",
- lesson:"Жар растёт каждый ход, искра даёт ещё +1. На 3 будет разлив. Отскочи от него или остуди горн связкой заранее.",
+ lesson:"Жар растёт каждый ход, искра даёт ещё +1. При жаре 3/3 отскочи от разлива. Связка сбрасывает жар до разлива.",
  end:"Остывший мастер выпустил рычаг. Подъёмник ведёт в Сады.",
  restore:old=>({pressure:bounded(old.pressure,6),water:old.water==="garden"?"garden":"wheel"}),
- objective:s=>["Спустись по цепи в затопленную штольню.","Давление "+s.pressure+"/6 · удержи стрелку на 4. Воду можно пустить только по одному руслу.",s.water==="wheel"?"Колесо вращается · бой без начального жара.":"Вода течёт к Садам · начальный жар 2/3.",!s.claimed?"Панцирь ждёт у наковальни.":s.secret?"Камера мастера открыта.":"Вернись после победы в Садах. Корни у решётки высохнут."][s.stage],
+ objective:s=>["Спустись по цепи в затопленную штольню.","Давление "+s.pressure+"/6 · удержи стрелку на 4. Выбери одно русло для воды.",s.water==="wheel"?"Колесо вращается · бой без начального жара.":"Вода течёт к Садам · начальный жар 2/3.",!s.claimed?"Забери панцирь у наковальни.":s.secret?"Камера мастера открыта.":"Вернись после победы в Садах. Корни у решётки высохнут."][s.stage],
  story:s=>["За горячим завалом гулко бьётся цепь. Один конец уходит под воду.","Насос цел. Большой вентиль подаёт три деления, малый сбрасывает два. На шестом делении предохранитель спустит весь пар.","Из решётки доносится глухое «Ещё одну отливку. И домой». Железное лицо медленно раскрывается.","Подъёмник скрипит под весом мокрых лиан. За решёткой блестит личное клеймо мастера."][s.stage],
  actions(s){
   if(!s.stage)return [{id:"chain",text:"Спуститься по цепи · 15 мин",run(){advanceGameTime(15);s.stage=1}}];
@@ -209,3 +228,27 @@ crownZones.gardens={
  },
  pattern:(s,t)=>t.fury?["ambush","volley","bloom","attack"]:["bloom","attack","crush","volley"]
 };
+
+// Keep the route visible alongside active inn orders, including any unclaimed relics.
+function renderCrownJournal(){
+ const journal=document.querySelector("#crown-journal");
+ journal.hidden=!crownAccess("courts");
+ if(journal.hidden)return;
+ const list=document.querySelector("#crown-stops"),keys=Object.keys(crownZones);
+ const won=keys.filter(k=>journey.crown[k].stage===3).length;
+ document.querySelector("#crown-count").textContent=won+" / "+keys.length;
+ list.replaceChildren();
+ for(const key of keys){
+  const zone=crownZones[key],s=journey.crown[key];
+  const row=document.createElement("article");
+  const title=document.createElement("strong"),hint=document.createElement("p");
+  title.textContent=zone.place.title;
+  hint.textContent=zone.place.locked?zone.gate:zone.objective(s);
+  row.append(title,hint);
+  if(!zone.place.locked){
+   if(s.stage===3)title.append(" · "+(s.claimed?"Победа":"Реликвия ждёт"));
+   actionRow(row,worldState.current===key?"Открыть дела":"Показать на карте",()=>guideTo(key));
+  }
+  list.append(row);
+ }
+}

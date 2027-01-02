@@ -507,6 +507,7 @@ function renderQuestJournal(){
  const activeButton=document.querySelector("#quest-tab-active"),historyButton=document.querySelector("#quest-tab-history");
  if(!list||!count||!activeButton||!historyButton)return;
  const history=questJournalView==="history",items=history?questState.history:questState.active;
+ renderCrownJournal();
  const hint=journalHint();
  document.querySelector("#journal-goal").textContent=hint;
  document.querySelector("#map-goal").textContent=hint;
@@ -1083,7 +1084,7 @@ function inspectInventorySlot(reference){
  panel.hidden=false;
  panel.classList.toggle("has-item",Boolean(item));
  if(item){
-  kicker.textContent=isEquipment?"ЭКИПИРОВКА":"ПРЕДМЕТ В СУМКЕ";
+  kicker.textContent=supplies[item.id]?.relic?"РЕЛИКВИЯ КОРОНЫ":isEquipment?"ЭКИПИРОВКА":"ПРЕДМЕТ В СУМКЕ";
   title.textContent=(item.name||"Неизвестный предмет")+(item.quantity>1?" × "+item.quantity:"");
   description.textContent=(item.description||"Выбери действие с предметом в сумке.")+(item.quantity>1?" В стопке: "+item.quantity+" шт.":"");
   const comparison=isEquipment?"":gearComparison(item);
