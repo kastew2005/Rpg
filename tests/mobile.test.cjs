@@ -361,6 +361,10 @@ async function run(){
   assert.equal(await page.innerText("#crown-count"),"3 / 3");
   assert.equal(await page.locator("#crown-stops article").count(),3);
   await size("crown journal");
+  await page.setViewportSize({width:320,height:568});
+  await size("compact crown journal");
+  await tap("#investigation-unread");
+  assert(await page.isHidden("#investigation-unread"));
   await page.reload();
   assert.equal((await data()).journey.crown.courts.secret,true);
   await page.addInitScript(()=>localStorage.setItem("ashes-kingdom-save-v1","{broken"));

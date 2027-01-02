@@ -104,3 +104,8 @@ html[data-motion="on"] #crown-view[data-realm="courts"] .mote{animation-name:sno
 #crown-view[data-realm="kilns"][data-stage="3"]{filter:saturate(.68)}
 #crown-view[data-realm="courts"][data-restored="true"]::after{background:linear-gradient(137deg,#f6d99769,transparent 58%)}
 #crown-view[data-realm="courts"][data-restored="true"] .mote{background:#ffcfda;width:6px;height:4px}
+#screen-investigation .investigation-header>*{min-width:0;max-width:100%}
+#investigation-unread{white-space:normal;overflow-wrap:anywhere;line-height:1.4;min-height:46px;box-sizing:border-box}
+@media(max-width:600px){
+ #investigation-unread{width:100%;flex:1 1 100%;font-size:15px}
+}
