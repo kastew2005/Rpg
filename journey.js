@@ -3,7 +3,7 @@ const journey={};
 const bounded=(value,max=1e9)=>Number.isSafeInteger(value)&&value>=0&&value<=max?value:0;
 function loadJourney(raw){
  const data=raw&&typeof raw==="object"?raw:{};
- loadExpedition(data);
+ loadExpedition(data);loadCrown(data.crown);
  journey.fame=bounded(data.fame,10);
  journey.drills={aim:data.drills?.aim===true,pick:data.drills?.pick===true,guard:data.drills?.guard===true};
  journey.stored=Array.isArray(data.stored)?data.stored.filter(i=>i&&typeof i.id==="string"&&i.quantity>0).slice(0,6):[];
@@ -38,6 +38,7 @@ function nextObjective(){
  if(journey.depth)return "ruins";
  if(completedOrder("inn-estate")&&!journey.ending)return "tavern";
  const order=orders.find(o=>orderReady(o,activeOrder(o.id)))||orders.find(o=>activeOrder(o.id));
+ if(!order&&crownGoal())return crownGoal();
  if(!order)return orders.every(o=>completedOrder(o.id))?"quests":"tavern";
  const step=activeOrder(order.id).objectives.find(o=>!o.done)?.id;
  if(step==="order")return worldState.ruinsUnlocked?"ruins":worldState.forestSearched?"forest":"camp";
@@ -79,10 +80,18 @@ function paintGuide(){
  if(!button)return;
  const goal=nextObjective(),target=mapTarget(goal);
  button.textContent=target&&worldState.current!==target?"На карте · "+worldLocations[target].title:
- ({quests:"История заданий",board:"К доске связей",camp:"Показать лагерь",forest:"В чащу",ruins:"Осмотреть руины",gremlinLair:"К логову",tavern:"В таверну",home:"Домой",merchant:"К продавцу",buyer:"К скупщику"})[goal];
+ (crownZones[goal]?"Открыть · "+worldLocations[goal].title:({quests:"История заданий",board:"К доске связей",camp:"Показать лагерь",forest:"В чащу",ruins:"Осмотреть руины",gremlinLair:"К логову",tavern:"В таверну",home:"Домой",merchant:"К продавцу",buyer:"К скупщику"})[goal]);
  document.querySelectorAll(".map-pin").forEach(pin=>{
   const key=pin.dataset.location;
-  const marker=key===target?"◆":pin.disabled?"":routes[key]&&passages[key]!==2?"?":key==="forest"&&!worldState.forestSearched?"+":key!=="city"?"!":"";
+  let marker="";
+  if(key===target)marker="◆";
+  else if(!worldLocations[key].locked){
+   const chapter=journey.crown[key];
+   if(chapter)marker=chapter.stage===3?(chapter.claimed?"✓":"+"):(chapter.stage===2?"!":"?");
+   else if(routes[key]&&passages[key]!==2)marker="?";
+   else if(key==="forest"&&!worldState.forestSearched)marker="+";
+   else if(key!=="city")marker="!";
+  }
   pin.dataset.mark=marker;
   pin.setAttribute("aria-label",worldLocations[key].title+" · "+routeStatus(key)+(marker==="◆"?" · цель":""));
  });
@@ -348,6 +357,7 @@ function awakenWarden(){
  startForestCombat("warden");
 }
 const honors=[
+ ["dawn","Первый звон · верни жизнь в Пепельные Дворы",()=>journey.crown.courts.secret],
  ["vault","Вынеси угольную печать из погреба",()=>journey.vaultWon],
  ["trade","Первая покупка",()=>journey.bought],
  ["rest","Свой угол · купи кровать",()=>worldState.hasBed],

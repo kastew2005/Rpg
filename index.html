@@ -11,9 +11,10 @@
   <link rel="apple-touch-icon" href="./assets/app-icon.svg">
   <link rel="stylesheet" href="./styles.css?v=full-combat-screen-1">
   <link rel="stylesheet" href="./polish.css?v=2">
-  <link rel="stylesheet" href="./scenery.css?v=47">
+  <link rel="stylesheet" href="./scenery.css?v=48">
   <link rel="stylesheet" href="./atlas.css?v=1">
-  <link rel="stylesheet" href="./mobile.css?v=47">
+  <link rel="stylesheet" href="./mobile.css?v=48">
+  <link rel="stylesheet" href="./crown.css?v=48">
 </head>
 <body>
   <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
@@ -195,6 +196,9 @@
        <div class="map-canvas">
         <img class="kingdom-map" src="./assets/realm.webp" width="1440" height="960" alt="Старинная иллюстрированная карта приграничных земель: Златобор, Дремучий лес, Серый хребет и забытые руины" decoding="async" fetchpriority="high">
         <svg class="map-route" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path id="journey-line" vector-effect="non-scaling-stroke"/></svg>
+        <button class="map-pin royal-pin is-locked" type="button" data-location="courts" style="--x:49%;--y:16%"><span class="pin-symbol"></span><span class="pin-label">Дворы</span></button>
+        <button class="map-pin royal-pin is-locked" type="button" data-location="kilns" style="--x:21%;--y:18%"><span class="pin-symbol"></span><span class="pin-label">Печи</span></button>
+        <button class="map-pin royal-pin is-locked" type="button" data-location="gardens" style="--x:33%;--y:80%"><span class="pin-symbol"></span><span class="pin-label">Сады</span></button>
         <button class="map-pin city-pin is-selected" type="button" data-location="city" style="--x:51%;--y:46%" aria-label="Златобор, доступно"><span class="pin-symbol">⌂</span><span class="pin-label">Златобор</span></button>
         <button class="map-pin forest-pin" type="button" data-location="forest" style="--x:18%;--y:51%" aria-label="Дремучий лес, доступно"><span class="pin-symbol">♣</span><span class="pin-label">Дремучий лес</span></button>
         <button class="map-pin ruins-pin is-locked" type="button" data-location="ruins" style="--x:79%;--y:69%" aria-label="Забытые руины, закрыто" disabled><span class="pin-symbol">?</span><span class="pin-label">Закрыто</span></button>
@@ -206,6 +210,7 @@
         <div id="map-overlay-note" role="status">Выбери место на карте</div>
         <button id="map-zoom" type="button" aria-controls="map-frame" aria-pressed="false">Увеличить</button>
       </div>
+      <div id="realm-preview" hidden></div>
       <button class="travel-button" id="travel-button" type="button" hidden><span id="travel-label">В путь</span><b aria-hidden="true">➜</b></button>
       <button type="button" class="ui-button" id="open-here" hidden></button>
       <button class="location-action" id="location-action" type="button" hidden>Исследовать</button>
@@ -266,6 +271,7 @@
         </section>
       </div>
       <div class="adventures-away" id="adventures-away" hidden>
+        <div id="crown-view" class="vista" data-scene="crown" hidden><span id="crown-chapter"></span></div>
         <h3 id="route-title"></h3>
         <p id="route-note" role="status"></p>
         <div id="route-actions"></div>
@@ -348,7 +354,7 @@
     <section class="game-screen investigation-screen" id="screen-investigation" data-screen-panel="investigation" aria-labelledby="investigation-title" hidden>
       <header class="investigation-header">
         <div><p class="eyebrow">ПАМЯТЬ О ПУТИ</p><h2 id="investigation-title">Журнал</h2><p class="investigation-intro">Задания, события, заметки и материалы расследований — всё в одном месте.</p></div>
-        <button type="button" class="investigation-unread" id="investigation-unread" hidden>Новые записи: <b>0</b> · отметить прочитанными</button>
+        <button type="button" class="investigation-unread" id="investigation-unread" hidden>Отметить прочитанными · <b>0</b></button>
       </header>
       <p class="trail-note" id="journal-goal"></p>
       <div class="investigation-tabs" role="group" aria-label="Разделы журнала">
@@ -363,6 +369,10 @@
       <section class="investigation-pane" data-investigation-pane="honors" hidden><div class="journey-list" id="honor-list"></div></section>
       <section class="investigation-pane" data-investigation-pane="codex" hidden><h3>Люди, земли и находки</h3><div id="codex-list" class="journey-list"></div></section>
       <section class="investigation-pane" data-investigation-pane="quests" hidden>
+      <details id="crown-journal" hidden>
+       <summary>Дорога короны · победы <span id="crown-count"></span></summary>
+       <div id="crown-stops"></div>
+      </details>
       <section class="quest-journal" aria-labelledby="quest-journal-title">
         <div class="quest-journal-heading"><div><p class="eyebrow">ПАМЯТЬ О ПУТИ</p><h3 id="quest-journal-title">Журнал заданий</h3></div><span class="quest-count"><b id="quest-active-count">0</b> активных</span></div>
         <div class="quest-journal-tabs" role="group" aria-label="Раздел журнала заданий">
@@ -474,14 +484,15 @@
   </section>
   <div class="travel-fog" id="travel-fog" aria-hidden="true"><div class="travel-scene"><div class="travel-horizon"></div><div class="travel-trees"></div><div class="travel-trail"></div><div class="travel-particles"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div><div class="travel-fog-copy"><span class="travel-compass">✦</span><p>Путь сквозь туман</p><small id="travel-destination">Королевство меняется вокруг тебя…</small><div class="travel-progress"><i></i></div></div></div>
   </div>
-  <script src="./atlas.js?v=1" defer></script>
+  <script src="./atlas.js?v=48" defer></script>
   <script src="./scenery.js?v=2" defer></script>
-  <script src="./activities.js?v=47" defer></script>
-  <script src="./expedition.js?v=47" defer></script>
-  <script src="./journey.js?v=47" defer></script>
-  <script src="./tactics.js?v=47" defer></script>
-  <script src="./app.js?v=47" defer></script>
+  <script src="./activities.js?v=48" defer></script>
+  <script src="./expedition.js?v=48" defer></script>
+  <script src="./crown.js?v=48" defer></script>
+  <script src="./journey.js?v=48" defer></script>
+  <script src="./tactics.js?v=48" defer></script>
+  <script src="./app.js?v=48" defer></script>
   <script src="./investigation.js?v=2" defer></script>
-  <script src="./mobile.js?v=47" defer></script>
+  <script src="./mobile.js?v=48" defer></script>
 </body>
 </html>

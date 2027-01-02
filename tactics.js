@@ -1,6 +1,7 @@
 // One action, one enemy response and one save boundary for every turn.
 // Timers count future turns during which an action is unavailable.
 const maneuvers={
+ ...crownMoves,
  attack:{name:"Удар",answer:"парируй",factor:1,parry:true},
  prepare:{name:"Замах",answer:"готовь связку",factor:0},
  crush:{name:"Пролом",answer:"отскочи",factor:2.4},
@@ -30,10 +31,11 @@ function restoreTactics(raw={}){
  for(const key of ["step","parry","spark","hide",...raceProgression[selectedRace].abilities.map(a=>a.id)]){
   cooldowns[key]=bounded(raw?.cooldowns?.[key],5);
  }
- return {cooldowns,far:raw?.far===true,open:raw?.open===true,burn:bounded(raw?.burn,3),
+ return {cooldowns,heat:bounded(raw?.heat,3),far:raw?.far===true,open:raw?.open===true,burn:bounded(raw?.burn,3),
   shield:bounded(raw?.shield,15),fury:raw?.fury===true,phaseTurn:bounded(raw?.phaseTurn)};
 }
 function nextMove(enemy){
+ if(crownZones[enemy.kind])return crownIntent(enemy);
  const t=enemy.tactics;
  if(enemy.kind==="warden"&&enemy.hp<=enemy.maxHp/2&&!t.fury){
   t.fury=true;t.phaseTurn=0;
@@ -59,8 +61,14 @@ function counterHint(e,m){
  const t=e.tactics,cd=t.cooldowns;
  if(currentEnergy<ENERGY_COMBAT_COST)return "нет сил";
  if(m.factor&&hiddenTurns)return "ты скрыт";
+ if(e.intent==="bloom"){
+  if(t.burn)return "бутоны горят";
+  if(t.far)return "сделай выпад";
+  return !cd.spark&&currentMana>=12?m.answer:"лечение до 8";
+ }
+ if(e.intent==="toll"&&t.open&&!t.far)return m.answer;
  if(e.intent==="attack"&&!cd.parry)return m.answer;
- if(["attack","ambush","crush"].includes(e.intent)&&!cd.step)return "отскочи";
+ if(["attack","ambush","crush","pour"].includes(e.intent)&&!cd.step)return "отскочи";
  if(e.intent==="volley"&&t.far)return "сделай выпад";
  if(e.intent==="mend"&&t.burn)return "огонь сорвёт зов";
  if(["mend","ward","flare"].includes(e.intent)&&t.open&&!t.far)return "связка";
@@ -103,11 +111,16 @@ function syncTactics(){
  if(!activeEnemy||combatFinished)return;
  const e=activeEnemy,t=e.tactics;
  describeMove();
+ const arena=document.querySelector(".combatants");
+ arena.dataset.fire=t.burn?"burn":"";
+ arena.dataset.guard=t.shield?"shield":"";
+ arena.dataset.range=t.far?"far":"near";
  const state=[t.far?"Вдали":"Вблизи"];
  if(!t.open&&!t.burn&&!hiddenTurns&&!t.shield){
   if(e.kind==="thornStalker")state.push("Слабость к огню");
   if(e.kind==="keykeeper")state.push("Контрудар +2");
  }
+ if(e.kind==="kilns")state.push("Жар "+t.heat+"/3");
  if(t.open)state.push("Связка");
  if(t.burn)state.push("Горение "+t.burn);
  if(t.shield)state.push("Щит "+t.shield);
@@ -150,11 +163,24 @@ function startTurn(action){
  for(const key of Object.keys(t.cooldowns))if(t.cooldowns[key])t.cooldowns[key]--;
  return true;
 }
+function showTechnique(action){
+ if(document.documentElement?.dataset.motion!=="on"||document.hidden)return;
+ const player=document.querySelector(".player-combatant .combatant-art");
+ const moves={
+  normal:["translateX(-14px)","translateX(0)"],
+  strong:["translateX(6px)","translateX(-22px)","translateX(0)"],
+  step:["translateX(15px) scale(.84)","translateX(0)"],
+  parry:["scale(1.13)","scale(1)"]
+ };
+ if(moves[action])player.animate?.({transform:moves[action]},{duration:action==="strong"?390:260,easing:"ease-out"});
+ if(action==="spark"||action==="parry")window.AshesArt?.burst(player,action==="spark"?"ember":action);
+}
 function playerCombatAction(action){
  if(!activeEnemy||combatFinished)return;
  if(action.startsWith("ability:"))return useCombatAbility(action.slice(8));
  if(!["normal","strong","parry","step","spark","hide"].includes(action)||!startTurn(action))return;
  const t=activeEnemy.tactics;
+ showTechnique(action);
  let message;
  if(action==="normal"||action==="strong"){
   const hit=strikePreview(action,false);
@@ -170,9 +196,10 @@ function playerCombatAction(action){
   currentMana-=12;
   t.cooldowns.spark=pathRank("ash")>=3?1:2;
   t.burn=pathRank("ash")>=2?3:2;
-  message="Искра · −"+hitEnemy(firePower(),"magic");
+  message="Искра · −"+hitEnemy(firePower(),"ember");
  }else if(action==="step"){
   t.cooldowns.step=2;t.far=true;
+  if(wears("kilnPlate"))t.shield=Math.max(4,t.shield);
   message="Отскок";
  }else if(action==="parry"){
   t.cooldowns.parry=1;
@@ -186,6 +213,11 @@ function playerCombatAction(action){
 }
 function answerMove(action,burning){
  const e=activeEnemy,t=e.tactics,m=maneuvers[e.intent];
+ if(e.intent==="bloom"){
+  if(burning||action==="lunge")return "Бутоны осыпались";
+  const n=Math.min(8,e.maxHp-e.hp);e.hp+=n;
+  return n?"Корни лечат · +"+n:"Бутоны раскрылись";
+ }
  if(e.intent==="mend"){
   if(burning||action==="finish")return "Зов сорван";
   const n=Math.min(5,e.maxHp-e.hp);e.hp+=n;
@@ -194,13 +226,15 @@ function answerMove(action,burning){
  if(e.intent==="ward")return "Заслон опущен";
  if(e.intent==="prepare")return "Враг замахнулся";
  if(action==="parry"&&m.parry){
-  t.open=true;t.far=false;t.shield=pathPower("watch");
+  if(wears("chimeBlade")){t.cooldowns.spark=0;currentMana=Math.min(maximumMana,currentMana+4)}
+  t.open=true;t.far=false;t.shield=Math.max(t.shield,pathPower("watch"));
   const damage=hitEnemy(2+(e.kind==="keykeeper"?2:0)+(pathRank("watch")>=2?2:0),"heavy");
   return "Ответ −"+damage+" · связка";
  }
+ if(e.intent==="toll"&&action==="finish")return "Колокол смолк";
  if(e.intent==="flare"&&action==="finish")return "Взрыв сорван";
  if(e.intent==="volley"&&action==="lunge")return "Шипы прошли мимо";
- if(action==="step"&&["crush","attack","ambush"].includes(e.intent))return "Враг промахнулся";
+ if(action==="step"&&["crush","attack","ambush","pour"].includes(e.intent))return "Враг промахнулся";
  if(hiddenTurns>0){hiddenTurns--;return "Враг потерял след"}
  if(action==="hide"&&Math.random()>=.5)return "Ушёл незамеченным";
  if(Math.random()<Math.min(.5,getSkillLevel("dodge")*.04))return "Уклонение";
@@ -218,7 +252,11 @@ function resolveRound(message,action){
  const e=activeEnemy,t=e.tactics;
  const burning=t.burn>0;
  if(e.hp>0&&burning&&action!=="spark"){
-  t.burn--;message+=" · огонь −"+hitEnemy(2,"magic");
+  t.burn--;message+=" · огонь −"+hitEnemy(2,"ember");
+  if(wears("roseHeart")&&currentHealth<maximumHealth){
+   const hp=Math.min(2,maximumHealth-currentHealth);
+   currentHealth+=hp;message+=" · +"+hp+" ОЗ";
+  }
  }
  let reply="";
  if(e.hp>0)reply=answerMove(action,burning);
@@ -232,6 +270,9 @@ function resolveRound(message,action){
  }
  updateHealthHud();updateManaHud();
  if(e.hp<=0||currentHealth<=0){finishCombat(e.hp<=0);return}
+ if(e.kind==="kilns"){
+  t.heat=e.intent==="pour"||action==="finish"?0:Math.min(3,t.heat+(action==="spark"?2:1));
+ }
  advanceEnemyIntent();
  combatRound++;
  document.querySelector("#combat-round").textContent="ХОД "+combatRound;
@@ -273,6 +314,7 @@ function renderPaths(){
   const rank=pathRank(key);
   const card=document.createElement("article");
   const button=actionRow(card,name+" · "+rank+(points?"  ＋":""),()=>choosePath(key));
+  if(window.Atlas)button.prepend(window.Atlas.glyph(key));
   button.dataset.path=key;button.disabled=!points;
   for(const [i,effect] of [first,second,third].entries()){
    const note=document.createElement("p");
