@@ -14,9 +14,13 @@
   create.classList.toggle("primary",!create.disabled);
   byId("retry-save").hidden=!saveBlocked;
   summary.classList.toggle("save-error",saveBlocked);
+  const portrait=byId("resume-portrait");
+  portrait.hidden=!hasHero||saveBlocked;
+  portrait.dataset.face=byId("hero-avatar-art").dataset.face||"human";
+  create.hidden=hasHero&&!saveBlocked;
   summary.textContent=saveBlocked
    ? byId("save-status").textContent+" Новый герой не заменит эти данные."
-   : hasHero ? [byId("hero-display-name").textContent,"ур. "+characterLevel,worldLocations[worldState.current].title].join(" · ")+" — единственный слот занят."
+   : hasHero ? [byId("hero-display-name").textContent,byId("hero-display-race").textContent,"ур. "+characterLevel].join(" · ")+"\n"+worldLocations[worldState.current].title
    : "Создай героя и начни путь в Златоборе.";
   window.scrollTo({top:0,behavior:"instant"});
   (saveBlocked?byId("retry-save"):hasHero?resume:create).focus({preventScroll:true});
@@ -43,9 +47,9 @@
  byId("title-settings").onclick=openSettings;
  byId("settings-open-button").onclick=openSettings;
  byId("return-title").onclick=()=>{settings.close();mainMenu()};
- const prefs=[["nav-sound","ashes-nav-sound"],["large-text","ashes-large-text"],["scene-motion","ashes-motion"]];
+ const prefs=[["show-marks","ashes-map-marks"],["nav-sound","ashes-nav-sound"],["large-text","ashes-large-text"],["scene-motion","ashes-motion"]];
  const unsaved=new Set();
- const updateSize=()=>document.documentElement.classList.toggle("large-type",byId("large-text").checked);
+ const updateSize=()=>{document.documentElement.classList.toggle("large-type",byId("large-text").checked);document.documentElement.classList.toggle("no-marks",!byId("show-marks").checked)};
  for(const [id,key] of prefs){
   const control=byId(id);
   try{
@@ -75,8 +79,11 @@ window.TavernUI=(()=>{
  const choices=document.getElementById("choices");
  const scroller=talk.querySelector(".talk-scroll");
  let history=[];
- function show(name,id,text,next){
-  speaker.replaceChildren(witnessPortrait(id),document.createTextNode(name));
+ function show(name,id,text,next,options=[]){
+  const portrait=witnessPortrait(id)||window.Atlas?.glyph(id);
+  speaker.textContent="";
+  if(portrait)speaker.append(portrait);
+  speaker.append(document.createTextNode(name));
   reply.textContent=text;
   choices.replaceChildren();
   function choice(button,primary=false){
@@ -88,7 +95,14 @@ window.TavernUI=(()=>{
    choices.append(option);
   }
   if(next)choice(next,true);
-  document.querySelectorAll(".investigation-witnesses button:enabled").forEach(button=>choice(button));
+  for(const [label,respond] of options){
+   const option=document.createElement("button");
+   option.type="button";option.className="ui-button";option.textContent=label;
+   option.addEventListener("click",respond,{once:true});choices.append(option);
+  }
+  document.querySelectorAll(".investigation-witnesses button:enabled").forEach(button=>{
+   if(button.dataset.speaker!==id)choice(button);
+  });
   transcript.open=false;
   transcript.hidden=!history.length;
   lines.replaceChildren(...history.map(entry=>{
@@ -104,9 +118,7 @@ window.TavernUI=(()=>{
   scroller.scrollTop=0;
   scroller.focus({preventScroll:true});
  }
- talk.addEventListener("close",()=>{
-  document.getElementById("innkeeper")?.focus({preventScroll:true});
- });
+
  return {show,reset(){history=[]}};
 })();
 
@@ -144,3 +156,4 @@ window.showArrival=()=>{
   if(panel.open)panel.close();
  });
 };
+bindGuide();

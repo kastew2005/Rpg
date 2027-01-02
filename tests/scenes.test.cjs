@@ -16,7 +16,7 @@ function check(){
     const image=find("#preload-"+name);
     assert(image.complete && image.naturalWidth===1086 && image.naturalHeight===478,name+" panorama");
    }
-   for(const name of ["heroes","figures","foes","loot","realm","locals"]){
+   for(const name of ["heroes","figures","foes","loot","realm","locals","dominion","regalia","foundry"]){
     assert(find("#preload-"+name).naturalWidth>0,name+" artwork");
    }
    const positions=selector=>new Set([...document.querySelectorAll(selector)].map(el=>getComputedStyle(el).backgroundPosition));
@@ -43,12 +43,17 @@ function check(){
    find("#map-zoom").click();
    assert(frame.scrollLeft===0,"zoom reset");
    find('[data-screen="inventory"]').click();
+   assert(!find("#bag-page").hidden && find("#gear-page").hidden,"bag opens first");
+   find("#gear-tab").click();
+   assert(find("#bag-page").hidden && !find("#gear-page").hidden,"gear view");
    assert(find(".figure").offsetHeight>100,"inventory figure");
    assert(document.querySelectorAll(".equipment-slot-icon .etch").length===8,"equipment glyphs");
    const sheet=document.createElement("div");
    for(const id of Object.keys(forestItems))sheet.append(createItemTexture(id));
    document.body.append(sheet);
    assert(positions(".loot").size===15,"loot and coins");
+   assert(positions(".regalia").size===3,"three relics");
+   assert(positions(".provision").size===10,"ten supplies");
    sheet.remove();
    find('[data-screen="map"]').click();
    find('[data-location="forest"]').click();
@@ -63,7 +68,7 @@ function check(){
    find("#choices button").click();
    assert(!find("#transcript").hidden,"conversation history");
    assert(document.querySelectorAll(".investigation-witnesses .local-portrait").length===3,"witness conversations");
-   find("#choices button:not(.primary)").click();
+   [...document.querySelectorAll("#choices button")].find(b=>b.textContent==="Поговорить: Старожил").click();
    assert(find("#speaker").textContent==="Старожил","source speaker");
    find("#talk").close();
    assert(find(".witness-heading .local-portrait"),"source attribution");
@@ -89,7 +94,7 @@ function check(){
  });
 }
 try{
- const preload=["city","forest","tavern","heroes","figures","foes","loot","realm","locals"].map(name=>'<img hidden id="preload-'+name+'" src="./assets/'+name+'.webp">').join("");
+ const preload=["city","forest","tavern","heroes","figures","foes","loot","realm","locals","dominion","regalia","foundry"].map(name=>'<img hidden id="preload-'+name+'" src="./assets/'+name+'.webp">').join("");
  const source=fs.readFileSync("index.html","utf8");
  fs.writeFileSync(file,source.replace("</body>",preload+"<script>document.addEventListener('DOMContentLoaded',"+check.toString()+")</script></body>"),{flag:"wx"});
  for(const width of [390,1280]){

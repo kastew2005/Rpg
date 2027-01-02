@@ -80,7 +80,7 @@ const raceProgression={
   ]
  }
 };
-let progressionState={skills:{},abilities:{}};
+let progressionState={skills:{},abilities:{},paths:{}};
 const nameInput=document.querySelector("#character-name");
 const cards=[...document.querySelectorAll(".race-card")];
 const details=document.querySelector("#race-details");
@@ -94,23 +94,23 @@ function updateHeroAvatar(raceKey){
 function fillList(id,items){const list=document.getElementById(id);list.replaceChildren(...items.map(item=>{const li=document.createElement("li");li.textContent=item;return li;}));}
 function updateStart(){const validName=nameInput.value.trim().length>=2;startArea.hidden=!selectedRace;if(selectedRace){document.querySelector("#start-caption").textContent=validName?`ТВОЯ ИСТОРИЯ ЖДЁТ, ${nameInput.value.trim().toLocaleUpperCase("ru-RU")}`:"ВВЕДИ ИМЯ, ЧТОБЫ НАЧАТЬ";}}
 function selectRace(key){const race=races[key];if(!race)return;selectedRace=key;cards.forEach(card=>card.setAttribute("aria-pressed",String(card.dataset.race===key)));document.querySelector("#details-kicker").textContent=race.kicker;document.querySelector("#details-title").textContent=race.name;document.querySelector("#race-lore").textContent=race.lore;fillList("race-abilities",race.abilities);fillList("race-pros",race.pros);fillList("race-cons",race.cons);details.hidden=false;updateStart();
-  // iOS Safari/PWA may calculate scroll position before the reveal animation
-  // has finished changing the panel's geometry. Scroll after that layout settles.
-  const reduceMotion=(document.documentElement?.dataset.motion==="off"||window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-  window.setTimeout(()=>{
+  // Scroll once before the next paint. A late scroll can move Start under a touch.
+  window.requestAnimationFrame(()=>{
     if(selectedRace!==key||!document.querySelector("#game-menu").hidden||document.querySelector("#play-view").hidden)return;
-    const top=details.getBoundingClientRect().top+(window.scrollY||document.documentElement.scrollTop)-18;
-    window.scrollTo({top:Math.max(0,top),behavior:reduceMotion?"auto":"smooth"});
-  },420);}
+    const reduceMotion=document.documentElement.dataset.motion==="off"||window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    details.scrollIntoView({block:"start",behavior:reduceMotion?"instant":"smooth"});
+  });
+}
 cards.forEach(card=>card.addEventListener("click",()=>selectRace(card.dataset.race)));
 nameInput.addEventListener("input",()=>{nameInput.value=nameInput.value.replace(/[<>]/g,"");updateStart();});
-startButton.addEventListener("click",()=>{if(!document.querySelector("#game-menu").hidden)return;if(saveBlocked){setSaveStatus("Нельзя создать героя поверх повреждённого сохранения. Сначала восстанови или экспортируй исходные данные.",true);return;}if(!selectedRace)return;if(nameInput.value.trim().length<2){nameInput.focus();nameInput.setAttribute("aria-invalid","true");document.querySelector("#name-hint").textContent="Сначала введи имя персонажа (минимум 2 символа).";return;}nameInput.removeAttribute("aria-invalid");document.querySelector("#name-hint").textContent="От 2 до 20 символов. Имя можно будет увидеть в игровом мире.";const race=races[selectedRace];document.querySelector("#hero-display-name").textContent=nameInput.value.trim();document.querySelector("#hero-display-race").textContent=race.name;updateHeroAvatar(selectedRace);document.querySelector(".creation-shell").hidden=true;document.querySelector("#game-menu").hidden=false;saveGame();window.showArrival?.();document.title="Пепел королевства — "+nameInput.value.trim();window.scrollTo({top:0,behavior:"instant"});});
+startButton.addEventListener("click",()=>{if(!document.querySelector("#game-menu").hidden)return;if(saveBlocked){setSaveStatus("Нельзя создать героя поверх повреждённого сохранения. Сначала восстанови или экспортируй исходные данные.",true);return;}if(!selectedRace)return;if(nameInput.value.trim().length<2){nameInput.focus();nameInput.setAttribute("aria-invalid","true");document.querySelector("#name-hint").textContent="Сначала введи имя персонажа (минимум 2 символа).";return;}nameInput.removeAttribute("aria-invalid");document.querySelector("#name-hint").textContent="От 2 до 20 символов. Имя можно будет увидеть в игровом мире.";const race=races[selectedRace];document.querySelector("#hero-display-name").textContent=nameInput.value.trim();document.querySelector("#hero-display-race").textContent=race.name;updateHeroAvatar(selectedRace);document.querySelector(".creation-shell").hidden=true;document.querySelector("#game-menu").hidden=false;journey.lesson=1;showLesson();saveGame();window.showArrival?.();document.title="Пепел королевства — "+nameInput.value.trim();window.scrollTo({top:0,behavior:"instant"});});
 if("serviceWorker" in navigator&&location.protocol!=="file:"){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=full-combat-screen-1").catch(error=>console.warn("PWA cache registration failed:",error)));}
 
 
 /* World map: location discovery and key-gated progression */
-const worldState={selected:"city",current:"city",forestSearched:false,keyFound:false,ruinsUnlocked:false,keykeeperKeyFound:false};
+const worldState={hasBed:false,selected:"city",current:"city",forestSearched:false,keyFound:false,ruinsUnlocked:false,keykeeperKeyFound:false};
 const worldLocations={
+  ...Object.fromEntries(Object.entries(crownZones).map(([id,z])=>[id,z.place])),
   city:{kicker:"ЦЕНТРАЛЬНЫЙ ГОРОД",title:"Златобор",state:"ДОСТУПНО",description:"Главный город приграничья. За каменными стенами расположились рынок, торговые ряды, кузницы и постоялые дворы. Здесь можно встретить торговцев, купцов и других жителей королевства.",details:["Рынок и лавки","Торговцы и купцы","Городские улицы"],hint:"Безопасное место, где начинается твоё путешествие.",action:"",locked:false},
   forest:{kicker:"ПЕРВАЯ ЗОНА ДЛЯ ИССЛЕДОВАНИЯ",title:"Дремучий лес",state:"ДОСТУПНО",description:"Неподалёку от Златобора начинается густая чаща. Среди деревьев скрываются гоблины и другая мелкая нечисть. В глубине леса можно отыскать старый железный ключ, оставленный прежними путниками.",details:["Слабые гоблины","Заброшенный лагерь","Поиск старого ключа"],hint:"Осмотри заброшенный лагерь в чаще. Там может найтись то, что откроет дорогу дальше.",action:"Обыскать заброшенный лагерь",locked:false},
   ruins:{kicker:"ЗЕМЛИ ЗА ТУМАНОМ",title:"Забытые руины",state:"ЗАКРЫТО",description:"Старые руины скрыты плотным туманом. Говорят, за древними воротами остались ценные находки, но путь туда преграждает запертая каменная дверь.",details:["Более опасные противники","Редкая добыча","Древние сооружения"],hint:"Найди ключ в Дремучем лесу, чтобы открыть путь к руинам.",action:"",locked:true},
@@ -128,8 +128,12 @@ const locationAction=document.querySelector("#location-action");
 function renderLocation(key){
  const place=worldLocations[key];if(!place)return;
  worldState.selected=key;
+ const preview=document.querySelector("#realm-preview");
+ preview.hidden=!crownZones[key];preview.dataset.realm=key;
+ preview.textContent=crownZones[key]?place.title+" · "+place.kicker:"";
  window.AshesArt?.route(worldState.current,key);
  document.querySelector("#current-location-name").textContent=worldLocations[worldState.current].title;
+ document.querySelector("#map-overlay-note").textContent=place.locked?place.hint:place.title+" · "+routeStatus(key);
  const travelButton=document.querySelector("#travel-button");
  travelButton.hidden=key===worldState.current||place.locked;
  document.querySelector("#travel-label").textContent="В путь · "+place.title+" · 30 мин";
@@ -165,10 +169,10 @@ travelButton.addEventListener("click",()=>{
  document.querySelector("#travel-destination").textContent="Направление: "+worldLocations[destination].title;
  fog.classList.remove("is-arriving");fog.classList.add("is-active");
  window.setTimeout(()=>{
-  worldState.current=destination;
+  worldState.current=destination;journey.eventUsed=false;
   window.resetAdventureView?.();
   advanceGameTime(30);
-  renderLocation(destination);
+  renderLocation(destination);refreshOrders();renderQuestJournal();
   document.querySelector("#current-location-name").textContent=worldLocations[destination].title;
   fog.classList.add("is-arriving");
   window.setTimeout(()=>{fog.classList.remove("is-active","is-arriving");isTravelling=false;travelButton.disabled=false;travelButton.removeAttribute("aria-busy");saveGame();},650);
@@ -188,7 +192,7 @@ locationAction.addEventListener("click",()=>{
  ruinsPin.disabled=false;ruinsPin.classList.remove("is-locked");ruinsPin.setAttribute("aria-label","Забытые руины, открыто");window.Atlas?.pin(ruinsPin);ruinsPin.querySelector(".pin-label").textContent="Забытые руины";
  document.querySelector("#fog-ruins")?.classList.add("is-cleared");
  document.querySelector("#map-overlay-note").innerHTML="<span>✦</span> Найден ключ — новая область открыта";
- renderLocation("forest");
+ renderLocation("forest");paintGuide();
  window.AshesArt?.burst(ruinsPin,"defeat");
 });
 document.querySelector("#open-here").addEventListener("click",()=>{
@@ -228,7 +232,7 @@ const itemStackLimits={...Object.fromEntries(Object.entries(supplies).map(([id,i
 let currentGold=0;
 function updateGoldHud(){
  const purse=document.querySelector(".gold-purse strong");
- if(purse)purse.innerHTML=currentGold+' <em>золота</em>';
+ if(purse)purse.innerHTML=currentGold+' <em>'+coinsText(currentGold).split(" ")[1]+'</em>';
 }
 function normalizeInventoryStacks(items){
  const normalized=Array(50).fill(null);
@@ -303,6 +307,7 @@ function updateEnergyHud(){
  if(activeEnemy&&!combatFinished){
   const exit=document.querySelector("#combat-finish");
   exit.hidden=!exhausted;
+  syncTactics();
   exit.textContent=exhausted?"Нет сил · Отступить без награды":"Продолжить";
  }
 }
@@ -347,7 +352,13 @@ function refreshProgressionVitals(){
  currentEnergy=Math.min(maximumEnergy,currentEnergy+energyGain);
  updateHealthHud();updateManaHud();updateEnergyHud();
 }
+function abilityPreview(ability,rank){
+ const healing=ability.type==="heal",step=healing?3:2;
+ const value=level=>(ability.power+(level-1)*step)+(ability.type==="drain"?" и лечение "+(2+level):"")+" · "+(ability.mana+(level-1)*2)+" маны";
+ return (healing?"Лечение ":"Базовый урон ")+value(Math.max(1,rank))+(rank>0&&rank<3?" → "+value(rank+1):"");
+}
 function renderCharacterProgression(){
+ renderPaths();renderDrills();
  const data=raceProgression[selectedRace];if(!data)return;
  const stats=attackStats("normal");
  document.querySelector("#gear-stats").textContent="Обычный удар · "+stats.damage(0)+"–"+stats.damage(2)+" урона · "+Math.round(stats.chance*100)+"% попадания · Защита "+gearDefense()+" · "+(inventoryState.equipment.weapon?.name||"Без оружия");
@@ -356,17 +367,17 @@ function renderCharacterProgression(){
  updateLevelDisplay();
  const levelGate=document.querySelector("#progression-level-gate");
  if(levelGate){
-  levelGate.hidden=characterLevel>=25;
-  levelGate.querySelector("strong").textContent="Мастерство · с 25 уровня";
-  levelGate.querySelector("p").textContent="До открытия навыков и способностей осталось "+Math.max(0,experienceAtLevel(25)-totalExperience)+" XP. Траты не снижают уровень.";
+  levelGate.hidden=characterLevel>=2;
+  levelGate.querySelector("strong").textContent="Мастерство · с 2 уровня";
+  levelGate.querySelector("p").textContent="До открытия навыков и способностей осталось "+Math.max(0,experienceAtLevel(2)-totalExperience)+" XP. Траты не снижают уровень.";
  }
- const progressionLocked=characterLevel<25;
+ const progressionLocked=characterLevel<2;
  const skills=document.querySelector("#character-skills");skills.replaceChildren();
  data.skills.forEach(skill=>{
-  const level=progressionState.skills[skill.id]||0,cost=[150,300,550,850,1300][level]||0,max=5;
+  const level=progressionState.skills[skill.id]||0,cost=[12,30,65,125,240][level]||0,max=5;
   const card=document.createElement("article");card.className="progression-card";
   const top=document.createElement("div");top.className="progression-card-top";
-  const name=document.createElement("h4");name.textContent=skill.name;
+  const name=document.createElement("h4");name.textContent=skill.name;if(window.Atlas)name.prepend(window.Atlas.glyph(skill.effect));
   const rank=document.createElement("span");rank.className="progression-rank";rank.textContent="УРОВЕНЬ "+level+" / "+max;
   top.append(name,rank);
   const desc=document.createElement("p");desc.textContent=skill.description;
@@ -374,46 +385,53 @@ function renderCharacterProgression(){
   const fill=document.createElement("span");fill.style.width=(level/max*100)+"%";track.append(fill);
   const action=document.createElement("button");action.type="button";action.className="progression-buy-button";
   action.disabled=progressionLocked||level>=max||experiencePoints<cost;
-  action.textContent=progressionLocked?"С 25 уровня":level>=max?"Максимальный уровень":"Улучшить · "+cost+" XP";
+  action.textContent=progressionLocked?"С 2 уровня · "+cost+" XP":level>=max?"Максимальный уровень":"Улучшить · "+cost+" XP";
   action.addEventListener("click",()=>upgradeCharacterSkill(skill.id));
   card.append(top,desc,track,action);skills.append(card);
  });
  const abilities=document.querySelector("#character-abilities");abilities.replaceChildren();
  data.abilities.forEach(ability=>{
-  const level=getAbilityLevel(ability.id),unlocked=level>0,cost=unlocked?([0,900,1200][level]||0):(["human_lunge","elf_arrow","dwarf_hammer","orc_cleave","dark_slash","demon_pulse"].includes(ability.id)?700:900);
+  const level=getAbilityLevel(ability.id),unlocked=level>0,cost=[20,55,120][level]||0;
   const card=document.createElement("article");card.className="progression-card ability-card"+(unlocked?" is-unlocked":"");
   const top=document.createElement("div");top.className="progression-card-top";
-  const name=document.createElement("h4");name.textContent=ability.name;
+  const name=document.createElement("h4");name.textContent=ability.name;if(window.Atlas)name.prepend(window.Atlas.glyph(ability.type));
   const rank=document.createElement("span");rank.className="progression-rank";rank.textContent=unlocked?"УРОВЕНЬ "+level+" / 3":"НЕ ИЗУЧЕНА";
   top.append(name,rank);
-  const desc=document.createElement("p");desc.textContent=ability.description+" Расход маны: "+ability.mana+".";
+  const desc=document.createElement("p");desc.textContent=ability.description+" "+abilityPreview(ability,level);
   const track=document.createElement("div");track.className="progression-level-track";
   const fill=document.createElement("span");fill.style.width=(level/3*100)+"%";track.append(fill);
   const action=document.createElement("button");action.type="button";action.className="progression-buy-button ability-buy-button";
   action.disabled=progressionLocked||level>=3||experiencePoints<cost;
-  action.textContent=progressionLocked?"С 25 уровня":level>=3?"Максимальный уровень":(unlocked?"Улучшить":"Изучить")+" · "+cost+" XP";
+  action.textContent=progressionLocked?"С 2 уровня · "+cost+" XP":level>=3?"Максимальный уровень":(unlocked?"Улучшить":"Изучить")+" · "+cost+" XP";
   action.addEventListener("click",()=>purchaseCharacterAbility(ability.id));
   card.append(top,desc,track,action);abilities.append(card);
  });
 }
 function upgradeCharacterSkill(id){
- if(characterLevel<25)return;
+ if(characterLevel<2)return;
  const skill=raceProgression[selectedRace]?.skills.find(entry=>entry.id===id);if(!skill)return;
  const level=progressionState.skills[id]||0;if(level>=5)return;
- const cost=[150,300,550,850,1300][level]||0;if(experiencePoints<cost)return;
+ const cost=[12,30,65,125,240][level]||0;if(experiencePoints<cost)return;
  experiencePoints-=cost;progressionState.skills[id]=level+1;
  refreshProgressionVitals();renderCharacterProgression();updateForestStatus();scheduleSave();
+ showUpgrade(skill.name,level+1,cost);
 }
 function purchaseCharacterAbility(id){
- if(characterLevel<25)return;
+ if(characterLevel<2)return;
  const ability=raceProgression[selectedRace]?.abilities.find(entry=>entry.id===id);if(!ability)return;
  const level=getAbilityLevel(id);if(level>=3)return;
- const cost=level?([0,900,1200][level]||0):(["human_lunge","elf_arrow","dwarf_hammer","orc_cleave","dark_slash","demon_pulse"].includes(ability.id)?700:900);if(experiencePoints<cost)return;
+ const cost=[20,55,120][level]||0;if(experiencePoints<cost)return;
  experiencePoints-=cost;progressionState.abilities[id]=level+1;
  renderCharacterProgression();updateForestStatus();scheduleSave();
+ showUpgrade(ability.name,level+1,cost);
+}
+function showUpgrade(name,rank,cost){
+ const message=document.querySelector("#upgrade-result");
+ message.hidden=false;message.textContent=name+" · уровень "+rank+" · потрачено "+cost+" XP";
+ window.actionMessage?.(message);
 }
 function renderCombatAbilities(){
- const actions=document.querySelector("#combat-actions");
+ const actions=document.querySelector("#combat-extra");
  actions.querySelector(".racial-combat-actions")?.remove();
  const data=raceProgression[selectedRace];if(!data)return;
  const learned=data.abilities.filter(ability=>getAbilityLevel(ability.id)>0);
@@ -424,8 +442,9 @@ function renderCombatAbilities(){
   const button=document.createElement("button");button.type="button";button.className="combat-action racial-ability-action";
   button.dataset.mana=String(cost);
   button.disabled=currentMana<cost||currentEnergy<ENERGY_COMBAT_COST;
-  const title=document.createElement("strong");title.textContent=ability.name+" · ур. "+level;
+  const title=document.createElement("strong");title.textContent=ability.name+" · ур. "+level;if(window.Atlas)title.prepend(window.Atlas.glyph(ability.type));
   const note=document.createElement("small");note.textContent="Расход маны: "+cost+" · "+(ability.type==="heal"?"восстановление":ability.type==="drain"?"урон и лечение":"особая атака");
+  button.dataset.skill=ability.id;button.dataset.hint=note.textContent;
   button.append(title,note);button.addEventListener("click",()=>playerCombatAction("ability:"+ability.id));group.append(button);
  });
  actions.append(group);
@@ -435,8 +454,10 @@ function useCombatAbility(id){
  const ability=raceProgression[selectedRace]?.abilities.find(entry=>entry.id===id);if(!ability)return;
  const level=getAbilityLevel(id);if(!level)return;
  const cost=ability.mana+(level-1)*2;if(currentMana<cost){combatLog("Недостаточно маны для этой способности.");return;}
- if(!spendEnergy(ENERGY_COMBAT_COST,"combat"))return;
- advanceGameTime(1);
+ if(ability.type==="heal"&&currentHealth===maximumHealth){combatLog("Здоровье уже полное.");return}
+ if(!startTurn(id))return;
+ showTechnique("spark");
+ activeEnemy.tactics.cooldowns[id]=2;
  const beforeHealing=currentHealth;
  currentMana-=cost;let message=ability.name+"!";
  if(ability.type==="damage"||ability.type==="drain"){
@@ -454,13 +475,7 @@ function useCombatAbility(id){
   if(ability.manaRestore){const restored=Math.min(maximumMana-currentMana,ability.manaRestore);currentMana+=restored;message+=" Мана: +"+restored+".";}
  }
  if(currentHealth>beforeHealing)playCombatEffect(".player-combatant .combatant-art","heal","+"+(currentHealth-beforeHealing)+" HP");
- updateManaHud();updateHealthHud();renderCombatVitals();
- if(activeEnemy.hp<=0){combatLog(message);finishCombat(true);return;}
- enemyTurn();
- if(currentHealth<=0){combatLog(message+" "+document.querySelector("#combat-log").textContent);return;}
- message+=" "+document.querySelector("#combat-log").textContent;
- combatLog(message);combatRound++;document.querySelector("#combat-round").textContent="ХОД "+combatRound;
- renderCombatVitals();updateForestStatus();renderCombatAbilities();saveGame();
+ resolveRound(message,"ability");
 }
 function updateHealthHud(){
  const value=document.querySelector("#health-value");
@@ -492,9 +507,11 @@ function renderQuestJournal(){
  const activeButton=document.querySelector("#quest-tab-active"),historyButton=document.querySelector("#quest-tab-history");
  if(!list||!count||!activeButton||!historyButton)return;
  const history=questJournalView==="history",items=history?questState.history:questState.active;
+ renderCrownJournal();
  const hint=journalHint();
  document.querySelector("#journal-goal").textContent=hint;
  document.querySelector("#map-goal").textContent=hint;
+ paintGuide();
  count.textContent=String(questState.active.length);
  activeButton.classList.toggle("is-active",!history);historyButton.classList.toggle("is-active",history);
  activeButton.setAttribute("aria-pressed",String(!history));historyButton.setAttribute("aria-pressed",String(history));
@@ -544,8 +561,10 @@ let saveAvailable=true;
 let saveBlocked=false;
 let saveTimer=0;
 function collectSaveData(){
+ checkHonors();
  return {
   version:1,
+  journey,
   savedAt:Date.now(),
   character:{
    name:document.querySelector("#hero-display-name").textContent,
@@ -566,6 +585,7 @@ function collectSaveData(){
   world:{
    selected:worldState.selected,
    current:worldState.current,
+   hasBed:worldState.hasBed,
    passages:{...passages},
    searchReadyAt,
    forestSearched:worldState.forestSearched,
@@ -576,7 +596,7 @@ function collectSaveData(){
   combat:activeEnemy&&!combatFinished?{
    kind:activeEnemy.kind,hp:activeEnemy.hp,nightBoosted:activeEnemy.nightBoosted,
    intent:activeEnemy.intent,intentKnown:activeEnemy.intentKnown,
-   enemyActionCount:activeEnemy.enemyActionCount,round:combatRound,hiddenTurns
+   enemyActionCount:activeEnemy.enemyActionCount,round:combatRound,hiddenTurns,tactics:activeEnemy.tactics,vault:activeEnemy.vault
   }:null,
   quests:questState
  };
@@ -631,6 +651,7 @@ function restoreGame(){
   setSaveStatus("Сохранение содержит некорректное имя — запись заблокирована",true);
   return false;
  }
+ loadJourney(saved.journey);
  selectedRace=saved.character.race;
  nameInput.value=name;
  cards.forEach(card=>card.setAttribute("aria-pressed",String(card.dataset.race===selectedRace)));
@@ -646,6 +667,7 @@ function restoreGame(){
  progressionState=normalizeProgression(saved.progression);
  totalExperience=Number.isFinite(saved.totalExperience)?Math.max(0,Math.floor(saved.totalExperience)):Math.max(0,Math.floor(Number(saved.experience)||0));
  characterLevel=calculateCharacterLevel(totalExperience);
+ restorePaths(saved.progression?.paths);
  refreshProgressionVitals();
  currentMana=Number.isFinite(saved.mana)?Math.max(0,Math.min(maximumMana,Math.floor(saved.mana))):maximumMana;
  currentEnergy=Number.isFinite(saved.energy)?Math.max(0,Math.min(maximumEnergy,Math.floor(saved.energy))):maximumEnergy;
@@ -665,6 +687,7 @@ function restoreGame(){
  }
  refreshProgressionVitals();updateManaHud();updateHealthHud();updateGoldHud();updateEnergyHud();
  const world=saved.world||{};
+ worldState.hasBed=world.hasBed===true;
  for(const key of Object.keys(routes)){
   const stage=world.passages?.[key];
   passages[key]=stage===1||stage===2?stage:0;
@@ -688,7 +711,8 @@ function restoreGame(){
   forest.details=["Слабые гоблины","Заброшенный лагерь обыскан","Найден старый железный ключ"];
   forest.hint="Ключ найден! Туман рассеивается, и путь к Забытым руинам открыт.";forest.action="";
  }
- const validLocations=["city","forest","ruins","gremlinLair"];
+ syncCrown();
+ const validLocations=Object.keys(worldLocations).filter(k=>!worldLocations[k].locked);
  const current=validLocations.includes(world.current)?world.current:"city";
  worldState.current=(current==="ruins"&&!worldState.ruinsUnlocked)||(current==="gremlinLair"&&!worldState.keykeeperKeyFound)?"city":current;
  const selected=validLocations.includes(world.selected)?world.selected:worldState.current;
@@ -697,7 +721,9 @@ function restoreGame(){
  if(window.AshesInvestigation)window.AshesInvestigation.setGameTime(gameDay,gameTimeMinutes);
  // A defeated player may have closed the page before pressing Continue.
  if(currentHealth===0)currentHealth=1;
- else if(saved.combat&&(worldState.current==="forest"||routes[worldState.current]?.enemy===saved.combat.kind))startForestCombat(saved.combat.kind,saved.combat);
+ else if(saved.combat&&saved.combat.kind===worldState.current&&journey.crown[worldState.current]?.stage===2)startForestCombat(saved.combat.kind,saved.combat);
+ else if(saved.combat?.vault===true)startForestCombat(saved.combat.kind,saved.combat,true);
+ else if(saved.combat&&(worldState.current==="forest"||routes[worldState.current]?.enemy===saved.combat.kind||(worldState.current==="ruins"&&!journey.warden&&saved.combat.kind==="warden")))startForestCombat(saved.combat.kind,saved.combat);
  setSaveStatus("Сохранение загружено");
  return true;
 }
@@ -726,9 +752,9 @@ if(locationDetailsToggle&&locationDetailsPanel){
 /* City destinations and tavern actions. */
 const cityPlaces={
  buyer:{kicker:"ТОРГОВЫЕ РЯДЫ",title:"Скупщик",description:"Скупщик осмотрит твои находки и предложит цену за каждый предмет. Выбери вещь из сумки, чтобы продать одну штуку или всю стопку.",actions:[]},
- merchant:{kicker:"ГОРОДСКАЯ ЛАВКА",title:"Продавец",description:"Нажми на товар, чтобы купить одну вещь. Снаряжение надевается в сумке. Броня снижает входящий урон, но враг всегда наносит хотя бы 1.",actions:[]},
+ merchant:{kicker:"ГОРОДСКАЯ ЛАВКА",title:"Продавец",description:"Выбери товар, чтобы сравнить снаряжение или узнать свойства вещи. Покупку нужно подтвердить.",actions:[]},
  tavern:{kicker:"ТЁПЛЫЙ ОЧАГ ЗЛАТОБОРА",title:"Таверна",description:"Здесь путники отдыхают после дороги, восстанавливают ману, обмениваются слухами и берут поручения у местных жителей.",actions:["mana","rumor","quest"]},
- home:{kicker:"ЛИЧНОЕ ЖИЛИЩЕ",title:"Дом",description:"На полу постелен тёплый тюфяк. Восемь часов сна возвращают до 15 здоровья, 35 энергии и 10 маны. Дом безопасен: во время сна никто не нападёт.",actions:["sleep"]}
+ home:{kicker:"ЛИЧНОЕ ЖИЛИЩЕ",title:"Дом",description:"Здесь безопасно. Сон на полу бесплатный. Кровать покупается один раз и сокращает отдых на два часа.",actions:["sleep"]}
 };
 const cityAdventure=document.querySelector("#city-adventures");
 const adventuresAway=document.querySelector("#adventures-away");
@@ -742,6 +768,7 @@ function showPlaceFeedback(message){
 }
 function renderBuyerInventory(){
  const actions=document.querySelector("#place-actions");actions.replaceChildren();
+ tradeActions(actions,"buyer");
  const heading=document.createElement("p");heading.className="buyer-inventory-heading";heading.textContent="ТВОИ ПРЕДМЕТЫ";actions.append(heading);
  const list=document.createElement("div");list.className="buyer-inventory-list";
  inventoryState.items.forEach((item,index)=>{
@@ -772,18 +799,21 @@ function renderBuyerInventory(){
  }
 }
 let buyerSelectedIndex=-1;
-function sellBuyerItem(all){
+function sellBuyerItem(all,confirmed=false){
  const item=inventoryState.items[buyerSelectedIndex];if(!item||!cityReady())return;
- if((item.id==="charm"||item.id==="seal")&&!window.confirm("Продать «"+item.name+"»? В тайнике второго такого предмета нет."))return;
- if(all&&item.quantity>1&&!window.confirm("Продать всю стопку «"+item.name+"» × "+item.quantity+"?"))return;
+ const unique=supplies[item.id]?.relic||item.id==="charm"||item.id==="seal";
+ if(!confirmed&&(unique||(all&&item.quantity>1))){
+  return requestChoice({title:item.name,item:item.id,text:unique?"В тайнике второго такого предмета нет.":"Продать всю стопку из "+item.quantity+" шт.?",accept:"Продать",danger:true},
+   ()=>{if(inventoryState.items[buyerSelectedIndex]===item)sellBuyerItem(all,true)});
+ }
  const count=all?(item.quantity||1):1;
  const unitValue=Math.max(0,Math.round((item.value||0)*(1+getSkillLevel("trade")*.1)));
  const earned=count*unitValue;
  currentGold+=earned;
  if(count>=(item.quantity||1))inventoryState.items[buyerSelectedIndex]=null;
  else item.quantity-=count;
- updateGoldHud();scheduleSave();renderBuyerInventory();renderInventory();
- showPlaceFeedback("Продано: "+item.name+" × "+count+". Получено "+earned+" золота.");
+ updateGoldHud();saveGame();renderBuyerInventory();renderInventory();
+ showPlaceFeedback("Продано: "+item.name+" × "+count+". +"+coinsText(earned)+".");
 }
 function renderTavernInvestigationSummary(actions){
  const investigation=window.AshesInvestigation;
@@ -826,10 +856,11 @@ function renderTavernWitnessButtons(actions){
   button.type="button";button.className="place-action-button secondary";
   const heard=snapshot.dialogueFlags["tavern_witness_"+witness.key]===true;
   button.textContent=heard?witness.name+" — уже поговорили":"Поговорить: "+witness.name;
-  button.disabled=heard;
+  button.dataset.speaker=witness.sourceId;
+  if(heard)button.textContent="Ещё раз · "+witness.name;
   button.addEventListener("click",()=>{
    const current=investigation.getSnapshot();
-   if(current.dialogueFlags["tavern_witness_"+witness.key])return;
+   if(current.dialogueFlags["tavern_witness_"+witness.key])return witnessTalk(witness);
    if(!investigation.setFlag("tavern_witness_"+witness.key,true))return window.TavernUI.show(witness.name,witness.sourceId,"Журнал недоступен. Сначала восстанови его из резервной копии.");
    investigation.addSource({id:witness.sourceId,title:witness.source,description:witness.sourceDescription});
    investigation.addRumor({id:witness.rumorId,title:witness.rumorTitle,description:witness.rumorDescription,sourceId:witness.sourceId,status:"unverified"});
@@ -840,7 +871,7 @@ function renderTavernWitnessButtons(actions){
    if(hasOld&&hasWorker)investigation.addContradiction("rumor-family-left-voluntarily","rumor-family-forced-out","Два свидетеля по-разному описывают отъезд прежней семьи: добровольный отъезд или вынужденное изгнание.");
    renderTavernInvestigationSummary(actions);
    renderTavernWitnessButtons(actions);
-   window.TavernUI.show(witness.name,witness.sourceId,witness.dialogue);
+   witnessTalk(witness);
   });
   button.prepend(witnessPortrait(witness.sourceId));
   panel.append(button);
@@ -888,25 +919,11 @@ function openCityPlace(key){
  placeFeedback.hidden=true;placeFeedback.textContent="";
  const actions=document.querySelector("#place-actions");actions.replaceChildren();
  const previousTavernScene=placeDetail.querySelector(".tavern-interior");if(previousTavernScene)previousTavernScene.remove();
+ window.TavernUI?.reset();
  if(key==="tavern")actions.before(createTavernInterior());
  if(key==="merchant"){renderShop(actions);return;}
  if(key==="buyer"){buyerSelectedIndex=-1;renderBuyerInventory();return;}
- if(key==="home"){
-  const note=document.createElement("small");note.className="tavern-energy-note";note.textContent="Сон на полу · 8 игровых часов";
-  const sleepButton=document.createElement("button");sleepButton.type="button";sleepButton.className="place-action-button";sleepButton.textContent="Лечь спать";
-  sleepButton.addEventListener("click",()=>{
-   if(worldState.current!=="city"||document.querySelector("#combat-overlay").hidden===false){showPlaceFeedback("Сейчас здесь нельзя безопасно уснуть.");return;}
-   if(!window.confirm("Лечь спать на полу на 8 игровых часов? Дом безопасен, время перейдёт вперёд."))return;
-   advanceGameTime(480,{skipEnergyRegen:true});
-   const healed=Math.min(15,maximumHealth-currentHealth);
-   const energyRestored=Math.min(35,maximumEnergy-currentEnergy);
-   const manaRestored=Math.min(10,maximumMana-currentMana);
-   currentHealth+=healed;currentEnergy+=energyRestored;currentMana+=manaRestored;
-   updateHealthHud();updateEnergyHud();updateManaHud();scheduleSave();
-   showPlaceFeedback("Ты проспал 8 часов на полу. Восстановлено: "+healed+" здоровья, "+energyRestored+" энергии и "+manaRestored+" маны. В доме было безопасно.");
-  });
-  actions.append(note,sleepButton);return;
- }
+ if(key==="home"){renderHome();return;}
  if(key==="tavern"){
   const energyButton=document.createElement("button");
   energyButton.type="button";energyButton.id="tavern-energy-button";energyButton.className="place-action-button";
@@ -925,13 +942,19 @@ function openCityPlace(key){
    currentMana=maximumMana;updateManaHud();scheduleSave();showPlaceFeedback("Ты отдохнул у очага. Запас маны полностью восстановлен.");
   });
   const rumorButton=document.createElement("button");
-  window.TavernUI.reset();
   rumorButton.id="innkeeper";
   rumorButton.type="button";rumorButton.className="place-action-button secondary";
   const keeperFlags=window.AshesInvestigation?.getSnapshot().dialogueFlags;
   rumorButton.textContent=keeperFlags?.tavern_keeper_greeted&&!keeperFlags.tavern_estate_first_question
    ?"Расспросить о старом поместье":"Поговорить с хозяином таверны";
-  const speak=(line,next)=>window.TavernUI.show("Хозяин таверны","source-tavern-keeper",line,next);
+  const speak=(line,next)=>window.TavernUI.show("Хозяин таверны","source-tavern-keeper",line,next,next?[]:[
+   ["Что мне делать дальше?",()=>{refreshOrders();window.TavernUI.show("Хозяин таверны","source-tavern-keeper",journalHint());}],
+   ["Посмотреть поручения",()=>{
+    document.getElementById("talk").close();
+    const board=document.querySelector(".inn-board");board.open=true;renderOrders();
+    window.requestAnimationFrame(()=>board.scrollIntoView({block:"start"}));
+   }]
+  ]);
   rumorButton.addEventListener("click",()=>{
    const investigation=window.AshesInvestigation;
    if(!investigation){showPlaceFeedback("Сейчас не удаётся открыть записи расследования. Попробуй позже.");return;}
@@ -959,7 +982,10 @@ function openCityPlace(key){
   const list=document.createElement("div");list.id="inn-orders";
   jobs.append(label,list);actions.append(jobs);
   jobs.addEventListener("toggle",()=>{if(jobs.open)renderOrders()});
-  actionRow(actions,"Приготовить настой · 2 травы и 1 ягода",brewTonic);
+  const kitchen=document.createElement("details");kitchen.className="inn-board";
+  const title=document.createElement("summary");title.textContent="Кухня и настои";
+  const recipesPanel=document.createElement("div");recipesPanel.id="recipes";recipesPanel.className="journey-list";
+  kitchen.append(title,recipesPanel);actions.append(kitchen);renderRecipes();
   renderTavernInvestigationSummary(actions);
   renderTavernWitnessButtons(actions);
   updateEnergyHud();
@@ -968,11 +994,12 @@ function openCityPlace(key){
 function renderAdventuresLocation(){
  const inCity=worldState.current==="city";
  const inForest=worldState.current==="forest";
+ renderFieldOptions();
  cityAdventure.hidden=!inCity;
  document.querySelector("#forest-adventures").hidden=!inForest;
  adventuresAway.hidden=inCity||inForest;
  if(!adventuresAway.hidden)renderPassage();
- if(inCity)renderOrders();
+ if(inCity){renderOrders();refreshShop();renderRecipes();renderStorage();if(!placeDetail.hidden&&document.querySelector("#talk-buyer"))renderBuyerInventory();}
  document.querySelector("#adventure-location-name").textContent=worldLocations[worldState.current].title;
  if(!inCity){placeDetail.hidden=true;placeGrid.hidden=false;}
  updateForestStatus();
@@ -990,10 +1017,25 @@ function getInventoryCapacity(){
  const backpack=inventoryState.equipment.backpack;
  return backpack&&Number.isInteger(backpack.capacity)?Math.max(10,Math.min(50,backpack.capacity)):10;
 }
+function inventoryPage(gear){
+ document.querySelector("#bag-page").hidden=gear;
+ document.querySelector("#gear-page").hidden=!gear;
+ document.querySelector("#bag-tab").setAttribute("aria-pressed",String(!gear));
+ document.querySelector("#gear-tab").setAttribute("aria-pressed",String(gear));
+ document.querySelector("#item-inspection").hidden=true;
+}
+for(const [id,gear] of [["#bag-tab",false],["#gear-tab",true]]){
+ document.querySelector(id).addEventListener("click",()=>{
+  inventoryState.selected=null;
+  inventoryPage(gear);
+  renderInventory();
+ });
+}
 function renderInventory(){
  const raceKey=Object.prototype.hasOwnProperty.call(races,selectedRace)?selectedRace:"human";
  const race=races[raceKey];
  document.querySelector("#inventory-character-race").textContent=race.name;
+ document.querySelector("#loadout-stats").textContent="Защита "+gearDefense()+" · Урон оружия +"+(inventoryState.equipment.weapon?.damage||0);
  document.querySelector("#screen-inventory").dataset.race=raceKey;
  document.querySelector(".figure").setAttribute("aria-label",race.name+" во весь рост");
  document.querySelector("#inventory-character-name").textContent=document.querySelector("#hero-display-name").textContent||"Путник";
@@ -1038,11 +1080,15 @@ function inspectInventorySlot(reference){
  const kicker=document.querySelector("#inspection-kicker");
  const icon=document.querySelector("#inspection-icon");
  const panel=document.querySelector("#item-inspection");
+ inventoryPage(isEquipment);
+ panel.hidden=false;
  panel.classList.toggle("has-item",Boolean(item));
  if(item){
-  kicker.textContent=isEquipment?"ЭКИПИРОВКА":"ПРЕДМЕТ В СУМКЕ";
+  kicker.textContent=supplies[item.id]?.relic?"РЕЛИКВИЯ КОРОНЫ":isEquipment?"ЭКИПИРОВКА":"ПРЕДМЕТ В СУМКЕ";
   title.textContent=(item.name||"Неизвестный предмет")+(item.quantity>1?" × "+item.quantity:"");
   description.textContent=(item.description||"Выбери действие с предметом в сумке.")+(item.quantity>1?" В стопке: "+item.quantity+" шт.":"");
+  const comparison=isEquipment?"":gearComparison(item);
+  if(comparison&&comparison!==item.description)description.textContent=comparison+". "+description.textContent;
   icon.replaceChildren(createItemTexture(item.id));
  }else{
   kicker.textContent=isEquipment?"СЛОТ ЭКИПИРОВКИ":"ЯЧЕЙКА СУМКИ";
@@ -1061,6 +1107,10 @@ function inspectInventorySlot(reference){
    const wrong=item.race&&item.race!==selectedRace;
    const button=actionRow(actions,wrong?"Для другой расы":"Снарядить · "+equipmentLabels[slot],()=>changeGear(Number(key),slot));
    button.disabled=!!wrong;
+  }
+  if(["remedy","stew","focus"].includes(item.id)){
+   const block=item.id==="remedy"&&diseaseRemainingMs<=0?"Нет недуга":item.id==="focus"&&journey.focus?"Отвар уже действует":item.id==="stew"&&currentEnergy>=maximumEnergy?"Энергия полная":"";
+   actionRow(actions,block||"Использовать",()=>useProvision(Number(key))).disabled=!!block;
   }
   if(item.combatHeal>0){
    const heal=actionRow(actions,currentHealth>=maximumHealth?"Здоровье полное":"Использовать · +"+Math.min(maximumHealth-currentHealth,item.combatHeal)+" здоровья",()=>{
@@ -1107,7 +1157,15 @@ function makeSprite(classes){
  sprite.setAttribute("aria-hidden","true");
  return sprite;
 }
+const foundryIcons=["cap","vest","leggings","boots","pack","remedy","tonic","stew","focus","coalSeal"];
 function createItemTexture(itemId){
+ if(foundryIcons.includes(itemId)){
+  const icon=makeSprite("item-texture provision");icon.dataset.provision=itemId;return icon;
+ }
+ if(supplies[itemId]?.relic){
+  const sprite=makeSprite("item-texture regalia");
+  sprite.dataset.relic=itemId;return sprite;
+ }
  if(Object.hasOwn(supplies,itemId)&&window.Atlas){
   const icon=window.Atlas.glyph(supplies[itemId].glyph||supplies[itemId].slot);
   icon.classList.add("supply-icon");return icon;
@@ -1119,6 +1177,7 @@ function createItemTexture(itemId){
 function createCreatureTexture(kind){
  const sprite=makeSprite("combat-portrait-svg foe");
  sprite.dataset.foe=kind;
+ if(kind==="warden"&&activeEnemy?.vault)sprite.dataset.king="true";
  return sprite;
 }
 function createHeroCombatPortrait(){
@@ -1189,18 +1248,26 @@ function maybeForestEncounter(){
  return false;
 }
 function triggerForestRandomEvent(){
- if(Math.random()>=0.20)return false;
- if(Math.random()<0.5){
+ const kind=drawEvent();
+ if(!kind)return false;
+ if(kind!=="merchant"&&kind!=="chest")return resolveEvent(kind);
+ const find=document.querySelector("#last-find");
+ const prefix=find.hidden?"":find.textContent+"\n\n";
+ if(kind==="merchant"){
   const price=8;
-  const accepted=window.confirm("Из тумана выходит странствующий торговец.\n\n«Путник, у меня есть осколок чар. Отдам за "+price+" золотых. Купишь?»\n\nТвоё золото: "+currentGold);
-  if(!accepted){setForestFeedback("Странствующий торговец пожал плечами и растворился среди деревьев.");return true;}
-  if(currentGold<price){setForestFeedback("Торговец покачал головой: золота недостаточно. Он ушёл дальше по тропе.");return true;}
-  if(!addForestItem("enchantedShard",1)){setForestFeedback("Торговец готов продать осколок, но в сумке нет свободного места.");return true;}
-  currentGold-=price;updateGoldHud();scheduleSave();
-  setForestFeedback("Сделка состоялась: ты купил осколок чар за "+price+" золотых.");return true;
+  const issue=currentGold<price?"Не хватает монет: "+(price-currentGold):!bagFits("enchantedShard")?"Нет места в сумке":"";
+  requestChoice({title:"Странствующий торговец",text:prefix+"«Путник, купишь осколок чар?»\nУ тебя "+coinsText(currentGold)+".",item:"enchantedShard",accept:"Купить · "+coinsText(price),issue,decline:"Уйти"},()=>{
+   if(currentGold<price||!addForestItem("enchantedShard",1))return setForestFeedback("Сделка отменена. Проверь золото и место в сумке.");
+   currentGold-=price;updateGoldHud();saveGame();
+   setForestFeedback("Получен осколок чар. Осталось "+coinsText(currentGold)+".");
+  },()=>setForestFeedback("Торговец растворился среди деревьев."));
+ }else{
+  requestChoice({title:"Зачарованный сундук",text:prefix+"В корнях поваленного дерева что-то мерцает.",accept:"Открыть сундук",decline:"Пройти мимо"},
+   openForestChest,()=>setForestFeedback("Ты оставил сундук нетронутым."));
  }
- const open=window.confirm("В корнях поваленного дерева мерцает зачарованный сундук.\n\nОткрыть его?");
- if(!open){setForestFeedback("Ты оставил зачарованный сундук нетронутым.");return true;}
+ return true;
+}
+function openForestChest(){
  if(Math.random()<0.65){
   if(addForestItem("enchantedShard",1))setForestFeedback("Сундук открылся с тихим звоном. Внутри лежал осколок чар!");
   else{currentGold+=6;updateGoldHud();setForestFeedback("Осколок не поместился в сумку. Ты забрал 6 золотых из сундука.");}
@@ -1220,10 +1287,12 @@ function refreshSearch(){
  const waiting=left>0&&left<=SEARCH_DELAY;
  if(!waiting)searchReadyAt=0;
  searchButtons.forEach(button=>button.disabled=waiting);
+ document.querySelectorAll("#forest-options button").forEach(button=>button.disabled=waiting);
  const meter=document.querySelector("#search-rest progress");
+ meter.hidden=!waiting;
  meter.max=SEARCH_DELAY;
  meter.value=waiting?SEARCH_DELAY-left:SEARCH_DELAY;
- document.querySelector("#search-time").textContent=waiting?"До поиска "+Math.ceil(left/1000)+" с":"Можно искать";
+ document.querySelector("#search-time").textContent=waiting?"До поиска "+Math.ceil(left/1000)+" с":"Поиск · 5 энергии · отдых 5 с";
  if(waiting)searchTimer=window.setTimeout(refreshSearch,(left-1)%1000+1);
  return waiting;
 }
@@ -1237,17 +1306,19 @@ function gatherForest(itemKey){
  if(refreshSearch())return;
  if(worldState.current!=="forest"||document.querySelector("#combat-overlay").hidden===false)return;
  if(currentEnergy<ENERGY_ACTION_COST){spendEnergy(ENERGY_ACTION_COST,"forest");return;}
- const amount=1+(Math.random()<Math.min(.7,.24+getSkillLevel("gather")*.05)?1:0);
+ const amount=1+(Math.random()<Math.min(.7,.24+getSkillLevel("gather")*.05+(journey.drills.pick?0.08:0))?1:0);
  const added=addForestItem(itemKey,amount);
  if(!added){setForestFeedback("В сумке нет свободного места. Освободи ячейку, прежде чем собирать находки.");return;}
  if(!spendEnergy(ENERGY_ACTION_COST,"forest"))return;
  startSearchRest();
  advanceGameTime(10);
  window.AshesArt?.burst(document.querySelector('[data-gather="'+itemKey+'"]'),"gather");
- if(maybeForestEncounter())return;
- if(triggerForestRandomEvent())return;
- const message="Ты нашёл: "+forestItems[itemKey].name+(added>1?" × "+added:"")+".";
- setForestFeedback(message);scheduleSave();
+ const find=document.querySelector("#last-find");
+ find.hidden=false;
+ find.textContent=forestItems[itemKey].name+" × "+added+" · −"+ENERGY_ACTION_COST+" энергии · 10 мин";
+ scheduleSave();
+ setForestFeedback("Находка в сумке.");
+ if(!maybeForestEncounter())triggerForestRandomEvent();
 }
 document.querySelectorAll("[data-gather]").forEach(button=>button.querySelector(".gather-icon").replaceChildren(createItemTexture(button.dataset.gather)));
 document.querySelectorAll("[data-gather]").forEach(button=>button.addEventListener("click",()=>gatherForest(button.dataset.gather)));
@@ -1255,10 +1326,12 @@ document.querySelector("#forest-scout-button").addEventListener("click",()=>{
  if(worldState.current!=="forest"||!document.querySelector("#combat-overlay").hidden)return;
  if(refreshSearch()||!spendEnergy(ENERGY_ACTION_COST,"forest"))return;
  startSearchRest();
+ document.querySelector("#last-find").hidden=true;
  advanceGameTime(15);
- if(maybeForestEncounter())return;
+ const patrolled=markPatrol("scout");
+ if(maybeForestEncounter()||triggerForestRandomEvent())return;
  const finds=["Ты замечаешь следы мелких лап, но никого не встречаешь.","Ветер шевелит ветви. В чаще пока спокойно.","Среди деревьев мелькает тень, но существо быстро скрывается.","Ты находишь примятую траву и старые следы."];
- setForestFeedback(finds[Math.floor(Math.random()*finds.length)]);
+ setForestFeedback(finds[Math.floor(Math.random()*finds.length)]+(patrolled?" Дозор завершён. Вернись в таверну.":""));
 });
 function playCombatEffect(target,type,label,style=type){
  const art=document.querySelector(target);if(!art)return;
@@ -1270,43 +1343,72 @@ function playCombatEffect(target,type,label,style=type){
  if(label){const float=document.createElement("span");float.className="combat-float "+(type==="hit"?"damage":type==="heal"?"heal":"miss");float.textContent=label;art.append(float);window.setTimeout(()=>float.remove(),850);}
 }
 function playPanelImpact(){const panel=document.querySelector(".combat-panel");if(!panel)return;panel.classList.remove("combat-impact");void panel.offsetWidth;panel.classList.add("combat-impact");window.setTimeout(()=>panel.classList.remove("combat-impact"),430);}
-function startForestCombat(kind,resume=null){
+function startForestCombat(kind,resume=null,vault=false){
  const templates={
+  warden:{name:"Пепельный страж",maxHp:28,damageMin:3,damageMax:5,xp:22,dropChance:1,drop:"enchantedShard",attackVerb:"каменной лапой"},
   gremlin:{name:"Гремлин",icon:"♟",maxHp:12,damageMin:2,damageMax:4,xp:4,dropChance:.18,drop:"gremlinJunk",attackVerb:"обычным размашистым ударом"},
   keykeeper:{name:"Гремлин-ключник",icon:"♜",maxHp:18,damageMin:2,damageMax:4,damageMultiplier:1.35,xp:8,dropChance:.18,drop:"gremlinJunk",attackVerb:"подготовленным тяжёлым ударом",prepareMessage:"Гремлин-ключник отступает на шаг и собирается с силами. Он не атакует в этот ход."},
   thornStalker:{name:"Шипастый лазутчик",icon:"♣",maxHp:15,damageMin:2,damageMax:5,damageMultiplier:1.1,xp:6,dropChance:.42,drop:"thornCore",attackVerb:"резким шипастым наскоком"},
   rat:{name:"Крыса",icon:"🐀",maxHp:3,damageMin:1,damageMax:2,xp:1,dropChance:.08,drop:"ratJunk",attackVerb:"быстрым укусом"}
  };
+ const royal=Object.hasOwn(crownZones,kind);
+ if(royal){
+  if(vault||worldState.current!==kind||!crownAccess(kind)||journey.crown[kind].stage!==2)return;
+  templates[kind]=crownZones[kind].boss;
+ }
+ if(vault){
+  if(!vaultAccessible()||journey.depth>=3||vaultRooms[journey.depth].kind!==kind)return;
+  Object.assign(templates[kind],vaultTemplate(journey.depth));
+ }else if(kind==="warden"&&(worldState.current!=="ruins"||journey.warden))return;
  if(typeof kind!=="string"||!Object.hasOwn(templates,kind))return;
  if(resume&&(!Number.isInteger(resume.hp)||resume.hp<1||resume.hp>templates[kind].maxHp))return;
  const nightBoosted=resume?resume.nightBoosted===true:getTimePeriod()==="Ночь";
- activeEnemy={...templates[kind],kind,hp:templates[kind].maxHp,damageMultiplier:(templates[kind].damageMultiplier||1)*(nightBoosted?1.15:1),nightBoosted,enemyActionCount:0,intent:"attack"};
- if(kind==="keykeeper")activeEnemy.intent="prepare";
+ activeEnemy={...templates[kind],vault,kind,hp:templates[kind].maxHp,damageMultiplier:(templates[kind].damageMultiplier||1)*(nightBoosted?1.15:1),nightBoosted,enemyActionCount:0,intent:"attack"};
+ activeEnemy.tactics=restoreTactics(resume?.tactics);
+ if(!resume&&kind==="gardens"){
+  const s=journey.crown.gardens,t=activeEnemy.tactics;
+  t.far=s.drained;
+  if(s.mirror==="moon")t.burn=2;else t.shield=8;
+ }
+ if(!resume&&kind==="kilns"&&journey.crown.kilns.water==="garden")activeEnemy.tactics.heat=2;
+ if(!resume&&kind==="courts"&&journey.crown.courts.first===2)activeEnemy.tactics.open=true;
+ const arena=document.querySelector(".combatants");
+ arena.dataset.realm=royal?kind:"";arena.dataset.zone=worldState.current;
+ arena.dataset.fire="";arena.dataset.guard="";arena.dataset.range="";
  combatRound=1;hiddenTurns=0;combatFinished=false;
  if(resume){
   activeEnemy.hp=resume.hp;
-  if(kind==="keykeeper"&&resume.intent==="attack")activeEnemy.intent="attack";
+
   if(Number.isSafeInteger(resume.enemyActionCount))activeEnemy.enemyActionCount=Math.max(0,resume.enemyActionCount);
   if(Number.isSafeInteger(resume.round))combatRound=Math.max(1,resume.round);
   if(Number.isInteger(resume.hiddenTurns))hiddenTurns=Math.max(0,Math.min(2,resume.hiddenTurns));
  }
- setEnemyIntent(activeEnemy.intent,resume?.intentKnown);
+ const initial=nextMove(activeEnemy);
+ setEnemyIntent(resume&&Object.hasOwn(maneuvers,resume.intent)?resume.intent:initial,true);
+ closeTechniques();
  combatReturnFocus=document.activeElement instanceof HTMLElement?document.activeElement:null;
  const combatOverlay=document.querySelector("#combat-overlay"),gameShell=document.querySelector(".game-shell");
- combatOverlay.hidden=false;gameShell.classList.add("combat-active");gameShell.setAttribute("aria-hidden","true");
+ combatOverlay.dataset.result="";
+ combatOverlay.hidden=false;
+ combatOverlay.scrollTop=0;
+ document.querySelector("#enemy-intent").hidden=false;
+ document.querySelector("#combat-hud-toggle span").textContent="⌄";
+ gameShell.classList.add("combat-active");gameShell.setAttribute("aria-hidden","true");
  document.body.classList.add("combat-screen-open");
  document.querySelector("#combat-hud-details").hidden=true;
  document.querySelector("#combat-hud-toggle").setAttribute("aria-expanded","false");
  updateCombatHud();
- window.requestAnimationFrame(()=>document.querySelector("#combat-actions [data-combat-action]:not(:disabled), #combat-finish:not([hidden])")?.focus());
- document.querySelector("#combat-title").textContent=resume?"Бой продолжается":"На тебя напали!";
+ window.requestAnimationFrame(()=>document.querySelector("#combat-actions [data-combat-action]:not(:disabled), #combat-finish:not([hidden])")?.focus({preventScroll:true}));
+ document.querySelector("#combat-title").textContent=worldLocations[worldState.current].title;
  playCombatEffect("#enemy-art","enter");
  document.querySelector("#enemy-name").textContent=activeEnemy.name;
  document.querySelector("#enemy-art").replaceChildren(createCreatureTexture(kind));
  const playerArt=document.querySelector(".player-combatant .combatant-art");
  if(playerArt)playerArt.replaceChildren(createHeroCombatPortrait());
  document.querySelector("#combat-player-name").textContent=document.querySelector("#hero-display-name").textContent||"Путник";
- document.querySelector("#combat-log").textContent=resume?"Схватка продолжается. Противник — "+activeEnemy.name+".":activeEnemy.name+" выскакивает из зарослей и нападает!";
+ const find=document.querySelector("#last-find");
+ const found=!resume&&worldState.current==="forest"&&!find.hidden?find.textContent+" · ":"";
+ combatLog(found+(resume?"Бой продолжается. ":"")+"Ход · "+ENERGY_COMBAT_COST+" энергии."+(nightBoosted?" Ночью враг сильнее.":""));
  document.querySelector("#combat-actions").hidden=false;
  document.querySelector("#combat-items-panel").hidden=true;
  document.querySelector("#combat-items-toggle").hidden=false;
@@ -1319,13 +1421,12 @@ function startForestCombat(kind,resume=null){
 }
 function renderCombatVitals(){
  if(!activeEnemy)return;
+ if(activeEnemy.kind==="warden"){
+  document.querySelector("#enemy-name").textContent=activeEnemy.name+" · "+(activeEnemy.hp<=activeEnemy.maxHp/2?"Ярость ×1,5":"Дозор")+(journey.solved?" · урон +2":"");
+ }
  document.querySelector(".combatants").dataset.stealth=String(hiddenTurns>0);
  document.querySelector(".combatants").dataset.wounded=String(currentHealth<=maximumHealth*.3);
- for(const action of ["normal","strong"]){
-  const stats=attackStats(action,true);
-  const note=document.querySelector('[data-combat-action="'+action+'"] small');
-  note.textContent=Math.round(stats.chance*100)+"% попадания · "+stats.damage(0)+"–"+stats.damage(2)+" урона";
- }
+ syncTactics();
  document.querySelector("#enemy-health-fill").style.width=(activeEnemy.hp/activeEnemy.maxHp*100)+"%";
  document.querySelector("#enemy-health-text").textContent=activeEnemy.hp+" / "+activeEnemy.maxHp+" HP";
  document.querySelector("#player-health-fill").style.width=(currentHealth/maximumHealth*100)+"%";
@@ -1342,49 +1443,51 @@ function updateCombatHud(){
  const conditions=[];if(diseaseRemainingMs>0)conditions.push("Недуг");if(hiddenTurns>0)conditions.push("Скрытность · "+hiddenTurns);
  set("combat-hud-condition",conditions.length?conditions.join(" · "):"Нет особых эффектов");
 }
-function combatLog(message){document.querySelector("#combat-log").textContent=message;}
-function setEnemyIntent(intent,known){
- if(!activeEnemy)return;
- activeEnemy.intent=intent;
- activeEnemy.intentKnown=typeof known==="boolean"?known:Math.random()<.55;
- const label={
-  rat:"Подбирается для быстрого укуса",
-  gremlin:"Готовит обычный размашистый удар",
-  keykeeper:intent==="prepare"?"Собирается с силами":"Готовит тяжёлый удар",
-  thornStalker:"Прижимается к земле перед шипастым наскоком"
- };
- const element=document.querySelector("#enemy-intent");if(!element)return;
- element.dataset.intent=activeEnemy.intentKnown?intent:"unknown";
- document.querySelector(".combatants").dataset.threat=element.dataset.intent;
- element.textContent=activeEnemy.intentKnown?"Намерение: "+(label[activeEnemy.kind]||"Готовится атаковать"):"Намерение неясно";
-}
-function advanceEnemyIntent(){
- if(!activeEnemy)return;
- activeEnemy.enemyActionCount=(activeEnemy.enemyActionCount||0)+1;
- if(activeEnemy.kind==="keykeeper"){
-  setEnemyIntent(activeEnemy.intent==="prepare"?"attack":"prepare");
- }else{
-  setEnemyIntent("attack");
- }
+function combatLog(message){
+ const log=document.querySelector("#combat-log");
+ log.textContent=message;
+ log.scrollTop=0;
 }
 function finishCombat(victory){
  if(!activeEnemy||combatFinished)return;
- combatFinished=true;
+ journey.focus=false;combatFinished=true;
+ const overlay=document.querySelector("#combat-overlay");
+ overlay.dataset.result=victory?"won":"lost";
+ if(victory&&(activeEnemy.vault||crownZones[activeEnemy.kind]))playCombatEffect("#enemy-art","defeat","ПОБЕДА");
+ if(!victory)playCombatEffect(".player-combatant .combatant-art","defeat");
+ overlay.scrollTop=0;
+ document.querySelector("#enemy-intent").hidden=true;
+ document.querySelector(".combatants").dataset.threat="";
+ document.querySelector("#combat-hud-details").hidden=true;
+ document.querySelector("#combat-hud-toggle").setAttribute("aria-expanded","false");
+ document.querySelector("#combat-hud-toggle span").textContent="⌄";
  document.querySelector("#combat-actions").hidden=true;
  document.querySelector("#combat-finish").textContent="Продолжить";
  document.querySelector("#combat-finish").hidden=false;
- if(victory){
+ if(victory&&crownZones[activeEnemy.kind]){
+  document.querySelector("#combat-title").textContent="Победа!";
+  crownVictory(activeEnemy.kind);
+ }else if(activeEnemy.vault){
+  document.querySelector("#combat-title").textContent=victory?"Ярус пройден":"Погреб затоплен";
+  combatLog(vaultResult(victory));
+ }else if(victory){
   const zone=worldState.current;
+  journey.wins++;
+  if(activeEnemy.kind==="warden"){journey.warden=true;earnFame(2);}
   const hunted=zone==="forest"&&activeOrder("inn-hunt")?.objectives.some(o=>o.id==="win"&&!o.done);
   if(hunted)updateQuestObjective("inn-hunt","win");
   const cleared=routes[zone]?.enemy===activeEnemy.kind&&passages[zone]===0;
   if(cleared)passages[zone]=1;
   const rawGained=activeEnemy.xp+(Math.random()<.35?1:0);
   const gained=Math.max(1,Math.round(rawGained*(1+getSkillLevel("xp")*.05)));
+  const oldLevel=characterLevel;
   awardExperience(gained);
   const soulHealing=getSkillLevel("victoryHeal");
   if(soulHealing>0)currentHealth=Math.min(maximumHealth,currentHealth+soulHealing);
-  let message=activeEnemy.name+" повержен. Получено "+gained+" опыта.";
+  const coins={warden:14,rat:1,gremlin:2,thornStalker:3,keykeeper:4}[activeEnemy.kind]||1;
+  currentGold+=coins;updateGoldHud();
+  let message="Награда  ·  +"+gained+" опыта  ·  +"+coinsText(coins)+"\n";
+  if(characterLevel>oldLevel)message+=" Уровень "+characterLevel+"! Выбери путь в разделе «Герой».";
   if(hunted)message+=" Поручение «Опасная дорога» можно сдать в таверне.";
   if(cleared)message+=" Путь открыт. Обыщи тайник в разделе «Дела».";
   if(Math.random()<activeEnemy.dropChance){
@@ -1410,97 +1513,34 @@ function finishCombat(victory){
   combatLog("Здоровье закончилось. Схватка окончена. Нажми «Продолжить», чтобы прийти в себя.");
  }
  renderCombatVitals();updateHealthHud();updateForestStatus();saveGame();
-}
-function enemyTurn(damageScale=1,forceHit=false){
- if(activeEnemy.intent==="prepare"){
-  advanceEnemyIntent();
-  combatLog(activeEnemy.prepareMessage||activeEnemy.name+" тратит ход на подготовку и не атакует.");
-  return;
- }
- if(hiddenTurns>0){
-  hiddenTurns--;
-  const healed=Math.min(2,maximumHealth-currentHealth);
-  currentHealth+=healed;
-  combatLog("Ты остаёшься незамеченным. Враг теряет тебя из виду, ты восстанавливаешь "+healed+" HP. Безопасных ходов осталось: "+hiddenTurns+".");
-  advanceEnemyIntent();renderCombatVitals();updateHealthHud();return;
- }
- if(!forceHit&&Math.random()<Math.min(.5,getSkillLevel("dodge")*.04)){
-  playCombatEffect(".player-combatant .combatant-art","dodge","УКЛОНЕНИЕ");combatLog("Ты уходишь от удара благодаря Шагу сумрака.");advanceEnemyIntent();return;
- }
- const raw=activeEnemy.damageMin+Math.floor(Math.random()*(activeEnemy.damageMax-activeEnemy.damageMin+1));
- const enemyPower=activeEnemy.damageMultiplier||1;
- const boosted=Math.ceil(raw*damageScale*enemyPower*(diseaseRemainingMs>0?1.3:1));
- const armorDefense=gearDefense();
- const damage=Math.max(1,boosted-armorDefense);
- currentHealth=Math.max(0,currentHealth-damage);
- let message=activeEnemy.name+" атакует "+(activeEnemy.attackVerb||"") +" и наносит "+damage+" урона.";
- if(activeEnemy.kind==="rat"&&diseaseRemainingMs<=0&&Math.random()<.05){
-  diseaseRemainingMs=180000;
-  message+=" Крыса заражает тебя болезнью! Недуг продлится 3 минуты игрового времени.";
- }
- renderCombatVitals();updateHealthHud();updateForestStatus();
- playCombatEffect(".player-combatant .combatant-art","hit","-"+damage+" HP");playPanelImpact();
- if(currentHealth<=0){finishCombat(false);return;}
- advanceEnemyIntent();combatLog(message);
+ document.querySelector("#combat-finish").focus({preventScroll:true});
 }
 function attackStats(action,preview=false){
- const chance=Math.min(.95,(action==="normal" ? .70 : .30)+getSkillLevel("accuracy")*.04+(inventoryState.equipment.amulet1?.id==="charm" ? .05 : 0));
+ const chance=Math.min(.95,(action==="normal" ? .70 : .30)+getSkillLevel("accuracy")*.04+(journey.focus?0.10:0)+(journey.drills.aim?0.03:0)+(inventoryState.equipment.amulet1?.id==="charm" ? .05 : 0));
  const weapon=inventoryState.equipment.weapon;
- const base=(action==="normal"?2:5)+(inventoryState.equipment.amulet2?.id==="seal"?1:0)+(Number.isFinite(weapon?.damage)?weapon.damage:0)
+ const base=(activeEnemy?.kind==="warden"&&journey.solved?2:0)+(action==="normal"?2:5)+(inventoryState.equipment.amulet2?.id==="seal"?1:0)+(Number.isFinite(weapon?.damage)?weapon.damage:0)
   +getSkillLevel("damage")+(currentHealth<=maximumHealth*.3?getSkillLevel("lowDamage")*2:0);
  const penalty=diseaseRemainingMs>(preview?60000:0) ? .9 : 1;
  return {chance,damage:roll=>Math.max(1,Math.floor((base+roll)*penalty))};
 }
-function playerCombatAction(action){
- if(!activeEnemy||combatFinished)return;
- if(action.startsWith("ability:")){useCombatAbility(action.slice(8));return;}
- if(!spendEnergy(ENERGY_COMBAT_COST,"combat"))return;
- advanceGameTime(1);
- if(action==="hide"){
-  const caught=Math.random()<.5;
-  let hideMessage="";
-  if(caught){
-   const reducedDamageScale=.35+Math.random()*.35;
-   enemyTurn(reducedDamageScale,true);
-   if(currentHealth<=0||combatFinished)return;
-   hideMessage="Противник заметил тебя и задел при попытке скрыться. ";
-  }else{
-   hideMessage="Тебе удалось скрыться без ответного удара. ";
-  }
-  hiddenTurns=2;
-  playCombatEffect(".player-combatant .combatant-art","hide","СКРЫТНОСТЬ");
-  const healed=Math.min(2,maximumHealth-currentHealth);
-  currentHealth+=healed;
-  combatLog(hideMessage+"Ты скрываешься в зарослях на два хода и восстанавливаешь "+healed+" HP. Противник не сможет атаковать, пока ты скрыт.");
-  combatRound++;document.querySelector("#combat-round").textContent="ХОД "+combatRound;
-  renderCombatVitals();updateHealthHud();saveGame();return;
- }
- const stats=attackStats(action);
- const hit=Math.random()<stats.chance;
- let message;
- if(hit){
-  const damage=stats.damage(Math.floor(Math.random()*3));
-  activeEnemy.hp=Math.max(0,activeEnemy.hp-damage);
-  playCombatEffect("#enemy-art","hit","-"+damage+" HP",action==="strong"?"heavy":"hit");
-  message=(action==="normal"?"Ты наносишь обычный удар. ":"Ты вкладываешь все силы в сильный удар. ")+"Урон: "+damage+".";
- }else{playCombatEffect("#enemy-art","dodge","МИМО");message=action==="normal"?"Ты промахиваешься — гремучая тварь увернулась.":"Сильный удар не попадает в цель.";}
- if(activeEnemy.hp<=0){combatLog(message);renderCombatVitals();finishCombat(true);return;}
- if(hiddenTurns>0){hiddenTurns--;message+=" Ты остаёшься скрытым, враг не может ответить. Осталось безопасных ходов: "+hiddenTurns+".";}
- else{
-  enemyTurn();
-  if(currentHealth<=0){combatLog(message+" "+document.querySelector("#combat-log").textContent);return;}
-  const enemyMessage=document.querySelector("#combat-log").textContent;
-  message+=" "+enemyMessage;
- }
- combatLog(message);
- combatRound++;document.querySelector("#combat-round").textContent="ХОД "+combatRound;
- renderCombatVitals();updateHealthHud();updateForestStatus();saveGame();
+function closeTechniques(){
+ document.querySelector("#combat-extra").hidden=true;
+ document.querySelector("#techniques").setAttribute("aria-expanded","false");
+ document.querySelector("#combat-items-panel").hidden=true;
+ document.querySelector("#combat-items-toggle").setAttribute("aria-expanded","false");
 }
+document.querySelector("#techniques").addEventListener("click",()=>{
+ const panel=document.querySelector("#combat-extra");
+ if(!panel.hidden){closeTechniques();return}
+ panel.hidden=false;
+ document.querySelector("#techniques").setAttribute("aria-expanded","true");
+ panel.scrollIntoView?.({block:"nearest"});
+});
 document.querySelectorAll("[data-combat-action]").forEach(button=>button.addEventListener("click",()=>playerCombatAction(button.dataset.combatAction)));
 document.querySelector("#combat-items-toggle").addEventListener("click",()=>{
  const panel=document.querySelector("#combat-items-panel"),toggle=document.querySelector("#combat-items-toggle"),open=panel.hidden;
  panel.hidden=!open;toggle.setAttribute("aria-expanded",String(open));
- if(open){renderCombatItems();window.requestAnimationFrame(()=>panel.querySelector("button[data-combat-item]:not(:disabled)")?.focus());}
+ if(open){renderCombatItems();window.requestAnimationFrame(()=>{panel.scrollIntoView?.({block:"nearest"});(panel.querySelector("button[data-combat-item]:not(:disabled)")||document.querySelector("#combat-items-close")).focus()});}
 });
 document.querySelector("#combat-items-close").addEventListener("click",()=>{
  document.querySelector("#combat-items-panel").hidden=true;
@@ -1530,8 +1570,7 @@ function useCombatItem(index){
  const item=inventoryState.items[index];
  if(!item||!Number.isFinite(item.combatHeal)||item.combatHeal<=0||item.quantity<=0)return;
  if(currentHealth>=maximumHealth){combatLog("Здоровье уже полностью восстановлено.");return;}
- if(!spendEnergy(ENERGY_COMBAT_COST,"combat"))return;
- advanceGameTime(1);
+ if(!startTurn("item"))return;
  const restored=Math.min(maximumHealth-currentHealth,item.combatHeal);
  currentHealth+=restored;
  playCombatEffect(".player-combatant .combatant-art","heal","+"+restored+" HP");
@@ -1540,13 +1579,7 @@ function useCombatItem(index){
  renderInventory();renderCombatItems();updateHealthHud();
  document.querySelector("#combat-items-panel").hidden=true;
  document.querySelector("#combat-items-toggle").setAttribute("aria-expanded","false");
- const itemMessage="Ты используешь: "+item.name+". Восстановлено "+restored+" HP.";
- enemyTurn();
- if(currentHealth<=0){combatLog(itemMessage+" "+document.querySelector("#combat-log").textContent);return;}
- const enemyMessage=document.querySelector("#combat-log").textContent;
- combatLog(itemMessage+" "+enemyMessage);
- combatRound++;document.querySelector("#combat-round").textContent="ХОД "+combatRound;
- renderCombatVitals();updateForestStatus();saveGame();
+ resolveRound(item.name+" · +"+restored+" здоровья","item");
 }
 const combatHudToggle=document.querySelector("#combat-hud-toggle");
 combatHudToggle.addEventListener("click",()=>{
@@ -1565,7 +1598,9 @@ document.querySelector("#combat-overlay").addEventListener("keydown",event=>{
 });
 document.querySelector("#combat-finish").addEventListener("click",()=>{
  if(!activeEnemy||(!combatFinished&&currentEnergy>=ENERGY_COMBAT_COST))return;
- const retreated=!combatFinished;
+ journey.focus=false;const retreated=!combatFinished;
+ const lostVault=retreated&&activeEnemy.vault;
+ if(lostVault)closeVault();
  if(retreated&&worldState.current==="forest")setForestFeedback("Ты отступил без награды. Восстанови силы в Златоборе.");
  hiddenTurns=0;
  if(currentHealth<=0)currentHealth=1;
@@ -1573,9 +1608,10 @@ document.querySelector("#combat-finish").addEventListener("click",()=>{
  overlay.hidden=true;gameShell.classList.remove("combat-active");gameShell.removeAttribute("aria-hidden");
  document.body.classList.remove("combat-screen-open");
  activeEnemy=null;document.querySelector("#combat-items-panel").hidden=true;document.querySelector("#combat-items-toggle").setAttribute("aria-expanded","false");updateHealthHud();updateManaHud();updateEnergyHud();updateForestStatus();saveGame();
- if(routes[worldState.current]){
+ if(worldState.current==="forest")renderFieldOptions();
+ if(routes[worldState.current]||crownZones[worldState.current]){
   renderPassage();
-  if(retreated)document.querySelector("#route-note").textContent="Ты отступил без награды. Восстанови силы в Златоборе и возвращайся.";
+  if(retreated)document.querySelector("#route-note").textContent=lostVault?"Награда вылазки потеряна. Погреб откроется завтра.":"Ты отступил без награды. Восстанови силы в Златоборе и возвращайся.";
  }
  const returnTarget=combatReturnFocus;combatReturnFocus=null;
  if(returnTarget?.isConnected)window.requestAnimationFrame(()=>returnTarget.focus());
@@ -1598,7 +1634,8 @@ function initInvestigationJournal(){
   const face=witnessPortrait(item.category==="sources"?item.id:item.sourceId);
   const title=make("h4","",item.title);
   if(face){title.className="witness-heading";title.prepend(face);}
-  card.append(top,title,make("p","investigation-record-description",item.description||"Описание пока отсутствует."));
+  card.append(top,title,make("p","investigation-record-description",item.description||"Сведения сохранены в журнале."));
+  if(item.id==="forest-market")card.append(make("strong","trail-note",journey.rumorDay===gameDay?"Действует до полуночи":"Срок скидки истёк"));
   const source=item.sourceId?allRecords().find(x=>x.id===item.sourceId):null;
   card.append(make("small","investigation-record-meta",(source?"Источник: "+source.title+" · ":"")+formatTime(item.gameTime)));
   const controls=make("div","investigation-record-controls");const select=make("select","investigation-status-select");select.setAttribute("aria-label","Изменить статус записи");
@@ -1622,7 +1659,7 @@ function initInvestigationJournal(){
   if(!s.notes.length)notes.append(make("p","investigation-empty","Личных заметок пока нет."));
   s.notes.slice().sort((a,b)=>b.updatedAt-a.updatedAt).forEach(note=>{const card=make("article","investigation-note-card");card.append(make("p","",note.text));if(note.important)card.append(make("span","investigation-important","★ Важная заметка"));const linked=records.find(x=>x.id===note.relatedId);if(linked)card.append(make("small","", "Связана с: "+linked.title));card.append(make("small","investigation-record-meta",formatTime(note.gameTime)));
    const actions=make("div","investigation-record-controls");const edit=make("button","investigation-inline-button","Изменить");edit.type="button";edit.addEventListener("click",()=>{editingNoteId=note.id;$("#investigation-note-text").value=note.text;$("#investigation-note-related").value=note.relatedId||"";$("#investigation-note-important").checked=note.important;$("#investigation-note-form button[type=submit]").textContent="Сохранить изменения";$("#investigation-note-text").focus();});
-   const del=make("button","investigation-inline-button danger","Удалить");del.type="button";del.addEventListener("click",()=>{if(window.confirm("Удалить эту личную заметку?"))api.deleteNote(note.id);});actions.append(edit,del);card.append(actions);notes.append(card);});
+   const del=make("button","investigation-inline-button danger","Удалить");del.type="button";del.addEventListener("click",()=>{requestChoice({title:"Удалить заметку?",text:"Вернуть запись будет нельзя.",accept:"Удалить",danger:true},()=>api.deleteNote(note.id));});actions.append(edit,del);card.append(actions);notes.append(card);});
   const board=$("#investigation-board-list");board.replaceChildren();
   if(!s.links.length)board.append(make("p","investigation-empty","Пока нет собственных связей. Выбери две записи выше, чтобы соединить их."));
   s.links.forEach(link=>{const a=records.find(x=>x.id===link.fromId),b=records.find(x=>x.id===link.toId);const card=make("article","investigation-link-card");card.append(make("b","",(a&&a.title||"Запись")+" ↔ "+(b&&b.title||"Запись")),make("p","",link.label||"Связь без пояснения"));board.append(card);});
@@ -1633,7 +1670,7 @@ function initInvestigationJournal(){
   ["records","conflicts","changes"].forEach((key,i)=>{$("#investigation-notify-"+(i===0?"records":i===1?"conflicts":"changes")).checked=s.notificationPrefs[key==="records"?"newRecords":key==="conflicts"?"conflicts":"changes"];});
 
  }
- function switchTab(tab){activeTab=tab;root.querySelectorAll("[data-investigation-tab]").forEach(b=>{const on=b.dataset.investigationTab===tab;b.classList.toggle("is-active",on);b.setAttribute("aria-pressed",String(on));});root.querySelectorAll("[data-investigation-pane]").forEach(p=>p.hidden=p.dataset.investigationPane!==tab);}
+ function switchTab(tab){activeTab=tab;if(tab==="codex")renderCodex();if(tab==="honors")renderHonors();root.querySelectorAll("[data-investigation-tab]").forEach(b=>{const on=b.dataset.investigationTab===tab;b.classList.toggle("is-active",on);b.setAttribute("aria-pressed",String(on));});root.querySelectorAll("[data-investigation-pane]").forEach(p=>p.hidden=p.dataset.investigationPane!==tab);}
  root.querySelectorAll("[data-investigation-tab]").forEach(b=>b.addEventListener("click",()=>switchTab(b.dataset.investigationTab)));
  root.querySelectorAll("[data-category]").forEach(b=>b.addEventListener("click",()=>{category=b.dataset.category;root.querySelectorAll("[data-category]").forEach(x=>x.classList.toggle("is-active",x===b));refresh();}));
  root.querySelectorAll("[data-status]").forEach(b=>b.addEventListener("click",()=>{status=b.dataset.status;root.querySelectorAll("[data-status]").forEach(x=>x.classList.toggle("is-active",x===b));refresh();}));
@@ -1644,14 +1681,14 @@ function initInvestigationJournal(){
   if(!id)return;
   $("#investigation-link-label").value="";refresh();});
  $("#investigation-backup").addEventListener("click",()=>{$("#investigation-tool-status").textContent=api.createBackup()?"Резервная копия сохранена на этом устройстве.":"Не удалось создать копию. Проверь свободное место в хранилище.";});
- $("#investigation-restore-backup").addEventListener("click",()=>{if(!window.confirm("Заменить текущий журнал последней резервной копией? Перед восстановлением текущее состояние будет сохранено отдельно, а исходная резервная копия останется нетронутой."))return;const ok=api.restoreBackup();$("#investigation-tool-status").textContent=ok?"Резервная копия восстановлена.":"Не удалось восстановить копию. Исходные данные не удалены.";});
+ $("#investigation-restore-backup").addEventListener("click",()=>requestChoice({title:"Восстановить журнал?",text:"Заменить текущий журнал последней резервной копией? Перед восстановлением текущее состояние будет сохранено отдельно, а исходная резервная копия останется нетронутой.",accept:"Восстановить",danger:true},()=>{const ok=api.restoreBackup();$("#investigation-tool-status").textContent=ok?"Резервная копия восстановлена.":"Не удалось восстановить копию. Исходные данные не удалены.";}));
  $("#investigation-export").addEventListener("click",()=>{try{const blob=new Blob([api.exportData()],{type:"application/json"}),url=URL.createObjectURL(blob),a=make("a");a.href=url;a.download="ashes-kingdom-investigation.json";document.body.append(a);a.click();a.remove();window.setTimeout(()=>URL.revokeObjectURL(url),1500);$("#investigation-tool-status").textContent="Файл экспорта подготовлен."; }catch(error){$("#investigation-tool-status").textContent="Экспорт не удался.";console.warn(error);}});
  $("#investigation-import-trigger").addEventListener("click",()=>$("#investigation-import-file").click());
  $("#investigation-import-file").addEventListener("change",async e=>{const file=e.target.files&&e.target.files[0];if(!file)return;
   const trigger=$("#investigation-import-trigger");
   trigger.disabled=true;trigger.setAttribute("aria-busy","true");
   trigger.textContent="Чтение файла…";
-  try{const raw=await file.text();if(!window.confirm("Импорт заменит текущий журнал. Перед заменой будет создана резервная копия. Продолжить?"))return;const ok=api.importData(raw);$("#investigation-tool-status").textContent=ok?"Журнал импортирован.":"Файл не распознан или повреждён.";refresh();}catch(error){$("#investigation-tool-status").textContent="Не удалось прочитать файл.";console.warn(error);}finally{e.target.value="";trigger.disabled=false;trigger.removeAttribute("aria-busy");trigger.textContent="Импортировать журнал";}});
+  try{const raw=await file.text();const accepted=await new Promise(resolve=>requestChoice({title:"Заменить журнал?",text:"Перед импортом будет создана резервная копия.",accept:"Импортировать",danger:true},()=>resolve(true),()=>resolve(false)));if(!accepted)return;const ok=api.importData(raw);$("#investigation-tool-status").textContent=ok?"Журнал импортирован.":"Файл не распознан или повреждён.";refresh();}catch(error){$("#investigation-tool-status").textContent="Не удалось прочитать файл.";console.warn(error);}finally{e.target.value="";trigger.disabled=false;trigger.removeAttribute("aria-busy");trigger.textContent="Импортировать журнал";}});
  [["records","newRecords"],["conflicts","conflicts"],["changes","changes"]].forEach(([id,key])=>$("#investigation-notify-"+id).addEventListener("change",()=>{const snapshot=api.getSnapshot();snapshot.notificationPrefs[key]= $("#investigation-notify-"+id).checked;api.setNotificationPrefs(snapshot.notificationPrefs);}));
  $("#investigation-unread").addEventListener("click",()=>api.markRead());
  refresh();
@@ -1717,9 +1754,10 @@ if(gameNav){
   if(gameShell)gameShell.classList.toggle("inventory-mode",key==="inventory");
   if(key==="adventures")renderAdventuresLocation();
   if(key==="character")renderCharacterProgression();
+  if(key==="investigation"){renderCodex();renderHonors();target.dispatchEvent(new CustomEvent("refresh"));}
   if(key==="inventory"){
-   if(inventoryState.selected)inspectInventorySlot(inventoryState.selected);
-   else renderInventory();
+   inventoryState.selected=null;inventoryPage(false);renderInventory();
+   screenScrollPositions.inventory=0;
   }
   if(key==="investigation"||key==="map"||key==="adventures"){
    refreshOrders();renderQuestJournal();

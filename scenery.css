@@ -49,7 +49,7 @@ body[data-period="Ночь"] .combatants::before{background:#07113388}
 .spark{position:absolute;left:50%;top:50%;width:3px;height:3px;border-radius:50%;background:#fff;box-shadow:0 0 5px 2px currentColor;animation:scatter .62s cubic-bezier(.15,.55,.3,1) both}
 @keyframes scatter{0%{opacity:0}12%{opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(.25);opacity:0}}
 #screen-settings .motion-choice{display:flex;align-items:center;justify-content:center;gap:12px;min-height:48px;color:#f6dab0;cursor:pointer}
-#scene-motion{width:21px;height:21px;accent-color:#deb36d}
+
 html[data-motion="off"] .motes,html[data-motion="off"] .spark-field,html[data-motion="off"] .vista::before{display:none}
 html[data-motion="off"] *,html[data-motion="off"] *::before,html[data-motion="off"] *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 html[data-motion="off"] .combat-float{transform:translateX(-50%)}

@@ -1,6 +1,16 @@
 // One set of engraved glyphs for controls and map markers.
 window.Atlas=(()=>{
  const shapes={
+  spark:"M13 2c1 6-7 7-5 12q-3-1-3-4C-1 24 22 26 20 12l-3-6q1 5-2 6 2-6-2-10zM12 14q-5 6 0 7 5-2 0-7",
+  step:"M21 6l-7 6 7 6M13 6l-7 6 7 6M6 4L2 12l4 8",
+  parry:"M3 5l8-3 8 3v6q0 7-8 11-7-4-8-11zM8 16l8-9M8 11l5 5M16 7l5-4",
+  aim:"M4 12a8 8 0 1 0 16 0 8 8 0 1 0-16 0M12 2v6m0 8v6M2 12h6m8 0h6",
+  sprig:"M4 21l13-14M8 17C0 4 15 7 21 2q0 19-13 15M12 13v-3m0 3h4",
+  drain:"M12 2Q5 11 5 15a7 7 0 0 0 14 0Q19 11 12 2M8 14l4 4 4-4M12 18v-8",
+  xp:"M12 2l3 7 7 1-5 5 1 7-6-4-6 4 1-7-5-5 7-1z",
+  gardens:"M12 21V10M12 18Q3 18 2 10q8 0 10 8M12 18q9 0 10-8-8 0-10 8 M12 2Q5 7 12 11 19 7 12 2Z",
+  kilns:"M3 21V10L8 4h8l5 6v11H3z M9 20c-5-6 2-6 3-11 0 4 8 6 3 11M7 2h10",
+  courts:"M2 5l5 5 5-7 5 7 5-5-3 13H5z M5 21h14M11 13l1-2 1 2-1 2z",
   map:"M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3z M9 2v17 M15 5v17 M4 12l3-3m10 5 3-3",
   adventures:"M4 20 18 6m-2-1 6-3-2 6-11 10-3-3z M3 13l8 8M3 3l4 1 4 5-2 2-5-4z M14 16l6 5m-6 0 7-7",
   inventory:"M4 9Q4 5 8 5h8q4 0 4 4l1 11q0 2-3 2H6q-3 0-3-2z M9 5V2h6v3M4 10l8 4 8-4M10 13v3h4v-3M7 17v4m10-4v4",
@@ -34,6 +44,7 @@ window.Atlas=(()=>{
   compass:"M2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0M16 7l-2 7-7 3 3-7z"
  };
  function glyph(name){
+  name=({dodge:"step",gather:"sprig",accuracy:"aim",trade:"buyer",damage:"weapon",heal:"health",victoryHeal:"health",lowDamage:"strong",edge:"weapon",ash:"spark",watch:"parry"})[name]||name;
   const ns="http://www.w3.org/2000/svg";
   const svg=document.createElementNS(ns,"svg"),path=document.createElementNS(ns,"path");
   svg.setAttribute("class","etch");
@@ -44,7 +55,7 @@ window.Atlas=(()=>{
   return svg;
  }
  function pin(button){
-  button.querySelector(".pin-symbol").replaceChildren(glyph(button.disabled?"lock":button.dataset.location));
+  button.querySelector(".pin-symbol").replaceChildren(glyph(button.disabled||button.classList.contains("is-locked")?"lock":button.dataset.location));
  }
  function equipment(button,texture){
   const name=button.dataset.equipmentSlot;
