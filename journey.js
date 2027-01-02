@@ -3,6 +3,7 @@ const journey={};
 const bounded=(value,max=1e9)=>Number.isSafeInteger(value)&&value>=0&&value<=max?value:0;
 function loadJourney(raw){
  const data=raw&&typeof raw==="object"?raw:{};
+ loadExpedition(data);
  journey.fame=bounded(data.fame,10);
  journey.drills={aim:data.drills?.aim===true,pick:data.drills?.pick===true,guard:data.drills?.guard===true};
  journey.stored=Array.isArray(data.stored)?data.stored.filter(i=>i&&typeof i.id==="string"&&i.quantity>0).slice(0,6):[];
@@ -34,6 +35,7 @@ function showLesson(){
  node.querySelector("button").textContent=lessons[journey.lesson-1][1];
 }
 function nextObjective(){
+ if(journey.depth)return "ruins";
  if(completedOrder("inn-estate")&&!journey.ending)return "tavern";
  const order=orders.find(o=>orderReady(o,activeOrder(o.id)))||orders.find(o=>activeOrder(o.id));
  if(!order)return orders.every(o=>completedOrder(o.id))?"quests":"tavern";
@@ -86,6 +88,7 @@ function paintGuide(){
  });
 }
 function bindGuide(){
+ document.querySelector('[data-screen="character"]').classList.toggle("can-train",unspentPaths()>0);
  document.getElementById("guide-go").onclick=()=>guideTo(nextObjective());
  document.getElementById("lesson-skip").onclick=()=>{journey.lesson=0;showLesson();saveGame()};
  document.getElementById("lesson-go").onclick=()=>{
@@ -105,13 +108,13 @@ function dailyTerms(){
  const id=special?"thornCore":gameDay%2?"berries":"eggs";
  return {id,count:special?1:2,gold:special?20:id==="berries"?5:10};
 }
-function deliverDaily(){
+function deliverDaily(training=false){
  if(!cityReady()||journey.paidDay===gameDay)return;
  const {id,count,gold}=dailyTerms();
  if(!takeItems(id,count))return showPlaceFeedback("Нужно принести из леса: "+forestItems[id].name+" × "+count+".");
- journey.paidDay=gameDay;earnFame();currentGold+=gold;
+ journey.paidDay=gameDay;earnFame();if(training===true)awardExperience(gold);else currentGold+=gold;
  updateGoldHud();renderInventory();refreshOrders();renderQuestJournal();renderOrders();saveGame();
- showPlaceFeedback("Заказ дня выполнен. Получено "+gold+" золота.");
+ showPlaceFeedback("Заказ дня выполнен. Получено "+(training===true?gold+" опыта":coinsText(gold))+".");
 }
 function showDaily(list){
  const {id,count,gold}=dailyTerms(),done=journey.paidDay===gameDay;
@@ -119,6 +122,7 @@ function showDaily(list){
  title.textContent="Заказ дня · день "+gameDay;
  copy.textContent=done?"Выполнено. Следующий заказ после полуночи.":forestItems[id].name+" · "+countItem(id)+"/"+count+" в сумке. Заказ сменится в полночь.";
  card.append(title,copy);list.append(card);
+ if(!done)actionRow(card,"Передать в дозор · обучение +"+gold+" опыта вместо денег",()=>deliverDaily(true)).id="daily-train";
  if(!done)actionRow(card,"Отдать "+count+" шт. за "+gold+" золота",deliverDaily).id="daily-deliver";
 }
 function drawEvent(){
@@ -271,6 +275,7 @@ function sneakPast(){
 function renderExploration(panel,key,stage){
  if(stage===0&&journey.drills.pick)actionRow(panel,"Обойти по следам · 8 энергии · 30 мин · без опыта",sneakPast);
  if(key!=="ruins")return;
+ renderVault(panel);
  if(stage===2&&!journey.warden)actionRow(panel,"Вызвать Пепельного стража · от 18 энергии. Ниже половины здоровья он бьёт сильнее. Разгадай замок для удара в трещину.",awakenWarden).id="fight-warden";
  const box=document.createElement("section");box.className="trail-note journey-list";
  const note=document.createElement("p");note.id="sun-step";box.append(note);
@@ -343,6 +348,7 @@ function awakenWarden(){
  startForestCombat("warden");
 }
 const honors=[
+ ["vault","Вынеси угольную печать из погреба",()=>journey.vaultWon],
  ["trade","Первая покупка",()=>journey.bought],
  ["rest","Свой угол · купи кровать",()=>worldState.hasBed],
  ["fire","Хранитель очага",()=>journey.hearth],

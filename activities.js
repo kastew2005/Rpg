@@ -1,5 +1,6 @@
 // Activities share the hero's inventory, quest history and existing combat system.
 const supplies={
+ coalSeal:{name:"Угольная печать",value:16,slot:"amulet2",description:"Искра наносит ещё 2 урона. Занимает место печати караула."},
  remedy:{name:"Противоядие",value:4,price:9,glyph:"health",maxStack:8,description:"Снимает крысиный недуг. Прими из сумки."},
  stew:{name:"Дорожный завтрак",value:4,price:12,glyph:"energy",maxStack:8,description:"Восстанавливает 20 энергии вне боя."},
  focus:{name:"Отвар шипокорня",value:6,glyph:"mana",maxStack:5,description:"Точность ударов +10 п. п. на следующий бой."},
@@ -337,8 +338,8 @@ function renderPassage(){
 }
 
 const orders=[
- {id:"inn-herbs",title:"Для дорожной аптечки",gold:12,xp:8,goals:[["herbs","Принести 3 лесные травы из чащи"]]},
- {id:"inn-hunt",title:"Опасная дорога",gold:15,xp:12,goals:[["win","Победить в лесу после принятия поручения"]]},
+ {id:"inn-herbs",title:"Для дорожной аптечки",gold:12,xp:8,goals:[["herbs","Спасти гонца или собрать три травы в чаще"]]},
+ {id:"inn-hunt",title:"Опасная дорога",gold:15,xp:12,goals:[["win","Победить в лесу или увести стаю без боя"]]},
  {id:"inn-estate",title:"Ночной обоз",gold:40,xp:35,goals:[
   ["voices","Расспросить хозяина о поместье и поговорить с тремя посетителями"],
   ["order","Забрать приказ в руинах · ключ в заброшенном лагере на карте леса"],
@@ -356,12 +357,21 @@ const orders=[
 ];
 function completedOrder(id){return questState.history.some(q=>q.id===id)}
 function activeOrder(id){return questState.active.find(q=>q.id===id)}
-function orderReward(order){return order.gold+" золота и "+order.xp+" XP"}
+function orderReward(order){
+ const pay=orderPay(order);
+ return (pay.gold?coinsText(pay.gold)+" · ":"")+pay.xp+" опыта · доверие +"+pay.trust;
+}
 function refreshOrders(){
  const herbs=activeOrder("inn-herbs")?.objectives[0];
  if(herbs){
   const n=Math.min(3,countItem("herb"));
-  herbs.done=n===3;herbs.text="Принести лесные травы из чащи · "+n+"/3";
+  herbs.done=journey.aid||n===3;
+  herbs.text=journey.aid?"Гонец спасён":"Спасти гонца в чаще или собрать травы · "+n+"/3";
+ }
+ const hunt=activeOrder("inn-hunt")?.objectives[0];
+ if(hunt){
+  if(journey.divert)hunt.done=true;
+  hunt.text=journey.divert?"Стая ушла в овраг":hunt.done?"Путь расчищен":"Победить в лесу или увести стаю в чаще";
  }
  const estate=activeOrder("inn-estate"),s=window.AshesInvestigation?.getSnapshot();
  const market=activeOrder("inn-market");
@@ -380,6 +390,10 @@ function orderReady(order,q){
  return q?.objectives.length===order.goals.length&&order.goals.every(([id])=>q.objectives.some(o=>o.id===id&&o.done));
 }
 function journalHint(){
+ if(journey.depth){
+  const prize=vaultRooms[journey.depth-1];
+  return "Руины · в погребе ждут "+coinsText(prize.gold)+" и "+prize.xp+" опыта"+(journey.depth===3?" и угольная печать.":". Можно рискнуть и спуститься глубже.");
+ }
  if(completedOrder("inn-estate")&&!journey.ending)return "Судьба поместья · выбери исход у хозяина таверны. Солнечный замок открывает второй вариант."; 
  const current=orders.find(o=>orderReady(o,activeOrder(o.id)))||orders.find(o=>activeOrder(o.id));
  if(!current)return orders.every(o=>completedOrder(o.id))?"Поручения завершены. Итоги — в истории заданий.":"Златобор → Дела → Таверна → Поручения. Выбери дело у хозяина.";
@@ -398,7 +412,7 @@ function runOrder(order){
  }else{
   refreshOrders();
   if(!orderReady(order,task))return showPlaceFeedback("Осталось: "+task.objectives.find(o=>!o.done)?.text);
-  if(order.id==="inn-herbs"&&!takeItems("herb",3))return;
+  if(order.id==="inn-herbs"&&!journey.aid&&!takeItems("herb",3))return;
   if(order.id==="inn-estate"){
    const api=window.AshesInvestigation;
    if(!api?.setFlag("estate_report_delivered",true))return showPlaceFeedback("Журнал защищён. Сначала восстанови его из копии.");
@@ -406,10 +420,11 @@ function runOrder(order){
    const conflict=api.getSnapshot().contradictions.find(c=>[c.firstId,c.secondId].includes("rumor-family-forced-out")&&[c.firstId,c.secondId].includes("rumor-family-left-voluntarily"));
    if(conflict)api.setContradictionStatus(conflict.id,"resolved");
   }
-  const outcome=(order.id==="inn-market"?"Оба свидетеля упомянули караул. Проверь приказ в Забытых руинах. ":"")+(order.id==="inn-estate"?"Хозяин сверил приказ с печатью. Семью вынудили уехать. Кто подписал приказ, неизвестно. ":"")+"Получено "+orderReward(order)+".";
-  earnFame();
+  const pay=orderPay(order);
+  const outcome=(pay.story?pay.story+" ":"")+(order.id==="inn-market"?"Оба свидетеля упомянули караул. Проверь приказ в Забытых руинах. ":"")+(order.id==="inn-estate"?"Хозяин сверил приказ с печатью. Семью вынудили уехать. Кто подписал приказ, неизвестно. ":"")+"Получено "+orderReward(order)+".";
+  earnFame(pay.trust);
   finishQuest(order.id,"completed",outcome);
-  currentGold+=order.gold;updateGoldHud();awardExperience(order.xp);renderInventory();showPlaceFeedback(outcome);
+  currentGold+=pay.gold;updateGoldHud();awardExperience(pay.xp);renderInventory();showPlaceFeedback(outcome);
   if(order.id==="inn-estate")window.TavernUI?.show("Хозяин таверны","source-tavern-keeper","«Я узнаю печать. Старик видел, как они уезжали, а работник понял почему. Передам бумаги родным».\n\n"+outcome);
  }
  refreshOrders();renderQuestJournal();renderOrders();saveGame();
@@ -427,7 +442,7 @@ function renderOrders(){
   note.textContent=done?"✓ Выполнено":(ready?"Всё готово":task?.objectives.find(o=>!o.done)?.text||order.goals[0][1])+" · "+orderReward(order);
   card.append(name,note);list.append(card);
   if(!done){
-   const b=actionRow(card,!task?"Взять задание":ready?(order.id==="inn-herbs"?"Передать 3 травы и получить награду":"Сдать задание"):"Открыть цели",()=>{
+   const b=actionRow(card,!task?"Взять задание":ready?(order.id==="inn-herbs"&&!journey.aid?"Передать 3 травы и получить награду":"Сдать задание"):"Открыть цели",()=>{
     if(task&&!ready){
      document.querySelector('[data-screen="investigation"]').click();
      document.querySelector('[data-investigation-tab="quests"]').click();

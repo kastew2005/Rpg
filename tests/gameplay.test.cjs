@@ -1,7 +1,7 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
-const source = ["activities","journey","app"].map(name=>fs.readFileSync(require.resolve("../"+name+".js"), "utf8")).join("\n");
+const source = ["activities","expedition","journey","tactics","app"].map(name=>fs.readFileSync(require.resolve("../"+name+".js"), "utf8")).join("\n");
 const html = fs.readFileSync(require.resolve("../index.html"), "utf8");
 
 // Minimal DOM for exercising the real startup and event handlers in isolation.
@@ -13,7 +13,7 @@ function boot(saved) {
       children: [],value: "", textContent: "", hidden: true, style: {}, dataset: {},
       classList: { add() {}, remove() {}, toggle() {} },
       setAttribute() {}, setAttributeNS() {}, removeAttribute() {}, remove() {},
-      replaceChildren() {}, append() {}, appendChild() {}, focus() {},
+      replaceChildren() {}, prepend() {}, append() {}, appendChild() {}, focus() {},
       querySelector: find, querySelectorAll: () => [],
       addEventListener(type, handler) { (listeners[type] ??= []).push(handler); },
       click() { for (const handler of listeners.click || []) handler(); }
@@ -268,3 +268,152 @@ const bossEnd=boot(rage.save());
 assert.equal(bossEnd.run('journey.honors.includes("warden")'),true);
 bossEnd.run("awakenWarden()");
 assert.equal(bossEnd.run("activeEnemy"),null);
+
+// An intentional response beats a repeated normal attack. Save in mid-combo.
+const duel=boot(forest);
+duel.run('Math.random=()=>.99; startForestCombat("thornStalker");playerCombatAction("step")');
+assert.equal(duel.run('currentHealth'),100);
+assert.equal(duel.run('activeEnemy.intent'),"volley");
+const distant=boot(duel.save());
+assert.equal(distant.run("activeEnemy.tactics.far"),true);
+distant.run('Math.random=()=>.99;playerCombatAction("strong");playerCombatAction("step")');
+assert.equal(distant.run("combatRound"),2);
+distant.run('playerCombatAction("normal")');
+assert.equal(distant.run("currentHealth"),100);
+assert.equal(distant.run("activeEnemy.tactics.open"),true);
+const combo=boot(distant.save());
+combo.run('Math.random=()=>.99;playerCombatAction("strong")');
+assert.equal(combo.run("combatFinished"),true);
+const ward=boot(forest);
+ward.run('Math.random=()=>.4;startForestCombat("gremlin");playerCombatAction("parry")');
+assert.equal(ward.run("activeEnemy.intent"),"ward");
+assert.equal(ward.run("currentHealth"),100);
+ward.run('playerCombatAction("spark");playerCombatAction("spark")');
+assert.equal(ward.run("currentMana"),88);
+assert.equal(ward.run("combatRound"),3);
+const burned=boot(ward.save());
+burned.run('playerCombatAction("spark");playerCombatAction("step")');
+assert.equal(burned.run("activeEnemy.hp"),5);
+assert.equal(burned.run("activeEnemy.tactics.cooldowns.spark"),1);
+const builds=boot(hero);
+builds.run('choosePath("ash");choosePath("watch");awardExperience(25);choosePath("ash");purchaseCharacterAbility("human_lunge");saveGame()');
+assert.equal(builds.run("pathRank('watch')"),0);
+const skilled=boot(builds.save());
+assert.equal(skilled.run("pathRank('ash')"),2);
+skilled.run('worldState.current="forest";startForestCombat("keykeeper");playerCombatAction("ability:human_lunge");playerCombatAction("ability:human_lunge")');
+assert.equal(skilled.run("combatRound"),2);
+assert.equal(skilled.run("maximumMana-currentMana"),12);
+const legacy=JSON.parse(skilled.save());
+delete legacy.combat.tactics;delete legacy.progression.paths;
+assert.equal(boot(JSON.stringify(legacy)).run('unspentPaths()'),2);
+console.log("Tactical turns, range, cooldowns, combos, powers and legacy defaults passed.");
+const messenger=boot(hero);
+messenger.run('runOrder(orders[0]);worldState.current="forest";fieldApproach("aid");fieldApproach("aid")');
+assert.equal(messenger.run("currentMana"),82);
+const aided=boot(messenger.save());
+aided.run('worldState.current="city";runOrder(orders[0]);runOrder(orders[0])');
+assert.equal(aided.run('journey.fame'),2);
+assert.equal(aided.run('currentGold'),0);
+assert.equal(aided.run('totalExperience'),14);
+assert.equal(aided.run('journey.cellarKnown'),true);
+const decoy=boot(hero);
+decoy.run('runOrder(orders[1]);worldState.current="forest";fieldApproach("divert")');
+assert.equal(decoy.run("journey.divert"),false);
+decoy.run('addForestItem("eggs",2);fieldApproach("divert");worldState.current="city";runOrder(orders[1]);runOrder(orders[1])');
+assert.equal(decoy.run('currentGold'),6);
+assert.equal(decoy.run('countItem("eggs")'),0);
+const vault=boot(ruinsSave);
+vault.run('passages.ruins=2;journey.solved=true;journey.warden=true;currentGold=31;descend();Math.random=()=>.4;playerCombatAction("parry")');
+assert.equal(vault.run("activeEnemy.vault"),true);
+const cellar2=boot(vault.save());
+assert.equal(cellar2.run("activeEnemy.tactics.open"),true);
+cellar2.run('finishCombat(true);finishCombat(true);document.querySelector("#combat-finish").click()');
+assert.equal(cellar2.run("currentGold"),31);
+assert.equal(cellar2.run("journey.depth"),1);
+const paid=boot(cellar2.save());
+paid.run('takeVault();takeVault();descend()');
+assert.equal(paid.run("currentGold"),39);
+assert.equal(paid.run("activeEnemy"),null);
+const drowned=boot(cellar2.save());
+drowned.run('descend();currentHealth=1;Math.random=()=>.99;playerCombatAction("normal");document.querySelector("#combat-finish").click();takeVault()');
+assert.equal(drowned.run("currentGold"),31);
+assert.equal(drowned.run("journey.depth"),0);
+assert.equal(drowned.run("journey.vaultDay"),1);
+const deepest=boot(cellar2.save());
+deepest.run('descend();finishCombat(true);document.querySelector("#combat-finish").click();descend();saveGame()');
+const last=boot(deepest.save());
+assert.equal(last.run('activeEnemy.name'),"Остывший король");
+last.run('finishCombat(true);document.querySelector("#combat-finish").click();addForestItem("cap",10);takeVault()');
+assert.equal(last.run("journey.depth"),3);
+last.run('takeItems("cap",1);takeVault();takeVault()');
+assert.equal(last.run('countItem("coalSeal")'),1);
+assert.equal(last.run('currentGold'),71);
+assert.equal(last.run('journey.vaultWon'),true);
+assert.equal(boot(last.save()).run('countItem("coalSeal")'),1);
+console.log("Alternate contracts, expedition risks, reload and one-time settlement passed.");
+
+// Full run using real combat inputs. The king switches to fury mid-fight.
+const raid=boot(ruinsSave);
+raid.run('journey.solved=true; passages.ruins=2; choosePath("ash"); Math.random=()=>.4; gameTimeMinutes=480');
+for(const [index,sequence] of [
+ "parry strong spark parry",
+ "step normal strong parry strong step normal",
+ "normal step normal strong normal parry step normal strong"
+].entries()){
+ raid.run("descend()");
+ for(const move of sequence.split(" ")){
+  assert.equal(raid.run("combatFinished"),false);
+  raid.run('playerCombatAction("'+move+'")');
+ }
+ assert.equal(raid.run("activeEnemy.hp"),0);
+ assert.equal(raid.run("journey.depth"),index+1);
+ if(index===2)assert.equal(raid.run("activeEnemy.tactics.fury"),true);
+ raid.find("#combat-finish").click();
+}
+assert.equal(raid.run("currentGold"),0);
+raid.run("takeVault()");
+assert.equal(raid.run("totalExperience"),42);
+assert.equal(raid.run("currentGold"),40);
+assert.equal(raid.run("countItem('coalSeal')"),1);
+console.log("Full three-room combat and extraction passed.");
+
+// ASHES_BALANCE=1 node tests/gameplay.test.cjs
+// Each policy sees the same 200 seeds, a fresh level-one hero and a daytime fight.
+if(process.env.ASHES_BALANCE==="1"){
+ const rows=[];
+ for(const enemy of ["gremlin","thornStalker","keykeeper","warden"]){
+  for(const policy of ["normal","combo","adaptive"]){
+   let lost=0,unfinished=0,turns=0,hpSpent=0,manaSpent=0;
+   const game=boot(ruinsSave);
+   for(let i=1;i<=200;i++){
+    const result=game.run(`(()=>{
+     activeEnemy=null;
+     localStorage.setItem(SAVE_KEY,${JSON.stringify(ruinsSave)});
+     restoreGame();
+     let seed=${i}*1419;
+     Math.random=()=>((seed=seed*16807%2147483647)/2147483647);
+     gameTimeMinutes=480;
+     startForestCombat("${enemy}");
+     let turns=0;
+     while(!combatFinished&&currentEnergy>=ENERGY_COMBAT_COST&&turns<40){
+      const t=activeEnemy.tactics,move=activeEnemy.intent;
+      let action="normal";
+      if("${policy}"!=="normal"&&t.open&&!t.far)action="strong";
+      if("${policy}"==="adaptive"){
+       if(move==="attack"&&!t.cooldowns.parry)action="parry";
+       else if(["ambush","crush"].includes(move)&&!t.cooldowns.step)action="step";
+       else if(action!=="strong"&&["ward","mend"].includes(move)&&!t.cooldowns.spark)action="spark";
+      }
+      playerCombatAction(action);
+      turns++;
+     }
+     return {lost:currentHealth===0,unfinished:!combatFinished,turns,hp:maximumHealth-currentHealth,mana:maximumMana-currentMana};
+    })()`);
+    lost+=Number(result.lost);unfinished+=Number(result.unfinished);
+    turns+=result.turns;hpSpent+=result.hp;manaSpent+=result.mana;
+   }
+   rows.push({enemy,policy,lost,unfinished,turns:turns/200,hpSpent:hpSpent/200,manaSpent:manaSpent/200});
+  }
+ }
+ console.table(rows);
+}
