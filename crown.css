@@ -1,0 +1,37 @@
+/* Painted atlas. The middle two rows share the existing race columns. */
+.likeness[data-face],.foe:is([data-foe="courts"],[data-foe="kilns"],[data-foe="gardens"]),.regalia{
+ background-image:url("./assets/regalia.webp");background-size:300% 400%;background-repeat:no-repeat;
+}
+.likeness[data-face]{--sy:33.3333%}
+.likeness:is([data-face="orc"],[data-face="dark-elf"],[data-face="demonkin"]){--sy:66.6667%}
+[data-foe="kilns"],[data-relic="kilnPlate"]{--sx:50%}
+[data-foe="gardens"],[data-relic="roseHeart"]{--sx:100%}
+.regalia{display:block;aspect-ratio:1;width:100%;background-position:var(--sx,0%) 100%;border-radius:8px;box-shadow:inset 0 0 0 1px #ffd591,0 0 9px #ce793955}
+.inventory-slot:has(.regalia){border-color:#e7ad60}
+[data-realm="courts"]{--band:0%;--aura:#ffda8b}
+[data-realm="kilns"]{--band:50%;--aura:#ff8b45}
+[data-realm="gardens"]{--band:100%;--aura:#84ebe4}
+#crown-view,.combatants[data-realm]:not([data-realm=""]){
+ background-color:#181615;background-image:linear-gradient(transparent 46%,#120c0be0),url("./assets/dominion.webp");
+ background-position:center,center var(--band);background-size:100% 100%,auto 301%;background-repeat:no-repeat;
+}
+#crown-view{width:100%;aspect-ratio:3;background-size:100% 100%,100% auto;margin:0 auto 16px;border-radius:10px}
+#crown-chapter{position:absolute;z-index:2;bottom:0;left:0;padding:10px 12px;font:700 12px/1.35 system-ui;color:var(--aura);letter-spacing:.07em;text-shadow:0 1px 5px #000}
+#crown-view .mote{background:var(--aura);box-shadow:0 0 5px var(--aura)}
+#crown-view[data-realm="gardens"] .mote{animation-name:firefly}
+#crown-view[data-realm="kilns"]::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 38% 75%,#ff7b1166,transparent 55%);animation:hearth 2s infinite alternate}
+#crown-view[data-stage="3"]::after{box-shadow:inset 0 0 0 1px var(--aura),inset 0 0 18px #fbc86f4a}
+#adventures-away{width:100%;box-sizing:border-box;min-width:0}
+#route-actions{margin-inline:auto}
+.crown-step{margin:0;color:#ffda96;font:600 16px/1.5 system-ui}
+.crown-card{display:flex;align-items:center;text-align:left;gap:12px;padding:12px;border:1px solid #735438;border-radius:12px;background:#120f0ec9;font:15px/1.45 system-ui;color:#f6e5c9}
+.crown-card .foe,.crown-card .regalia{width:clamp(54px,16vw,86px);flex:none;aspect-ratio:1}
+.crown-card .foe{border-radius:50%;outline:1px solid #e8b169}
+#map-frame .royal-pin{min-width:44px;min-height:44px;cursor:pointer}
+#map-frame .royal-pin .pin-label{color:#ffe7b0}
+#map-frame .royal-pin.is-locked .pin-label{color:#dcd3cf}
+@media(max-width:600px){
+ #map-frame:not(.magnified){aspect-ratio:auto}
+ #map-frame:not(.magnified) .kingdom-map{min-height:264px;object-fit:cover}
+ #crown-view{aspect-ratio:2.1;background-size:100% 100%,auto 301%}
+}

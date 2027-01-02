@@ -1,7 +1,7 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
-const source = ["activities","expedition","journey","tactics","app"].map(name=>fs.readFileSync(require.resolve("../"+name+".js"), "utf8")).join("\n");
+const source = ["activities","expedition","crown","journey","tactics","app"].map(name=>fs.readFileSync(require.resolve("../"+name+".js"), "utf8")).join("\n");
 const html = fs.readFileSync(require.resolve("../index.html"), "utf8");
 
 // Minimal DOM for exercising the real startup and event handlers in isolation.
@@ -417,3 +417,54 @@ if(process.env.ASHES_BALANCE==="1"){
  }
  console.table(rows);
 }
+
+const capital=boot(ruinsSave);
+capital.run('passages.ruins=2; syncCrown();worldState.current="courts";actInCrown("courts","crypt");actInCrown("courts","bell0");actInCrown("courts","bell2")');
+const bellsGame=boot(capital.save());
+assert.equal(bellsGame.run("journey.crown.courts.notes"),1);
+bellsGame.run('actInCrown("courts","bell0");actInCrown("courts","bell1");actInCrown("courts","challenge",true)');
+const captain=boot(bellsGame.save());
+assert.equal(captain.run('activeEnemy.intent'),"toll");
+captain.run('Math.random=()=>.4;playerCombatAction("strong")');
+assert.equal(captain.run("currentHealth"),100);
+captain.run('finishCombat(true);document.querySelector("#combat-finish").click();actInCrown("courts","claim");actInCrown("courts","claim")');
+assert.equal(captain.run('countItem("chimeBlade")'),1);
+captain.run('changeGear(0,"weapon")');
+assert.equal(captain.run('inventoryState.equipment.weapon.id'),"chimeBlade");
+console.log("Capital bells, boss reload, counter and sword passed.");
+const forge=boot(captain.save());
+forge.run('worldState.current="kilns";for(const a of ["chain","pump","vent","pump"])actInCrown("kilns",a)');
+const wet=boot(forge.save());
+wet.run('actInCrown("kilns","garden",true);actInCrown("kilns","challenge",true);playerCombatAction("spark")');
+const hot=boot(wet.save());
+assert.equal(hot.run("activeEnemy.intent"),"pour");
+assert.equal(hot.run("activeEnemy.tactics.heat"),3);
+hot.run('playerCombatAction("step")');
+assert.equal(hot.run("currentHealth"),hot.run("maximumHealth"));
+assert.equal(hot.run("activeEnemy.tactics.heat"),0);
+hot.run('finishCombat(true);document.querySelector("#combat-finish").click();actInCrown("kilns","claim");changeGear(0,"chest")');
+assert.equal(hot.run("gearDefense()"),2);
+console.log("Kiln pressure, diversion, heat, evasion and plate passed.");
+const park=boot(hot.save());
+park.run('worldState.current="gardens";actInCrown("gardens","boat");actInCrown("gardens","sun")');
+assert.equal(park.run("journey.crown.gardens.stage"),1);
+park.run('actInCrown("gardens","moon");actInCrown("gardens","challenge",true);Math.random=()=>.4;playerCombatAction("normal")');
+assert(park.run("activeEnemy.hp<activeEnemy.maxHp"));
+const rose=boot(park.save());
+rose.run('finishCombat(true);document.querySelector("#combat-finish").click();addForestItem("cap",10);actInCrown("gardens","claim")');
+assert.equal(rose.run("journey.crown.gardens.claimed"),false);
+rose.run('takeItems("cap",1);actInCrown("gardens","claim");actInCrown("gardens","claim")');
+assert.equal(rose.run('countItem("roseHeart")'),1);
+rose.run('worldState.current="courts";actInCrown("courts","seed");actInCrown("courts","seed")');
+assert.equal(rose.run("totalExperience"),34+46+60+35);
+const spring=boot(rose.save());
+spring.run('worldState.current="gardens";actInCrown("gardens","nursery");worldState.current="kilns";actInCrown("kilns","stamp");actInCrown("kilns","stamp")');
+assert.equal(spring.run("crownGoal()"),undefined);
+assert.equal(spring.run("currentGold"),22+30+40+24);
+const dry=boot(forge.save());
+dry.run('actInCrown("kilns","wheel",true);actInCrown("kilns","challenge",true);finishCombat(true);document.querySelector("#combat-finish").click();worldState.current="gardens";for(const a of ["boat","roots","hatch","shade","challenge"])actInCrown("gardens",a,true)');
+assert.equal(dry.run("activeEnemy.tactics.far"),true);
+assert.equal(dry.run("activeEnemy.tactics.shield"),8);
+dry.run('playerCombatAction("normal")');
+assert(dry.run("activeEnemy.hp<activeEnemy.maxHp"));
+console.log("Both garden routes, full bag, secret returns and one-time rewards passed.");

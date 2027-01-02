@@ -267,7 +267,7 @@ function changeGear(index,slot,remove=false){
  const bag=inventoryState.items,gear=inventoryState.equipment;
  const item=remove?gear[slot]:bag[index];
  if(!item)return;
- if(!remove&&(slot==="weapon"?item.race!==selectedRace||!item.damage:supplies[item.id]?.slot!==slot))return;
+ if(!remove&&(slot==="weapon"?(item.id!=="chimeBlade"&&item.race!==selectedRace)||!item.damage:supplies[item.id]?.slot!==slot))return;
  if(remove){
   const capacity=slot==="backpack"?10:getInventoryCapacity();
   const packed=bag.filter(Boolean);
@@ -314,9 +314,11 @@ function claimPassage(){
  if(!addForestItem(route.loot)){
   document.querySelector("#route-note").textContent="Сумка полна. Тайник останется здесь до твоего возвращения.";return;
  }
- passages[key]=2;saveGame();recordFind(key);renderPassage();
+ passages[key]=2;syncCrown();saveGame();recordFind(key);renderPassage();renderQuestJournal();
 }
 function renderPassage(){
+ document.querySelector("#crown-view").hidden=!crownZones[worldState.current];
+ if(crownZones[worldState.current])return renderCrown(worldState.current);
  const key=worldState.current,route=routes[key];
  if(!route)return;
  const stage=passages[key],panel=document.querySelector("#route-actions");
@@ -334,6 +336,7 @@ function renderPassage(){
   }
  }
  if(stage!==1)actionRow(panel,(stage?"Повторный бой без тайника":route.fight)+" · 5 энергии",enterPassage);
+ if(key==="ruins"&&stage===2)actionRow(panel,"За тайником · Пепельные Дворы на карте",()=>guideTo("courts"));
  renderExploration(panel,key,stage);
 }
 
@@ -396,6 +399,7 @@ function journalHint(){
  }
  if(completedOrder("inn-estate")&&!journey.ending)return "Судьба поместья · выбери исход у хозяина таверны. Солнечный замок открывает второй вариант."; 
  const current=orders.find(o=>orderReady(o,activeOrder(o.id)))||orders.find(o=>activeOrder(o.id));
+ if(!current&&crownGoal())return crownHint();
  if(!current)return orders.every(o=>completedOrder(o.id))?"Поручения завершены. Итоги — в истории заданий.":"Златобор → Дела → Таверна → Поручения. Выбери дело у хозяина.";
  const task=activeOrder(current.id);
  const next=task.objectives.find(o=>!o.done);

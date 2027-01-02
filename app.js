@@ -110,6 +110,7 @@ if("serviceWorker" in navigator&&location.protocol!=="file:"){window.addEventLis
 /* World map: location discovery and key-gated progression */
 const worldState={hasBed:false,selected:"city",current:"city",forestSearched:false,keyFound:false,ruinsUnlocked:false,keykeeperKeyFound:false};
 const worldLocations={
+  ...Object.fromEntries(Object.entries(crownZones).map(([id,z])=>[id,z.place])),
   city:{kicker:"ЦЕНТРАЛЬНЫЙ ГОРОД",title:"Златобор",state:"ДОСТУПНО",description:"Главный город приграничья. За каменными стенами расположились рынок, торговые ряды, кузницы и постоялые дворы. Здесь можно встретить торговцев, купцов и других жителей королевства.",details:["Рынок и лавки","Торговцы и купцы","Городские улицы"],hint:"Безопасное место, где начинается твоё путешествие.",action:"",locked:false},
   forest:{kicker:"ПЕРВАЯ ЗОНА ДЛЯ ИССЛЕДОВАНИЯ",title:"Дремучий лес",state:"ДОСТУПНО",description:"Неподалёку от Златобора начинается густая чаща. Среди деревьев скрываются гоблины и другая мелкая нечисть. В глубине леса можно отыскать старый железный ключ, оставленный прежними путниками.",details:["Слабые гоблины","Заброшенный лагерь","Поиск старого ключа"],hint:"Осмотри заброшенный лагерь в чаще. Там может найтись то, что откроет дорогу дальше.",action:"Обыскать заброшенный лагерь",locked:false},
   ruins:{kicker:"ЗЕМЛИ ЗА ТУМАНОМ",title:"Забытые руины",state:"ЗАКРЫТО",description:"Старые руины скрыты плотным туманом. Говорят, за древними воротами остались ценные находки, но путь туда преграждает запертая каменная дверь.",details:["Более опасные противники","Редкая добыча","Древние сооружения"],hint:"Найди ключ в Дремучем лесу, чтобы открыть путь к руинам.",action:"",locked:true},
@@ -129,6 +130,7 @@ function renderLocation(key){
  worldState.selected=key;
  window.AshesArt?.route(worldState.current,key);
  document.querySelector("#current-location-name").textContent=worldLocations[worldState.current].title;
+ document.querySelector("#map-overlay-note").textContent=place.locked?place.hint:place.title+" · "+routeStatus(key);
  const travelButton=document.querySelector("#travel-button");
  travelButton.hidden=key===worldState.current||place.locked;
  document.querySelector("#travel-label").textContent="В путь · "+place.title+" · 30 мин";
@@ -704,7 +706,8 @@ function restoreGame(){
   forest.details=["Слабые гоблины","Заброшенный лагерь обыскан","Найден старый железный ключ"];
   forest.hint="Ключ найден! Туман рассеивается, и путь к Забытым руинам открыт.";forest.action="";
  }
- const validLocations=["city","forest","ruins","gremlinLair"];
+ syncCrown();
+ const validLocations=Object.keys(worldLocations).filter(k=>!worldLocations[k].locked);
  const current=validLocations.includes(world.current)?world.current:"city";
  worldState.current=(current==="ruins"&&!worldState.ruinsUnlocked)||(current==="gremlinLair"&&!worldState.keykeeperKeyFound)?"city":current;
  const selected=validLocations.includes(world.selected)?world.selected:worldState.current;
@@ -713,6 +716,7 @@ function restoreGame(){
  if(window.AshesInvestigation)window.AshesInvestigation.setGameTime(gameDay,gameTimeMinutes);
  // A defeated player may have closed the page before pressing Continue.
  if(currentHealth===0)currentHealth=1;
+ else if(saved.combat&&saved.combat.kind===worldState.current&&journey.crown[worldState.current]?.stage===2)startForestCombat(saved.combat.kind,saved.combat);
  else if(saved.combat?.vault===true)startForestCombat(saved.combat.kind,saved.combat,true);
  else if(saved.combat&&(worldState.current==="forest"||routes[worldState.current]?.enemy===saved.combat.kind||(worldState.current==="ruins"&&!journey.warden&&saved.combat.kind==="warden")))startForestCombat(saved.combat.kind,saved.combat);
  setSaveStatus("Сохранение загружено");
@@ -792,7 +796,7 @@ function renderBuyerInventory(){
 let buyerSelectedIndex=-1;
 function sellBuyerItem(all,confirmed=false){
  const item=inventoryState.items[buyerSelectedIndex];if(!item||!cityReady())return;
- const unique=item.id==="charm"||item.id==="seal";
+ const unique=supplies[item.id]?.relic||item.id==="charm"||item.id==="seal";
  if(!confirmed&&(unique||(all&&item.quantity>1))){
   return requestChoice({title:item.name,item:item.id,text:unique?"В тайнике второго такого предмета нет.":"Продать всю стопку из "+item.quantity+" шт.?",accept:"Продать",danger:true},
    ()=>{if(inventoryState.items[buyerSelectedIndex]===item)sellBuyerItem(all,true)});
@@ -1149,6 +1153,10 @@ function makeSprite(classes){
  return sprite;
 }
 function createItemTexture(itemId){
+ if(supplies[itemId]?.relic){
+  const sprite=makeSprite("item-texture regalia");
+  sprite.dataset.relic=itemId;return sprite;
+ }
  if(Object.hasOwn(supplies,itemId)&&window.Atlas){
   const icon=window.Atlas.glyph(supplies[itemId].glyph||supplies[itemId].slot);
   icon.classList.add("supply-icon");return icon;
@@ -1333,6 +1341,11 @@ function startForestCombat(kind,resume=null,vault=false){
   thornStalker:{name:"Шипастый лазутчик",icon:"♣",maxHp:15,damageMin:2,damageMax:5,damageMultiplier:1.1,xp:6,dropChance:.42,drop:"thornCore",attackVerb:"резким шипастым наскоком"},
   rat:{name:"Крыса",icon:"🐀",maxHp:3,damageMin:1,damageMax:2,xp:1,dropChance:.08,drop:"ratJunk",attackVerb:"быстрым укусом"}
  };
+ const royal=Object.hasOwn(crownZones,kind);
+ if(royal){
+  if(vault||worldState.current!==kind||!crownAccess(kind)||journey.crown[kind].stage!==2)return;
+  templates[kind]=crownZones[kind].boss;
+ }
  if(vault){
   if(!vaultAccessible()||journey.depth>=3||vaultRooms[journey.depth].kind!==kind)return;
   Object.assign(templates[kind],vaultTemplate(journey.depth));
@@ -1342,6 +1355,14 @@ function startForestCombat(kind,resume=null,vault=false){
  const nightBoosted=resume?resume.nightBoosted===true:getTimePeriod()==="Ночь";
  activeEnemy={...templates[kind],vault,kind,hp:templates[kind].maxHp,damageMultiplier:(templates[kind].damageMultiplier||1)*(nightBoosted?1.15:1),nightBoosted,enemyActionCount:0,intent:"attack"};
  activeEnemy.tactics=restoreTactics(resume?.tactics);
+ if(!resume&&kind==="gardens"){
+  const s=journey.crown.gardens,t=activeEnemy.tactics;
+  t.far=s.drained;
+  if(s.mirror==="moon")t.burn=2;else t.shield=8;
+ }
+ if(!resume&&kind==="kilns"&&journey.crown.kilns.water==="garden")activeEnemy.tactics.heat=2;
+ if(!resume&&kind==="courts"&&journey.crown.courts.first===2)activeEnemy.tactics.open=true;
+ document.querySelector(".combatants").dataset.realm=royal?kind:"";
  combatRound=1;hiddenTurns=0;combatFinished=false;
  if(resume){
   activeEnemy.hp=resume.hp;
@@ -1429,7 +1450,11 @@ function finishCombat(victory){
  document.querySelector("#combat-actions").hidden=true;
  document.querySelector("#combat-finish").textContent="Продолжить";
  document.querySelector("#combat-finish").hidden=false;
- if(activeEnemy.vault){
+ if(victory&&crownZones[activeEnemy.kind]){
+  document.querySelector("#combat-title").textContent="Победа!";
+  playCombatEffect("#enemy-art","defeat","ПОБЕДА");
+  crownVictory(activeEnemy.kind);
+ }else if(activeEnemy.vault){
   document.querySelector("#combat-title").textContent=victory?"Ярус пройден":"Погреб затоплен";
   combatLog(vaultResult(victory));
  }else if(victory){
@@ -1571,7 +1596,7 @@ document.querySelector("#combat-finish").addEventListener("click",()=>{
  document.body.classList.remove("combat-screen-open");
  activeEnemy=null;document.querySelector("#combat-items-panel").hidden=true;document.querySelector("#combat-items-toggle").setAttribute("aria-expanded","false");updateHealthHud();updateManaHud();updateEnergyHud();updateForestStatus();saveGame();
  if(worldState.current==="forest")renderFieldOptions();
- if(routes[worldState.current]){
+ if(routes[worldState.current]||crownZones[worldState.current]){
   renderPassage();
   if(retreated)document.querySelector("#route-note").textContent=lostVault?"Награда вылазки потеряна. Погреб откроется завтра.":"Ты отступил без награды. Восстанови силы в Златоборе и возвращайся.";
  }

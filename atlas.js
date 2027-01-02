@@ -1,6 +1,9 @@
 // One set of engraved glyphs for controls and map markers.
 window.Atlas=(()=>{
  const shapes={
+  gardens:"M12 21V10M12 18Q3 18 2 10q8 0 10 8M12 18q9 0 10-8-8 0-10 8 M12 2Q5 7 12 11 19 7 12 2Z",
+  kilns:"M3 21V10L8 4h8l5 6v11H3z M9 20c-5-6 2-6 3-11 0 4 8 6 3 11M7 2h10",
+  courts:"M2 5l5 5 5-7 5 7 5-5-3 13H5z M5 21h14M11 13l1-2 1 2-1 2z",
   map:"M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3z M9 2v17 M15 5v17 M4 12l3-3m10 5 3-3",
   adventures:"M4 20 18 6m-2-1 6-3-2 6-11 10-3-3z M3 13l8 8M3 3l4 1 4 5-2 2-5-4z M14 16l6 5m-6 0 7-7",
   inventory:"M4 9Q4 5 8 5h8q4 0 4 4l1 11q0 2-3 2H6q-3 0-3-2z M9 5V2h6v3M4 10l8 4 8-4M10 13v3h4v-3M7 17v4m10-4v4",
@@ -44,7 +47,7 @@ window.Atlas=(()=>{
   return svg;
  }
  function pin(button){
-  button.querySelector(".pin-symbol").replaceChildren(glyph(button.disabled?"lock":button.dataset.location));
+  button.querySelector(".pin-symbol").replaceChildren(glyph(button.disabled||button.classList.contains("is-locked")?"lock":button.dataset.location));
  }
  function equipment(button,texture){
   const name=button.dataset.equipmentSlot;
